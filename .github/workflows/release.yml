@@ -18,6 +18,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
+          fetch-tags: true
 
       - name: Set up Python
         uses: actions/setup-python@v6
@@ -36,6 +37,7 @@ jobs:
         id: release_body
         shell: bash
         run: |
+          git fetch --tags --force
           tag_body="$(git tag -l --format='%(contents)' "$GITHUB_REF_NAME")"
           prev_tag="$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^" 2>/dev/null || true)"
           {
