@@ -1,5 +1,34 @@
 # Changelog
 
+## v1.9.10 (2026-12-01) — stabilna: stawki per licznik i dokładniejsze rozliczenie eksportu
+
+Wydanie **stabilne**, opublikowane bezpośrednio po `v1.9.9`. Zawiera także
+poprawki z `v1.9.9` (bank Wirtualny kWh bez zamrożeń — issue #13 — oraz panel
+«Energa — Rozliczenia» bez nadpisywania własnych kart), więc aktualizacja
+z `v1.9.8` lub starszej od razu obejmuje oba wydania.
+
+- **Eksport net-billing rozliczany per strefa (G12W/G12).**
+  Eksport jest zaokrąglany do całych kWh osobno w każdej strefie i dopiero
+  potem sumowany — tak jak na fakturze OSD. Agrestowa 10.2026: `111 + 81 = 192`,
+  a nie `round(192,573) = 193`; depozyt **103,86 zł** zamiast **104,40 zł**
+  (faktura: 103,86 zł).
+- **Stawki taryfowe per licznik.**
+  `fees_from_options()` czyta teraz `meter_<serial>_*` i `meter_<id>_*`, które
+  config flow już zapisywał, ale wcześniej ich nie używał. Tabela produktu jest
+  bazą, a jawne stawki mogą ją nadpisać.
+- **Ręczne stawki nie są nadpisywane.**
+  Gdy produkt w formularzu się nie zmienił, zapis nie nadpisuje ręcznie
+  edytowanych stawek wartościami z presetu.
+- **Testy:** 845 passed, 1 skipped.
+- **Weryfikacja labowa (VM127):**
+  Bursztynowa G11 08.2026 = **87,56 / 20,14 / 107,70 / 23,26 / 84,44** na
+  v1.9.9 i WIP; Agrestowa G12W 10.2026 — depozyt **103,86** (v1.9.9: 104,40);
+  Wiśniowa net-metering 07–08.2026 = **158,72 zł** bez zmian.
+
+**Podziękowania:** dziękujemy **@lcw-77** za zgłoszenie #13 i wszystkim, którzy
+zgłaszają issues i dzielą się realnymi przypadkami — dzięki Wam integracja
+rozwija się pod konkretne oczekiwania społeczności.
+
 ## v1.9.9 (2026-11-30) — stabilna: bank kWh bez zamrożeń i panel bez nadpisywania własnych kart
 
 Wydanie **stabilne**. Bez zmian schematu danych i API usług; aktualizacja z
