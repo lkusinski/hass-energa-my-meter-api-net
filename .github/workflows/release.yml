@@ -32,22 +32,28 @@ jobs:
         run: |
           python -m pytest tests/ -v --tb=short
 
-      - name: Read annotated tag message
-        id: tag_body
+      - name: Build release body from annotated tag
+        id: release_body
         shell: bash
         run: |
-          body="$(git tag -l --format='%(contents)' "$GITHUB_REF_NAME")"
+          tag_body="$(git tag -l --format='%(contents)' "$GITHUB_REF_NAME")"
+          prev_tag="$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^" 2>/dev/null || true)"
           {
-            echo "body<<TAG_BODY_EOF"
-            echo "$body"
-            echo "TAG_BODY_EOF"
+            echo "body<<RELEASE_BODY_EOF"
+            echo "$tag_body"
+            if [ -n "$prev_tag" ]; then
+              echo ""
+              echo "---"
+              echo "**Full Changelog**: https://github.com/${GITHUB_REPOSITORY}/compare/${prev_tag}...${GITHUB_REF_NAME}"
+            fi
+            echo "RELEASE_BODY_EOF"
           } >> "$GITHUB_OUTPUT"
 
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
-          body: ${{ steps.tag_body.outputs.body }}
-          generate_release_notes: true
+          body: ${{ steps.release_body.outputs.body }}
+          generate_release_notes: false
           fail_on_unmatched_files: false
           prerelease: ${{ contains(github.ref_name, '-beta') || contains(github.ref_name, '-rc') || contains(github.ref_name, '-alpha') }}
           make_latest: ${{ !contains(github.ref_name, '-') }}
