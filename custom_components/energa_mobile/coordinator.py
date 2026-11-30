@@ -39,6 +39,10 @@ _LOGGER = logging.getLogger(__name__)
 
 TIMEZONE = ZoneInfo("Europe/Warsaw")
 _MAX_SMART_CATCHUP = timedelta(hours=48)
+# The official YEAR chart carries the current month as it grows. A one-off
+# startup snapshot froze the invoice-date bank until the next reload (issue
+# #13), so refresh the current year at most every 30 minutes.
+_MONTHLY_API_REFRESH = timedelta(minutes=30)
 
 
 class EnergaCoordinator(DataUpdateCoordinator):
@@ -74,6 +78,7 @@ class EnergaCoordinator(DataUpdateCoordinator):
         self._rce_source: str | None = None  # v0.2.11: where cached RCE comes from
         self._rolling_365: dict = {}  # v0.2.11: {meter_id: {suffix: kWh, "_coverage_days": n}}
         self._monthly: dict = {}  # v0.2.20: {meter_id: {(y, m): {suffix: kWh}}} for FIFO bank
+        self._monthly_api_fetched_at: dict[str, datetime] = {}  # issue #13: current-month refresh TTL
         self._mtd: dict = {}  # v0.2.11: month-to-date sums, same shape
         self._autoconsumption_summary: dict = {}
         self._profile_forecast_cache: dict = {}  # {meter_id: HourlyProfileResult}
@@ -518,7 +523,8 @@ class EnergaCoordinator(DataUpdateCoordinator):
                     )
                 except (ValueError, TypeError):
                     _coeff_now = DEFAULT_PROSUMER_COEFFICIENT
-                # Fetch from API if empty or first run for all meters (v1.5.0, v1.7.0)
+                # Fetch monthly flows from API; the current year is refreshed
+                # periodically because the current month keeps growing (#13).
                 meter_ids_to_fetch = set()
                 if self.api._meters_data:
                     for meter in self.api._meters_data:
@@ -531,17 +537,7 @@ class EnergaCoordinator(DataUpdateCoordinator):
                 for mid_str in meter_ids_to_fetch:
                     if not mid_str:
                         continue
-                    if mid_str not in self._monthly or not self._monthly[mid_str]:
-                        try:
-                            api_monthly = await self.api.async_get_monthly_history(mid_str)
-                            if api_monthly:
-                                self._monthly[mid_str] = api_monthly
-                                _LOGGER.info(
-                                    "Energa: Loaded %d monthly flows directly from API for meter %s",
-                                    len(api_monthly), mid_str,
-                                )
-                        except Exception as api_err:
-                            _LOGGER.debug("API monthly history fetch failed for %s: %s", mid_str, api_err)
+                    await self._async_refresh_monthly_from_api(mid_str, _now)
 
                 _monthly = await self._async_compute_monthly_sums(_now)
                 if _monthly:
@@ -554,13 +550,26 @@ class EnergaCoordinator(DataUpdateCoordinator):
                                 if not existing:
                                     self._monthly[mid_str][ym_key] = vals
                                 else:
-                                    ex_imp = float(existing.get("import", existing.get("import_1", 0) + existing.get("import_2", 0)))
-                                    ex_exp = float(existing.get("export", existing.get("export_1", 0) + existing.get("export_2", 0)))
-                                    rec_imp = float(vals.get("import", vals.get("import_1", 0) + vals.get("import_2", 0)))
-                                    rec_exp = float(vals.get("export", vals.get("export_1", 0) + vals.get("export_2", 0)))
-                                    # Only update if recorder has more complete or equal data (avoid regression from truncated DB)
-                                    if (rec_imp >= ex_imp - 0.5) and (rec_exp >= ex_exp - 0.5):
-                                        self._monthly[mid_str][ym_key].update(vals)
+                                    is_current = ym_key == (_now.year, _now.month)
+                                    if is_current:
+                                        # Per-register monotonic merge: a lagging
+                                        # export must not freeze import (issue #13).
+                                        for key, value in vals.items():
+                                            try:
+                                                new_val = float(value)
+                                            except (TypeError, ValueError):
+                                                continue
+                                            old_val = float(existing.get(key, 0.0) or 0.0)
+                                            if new_val >= old_val - 0.5:
+                                                existing[key] = value
+                                    else:
+                                        ex_imp = float(existing.get("import", existing.get("import_1", 0) + existing.get("import_2", 0)))
+                                        ex_exp = float(existing.get("export", existing.get("export_1", 0) + existing.get("export_2", 0)))
+                                        rec_imp = float(vals.get("import", vals.get("import_1", 0) + vals.get("import_2", 0)))
+                                        rec_exp = float(vals.get("export", vals.get("export_1", 0) + vals.get("export_2", 0)))
+                                        # Only update if recorder has more complete or equal data (avoid regression from truncated DB)
+                                        if (rec_imp >= ex_imp - 0.5) and (rec_exp >= ex_exp - 0.5):
+                                            self._monthly[mid_str][ym_key].update(vals)
 
                 # Ensure _mtd is complete: if local recorder coverage is less than current day of month,
                 # hydrate from official API monthly history so dashboard MTD never displays truncated days
@@ -617,6 +626,97 @@ class EnergaCoordinator(DataUpdateCoordinator):
                     self.async_update_listeners()
         except Exception as cal_err:
             _LOGGER.debug("Settlement refresh skipped: %s", cal_err)
+
+    async def _async_refresh_monthly_from_api(self, meter_id: str, now: datetime) -> None:
+        """Refresh the monthly-flow cache from the official YEAR chart.
+
+        The current month is still growing; a startup-only snapshot made the
+        invoice-date bank freeze until the next reload (issue #13). Prior years
+        never change, so only the current year is re-fetched, at most once per
+        ``_MONTHLY_API_REFRESH``.
+        """
+        mid = str(meter_id)
+        cached = self._monthly.get(mid) or {}
+        last_fetch = self._monthly_api_fetched_at.get(mid)
+        if (
+            cached
+            and last_fetch is not None
+            and (now - last_fetch) < _MONTHLY_API_REFRESH
+        ):
+            return
+
+        if not cached:
+            years = None
+        elif now.month == 1:
+            # Finalize December once the new year starts (the YEAR chart is
+            # scoped to a calendar year).
+            years = [now.year - 1, now.year]
+        else:
+            years = [now.year]
+        try:
+            api_monthly = await self.api.async_get_monthly_history(mid, years=years)
+        except Exception as api_err:
+            _LOGGER.debug("API monthly history fetch failed for %s: %s", mid, api_err)
+            return
+        if not api_monthly:
+            return
+
+        if not cached:
+            self._monthly[mid] = api_monthly
+            _LOGGER.info(
+                "Energa: Loaded %d monthly flows directly from API for meter %s",
+                len(api_monthly), mid,
+            )
+        else:
+            self._merge_monthly_snapshot(
+                self._monthly[mid], api_monthly, (now.year, now.month)
+            )
+            _LOGGER.debug(
+                "Energa: Refreshed %d monthly flows from API for meter %s",
+                len(api_monthly), mid,
+            )
+        self._monthly_api_fetched_at[mid] = now
+
+    @staticmethod
+    def _merge_monthly_snapshot(
+        cache: dict, incoming: dict, current_ym: tuple[int, int]
+    ) -> None:
+        """Merge a fresh API YEAR snapshot into the monthly-flow cache.
+
+        Counters are cumulative inside a month, so the current month may only
+        move forward; that is what lets the invoice-date bank follow the portal
+        without a reload (issue #13). A closed month is replaced by the official
+        API value, which finalizes the month that was current at the previous
+        refresh. Empty/garbled snapshots are ignored instead of wiping data.
+        """
+        def _num(value):
+            try:
+                return float(value)
+            except (TypeError, ValueError):
+                return None
+
+        for ym, vals in incoming.items():
+            if ym > current_ym:
+                continue
+            existing = cache.get(ym)
+            if not existing:
+                cache[ym] = dict(vals)
+                continue
+
+            if ym < current_ym:
+                # Closed month: official value wins, but never replace a known
+                # month with an empty/zero-only snapshot.
+                if any((_num(v) or 0.0) > 0.0 for v in vals.values() if not str(v).startswith("_")):
+                    cache[ym] = dict(vals)
+                continue
+
+            for key, value in vals.items():
+                new_val = _num(value)
+                if new_val is None:
+                    continue
+                old_val = _num(existing.get(key, 0.0)) or 0.0
+                if new_val >= old_val - 0.5:
+                    existing[key] = value
 
     async def async_update_autoconsumption(self, active_meters: list[dict]) -> None:
         """Compute hour-synchronized autoconsumption metrics for active meters."""

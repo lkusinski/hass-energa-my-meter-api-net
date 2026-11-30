@@ -203,7 +203,8 @@ def bank_kwh_snapshot(
     formula_desc = "max(0, (export-baseline)*coeff - (import-baseline)) + initial"
 
     _LOGGER.debug(
-        "BankKwh %s: imp=%.2f exp=%.2f coeff=%.2f bilans=%.2f initial=%.2f bank=%.2f",
+        "BankKwh %s baseline (pre-settlement): imp=%.2f exp=%.2f coeff=%.2f "
+        "bilans=%.2f initial=%.2f bank=%.2f",
         mid, net_imp, net_exp, coeff, bilans, initial, bank,
     )
 
