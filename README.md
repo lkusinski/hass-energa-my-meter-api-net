@@ -8,9 +8,9 @@
 [![HACS](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://github.com/hacs/integration)
 ![API](https://img.shields.io/badge/data_source-Native_REST_API-blue)
 ![Architecture](https://img.shields.io/badge/storage-SQLite_WAL_Canonical-green)
-![Tests](https://img.shields.io/badge/tests-832_passed-brightgreen)
+![Tests](https://img.shields.io/badge/tests-840_passed-brightgreen)
 
-**Najnowsze wydanie: [v1.9.8](https://github.com/lkusinski/hass-energa-my-meter-api-net/releases/tag/v1.9.8) (stabilne)** — sumaryczny pobór MTD dla taryf strefowych, ukrycie sensorów technicznych, optymalizacja I/O i bazy. Stabilne pozostają [v1.9.7](https://github.com/lkusinski/hass-energa-my-meter-api-net/releases/tag/v1.9.7), [v1.9.6](https://github.com/lkusinski/hass-energa-my-meter-api-net/releases/tag/v1.9.6), [v1.9.5](https://github.com/lkusinski/hass-energa-my-meter-api-net/releases/tag/v1.9.5), [v1.9.4](https://github.com/lkusinski/hass-energa-my-meter-api-net/releases/tag/v1.9.4) i [v1.9.2](https://github.com/lkusinski/hass-energa-my-meter-api-net/releases/tag/v1.9.2). Skąd ±0,66 zł vs faktura: [docs/ROZNICA_L2_OSD.md](docs/ROZNICA_L2_OSD.md). Migracja z ergo5: [docs/MIGRACJA_ergo5.md](docs/MIGRACJA_ergo5.md).
+**Najnowsze wydanie: [v1.9.9](https://github.com/lkusinski/hass-energa-my-meter-api-net/releases/tag/v1.9.9) (stabilne)** — bank kWh bez zamrożeń między reloadami (issue #13) i panel, który nie nadpisuje własnych kart. Stabilne pozostają [v1.9.7](https://github.com/lkusinski/hass-energa-my-meter-api-net/releases/tag/v1.9.7), [v1.9.6](https://github.com/lkusinski/hass-energa-my-meter-api-net/releases/tag/v1.9.6), [v1.9.5](https://github.com/lkusinski/hass-energa-my-meter-api-net/releases/tag/v1.9.5), [v1.9.4](https://github.com/lkusinski/hass-energa-my-meter-api-net/releases/tag/v1.9.4) i [v1.9.2](https://github.com/lkusinski/hass-energa-my-meter-api-net/releases/tag/v1.9.2). Skąd ±0,66 zł vs faktura: [docs/ROZNICA_L2_OSD.md](docs/ROZNICA_L2_OSD.md). Migracja z ergo5: [docs/MIGRACJA_ergo5.md](docs/MIGRACJA_ergo5.md).
 
 > [!NOTE]
 > ### 💡 O projekcie: Samodzielna wersja PRO a podstawowa integracja ergo5
@@ -68,6 +68,7 @@
   * Powiadomienia w HA co 30 przetworzonych dni z % postępu i estymacją czasu.
 * 🚀 **Automatyczny Pulpit Lovelace (`/energa-rachunek`):**
   * Integracja automatycznie tworzy i rejestruje dedykowany pulpit w menu bocznym Home Assistant natychmiast po instalacji.
+  * Domyślnie istniejący panel **nie jest nadpisywany** przy restarcie — własne karty pozostają nietknięte. Automatyczne odświeżanie można włączyć w Opcjach.
   * Możliwość ponownego wygenerowania jednym kliknięciem przyciskiem urządzenia lub usługą `energa_mobile.generate_dashboard`.
 * ⚡ **Bezblokadowa Architektura Asynchroniczna i Buforowanie Pamięciowe (v1.6.9):**
   * Obliczenia predykcyjne profilu godzinowego WAL (`HourlyProfileForecaster`) oraz kwerendy Canonical Storage oddelegowane do wątków roboczych (`async_add_executor_job`), gwarantując 0.0001s czas odpowiedzi i zero blokowania pętli zdarzeń `MainThread`.
@@ -248,8 +249,8 @@ Jeśli chcesz przeprowadzić **100% czystą reinstalację**, aby usunąć wszelk
 ## 🎛️ Pulpity Rozliczeń i Karty Lovelace
 
 ### Automatyczny Dedykowany Pulpit
-Pulpit `/energa-rachunek` jest generowany i rejestrowany automatycznie w menu bocznym HA. Jeśli zechcesz wygenerować go ponownie, wystarczy kliknąć encję:
-`button.energa_<numer_licznika>_utworz_pulpit_rozliczen` lub wywołać akcję `energa_mobile.generate_dashboard`.
+Pulpit `/energa-rachunek` jest tworzony i rejestrowany automatycznie w menu bocznym HA przy pierwszej instalacji. Przy kolejnych startach integracja **nie nadpisuje istniejącego panelu**, więc własne karty pozostają nietknięte. Automatyczne odświeżanie można włączyć opcją **„Aktualizuj istniejący panel przy starcie”** w Opcjach (domyślnie wyłączone). Ręcznie panel odświeżysz przyciskiem:
+`button.energa_<numer_licznika>_utworz_pulpit_rozliczen` lub akcją `energa_mobile.generate_dashboard`.
 
 ---
 

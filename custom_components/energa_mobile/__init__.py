@@ -31,11 +31,13 @@ from .const import (
     CONF_DEVICE_TOKEN,
     CONF_PASSWORD,
     CONF_PROSUMER_COEFFICIENT,
+    CONF_UPDATE_SETTLEMENT_DASHBOARD,
     CONF_USERNAME,
     CONF_VERIFY_PERIOD_END,
     CONF_VERIFY_PERIOD_START,
     DEFAULT_CREATE_SETTLEMENT_DASHBOARD,
     DEFAULT_PROSUMER_COEFFICIENT,
+    DEFAULT_UPDATE_SETTLEMENT_DASHBOARD,
     DOMAIN,
     SIGNAL_PERIOD_OPTIONS_UPDATED,
 )
@@ -250,8 +252,10 @@ async def _async_ensure_settlement_dashboard(
     Runs in the background right after setup and honours the
     ``create_settlement_dashboard`` option (missing key = enabled, so entries
     created before the option was introduced keep getting their dashboard).
-    Idempotent: ``async_provision_dashboard`` updates an existing dashboard
-    instead of duplicating it. Never raises — setup must not be affected.
+    An existing dashboard is only regenerated when the user explicitly opts in
+    with ``update_settlement_dashboard`` (v1.9.9); otherwise custom cards are
+    preserved. Manual regeneration stays available via button/service. Never
+    raises — setup must not be affected.
     """
     if not entry.options.get(
         CONF_CREATE_SETTLEMENT_DASHBOARD, DEFAULT_CREATE_SETTLEMENT_DASHBOARD
@@ -290,6 +294,18 @@ async def _async_ensure_settlement_dashboard(
         # dashboard is created for the first time — otherwise it reappeared
         # after every restart (reported 2026-09-30 after a Core update).
         already_provisioned = await async_dashboard_exists(hass, DEFAULT_URL_PATH)
+        update_existing = bool(
+            entry.options.get(
+                CONF_UPDATE_SETTLEMENT_DASHBOARD,
+                DEFAULT_UPDATE_SETTLEMENT_DASHBOARD,
+            )
+        )
+        if already_provisioned and not update_existing:
+            _LOGGER.debug(
+                "Energa: dashboard already exists — leaving user customisations "
+                "untouched (update_settlement_dashboard=False)"
+            )
+            return
         success = await async_provision_dashboard(hass, active, coeff=coeff)
         if success and not already_provisioned:
             persistent_notification.async_create(

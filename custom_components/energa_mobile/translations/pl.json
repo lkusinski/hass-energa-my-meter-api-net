@@ -110,10 +110,12 @@
           "energy_dashboard_mode": "Model prezentacji",
           "prosumer_power_group": "Moc mikroinstalacji fotowoltaicznej",
           "enable_synthetic_storage": "Włącz generowanie syntetycznych encji magazynu i sieci",
-          "create_settlement_dashboard": "Utwórz panel «Energa — Rozliczenia» (zalecane)"
+          "create_settlement_dashboard": "Utwórz panel «Energa — Rozliczenia» (zalecane)",
+          "update_settlement_dashboard": "Aktualizuj istniejący panel przy starcie (nadpisuje własne karty)"
         },
         "data_description": {
-          "create_settlement_dashboard": "Zalecane: panel zbiera w jednym miejscu prognozę i bieżący rachunek, bank/depozyt, taryfy, autokonsumpcję oraz kalkulator weryfikacji rachunku (2 daty + «Przelicz okres rozliczeniowy»). Bez niego te dane nadal są dostępne jako encje, ale trzeba je ręcznie układać na pulpicie."
+          "create_settlement_dashboard": "Zalecane: panel zbiera w jednym miejscu prognozę i bieżący rachunek, bank/depozyt, taryfy, autokonsumpcję oraz kalkulator weryfikacji rachunku (2 daty + «Przelicz okres rozliczeniowy»). Bez niego te dane nadal są dostępne jako encje, ale trzeba je ręcznie układać na pulpicie.",
+          "update_settlement_dashboard": "Domyślnie wyłączone: przy starcie tworzymy panel tylko wtedy, gdy jeszcze nie istnieje, więc Twoje własne karty pozostają nietknięte. Włącz, jeśli chcesz, aby integracja automatycznie odświeżała układ panelu. Ręczne odświeżenie: przycisk «Utwórz Pulpit Rozliczeń» albo usługa energa_mobile.generate_dashboard."
         }
       },
       "credentials": {

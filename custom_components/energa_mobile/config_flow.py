@@ -50,6 +50,7 @@ from .const import (
     CONF_TARIFF_PRODUCT,
     CONF_TARIFF_QUALITY,
     CONF_TARIFF_TRADE_FEE,
+    CONF_UPDATE_SETTLEMENT_DASHBOARD,
     CONF_USE_ROLLING_365D,
     CONF_USERNAME,
     DEFAULT_BALANCE_BASELINE,
@@ -71,6 +72,7 @@ from .const import (
     DEFAULT_PROSUMER_POWER_GROUP,
     DEFAULT_RCE_AUTO_FETCH,
     DEFAULT_SETTLEMENT_DATE,
+    DEFAULT_UPDATE_SETTLEMENT_DASHBOARD,
     DEFAULT_USE_ROLLING_365D,
     DOMAIN,
     ENERGY_MODE_PHYSICAL_GRID,
@@ -725,6 +727,13 @@ class EnergaOptionsFlow(config_entries.OptionsFlow):
                     DEFAULT_CREATE_SETTLEMENT_DASHBOARD,
                 ),
             )
+            update_dash = user_input.get(
+                CONF_UPDATE_SETTLEMENT_DASHBOARD,
+                self._config_entry.options.get(
+                    CONF_UPDATE_SETTLEMENT_DASHBOARD,
+                    DEFAULT_UPDATE_SETTLEMENT_DASHBOARD,
+                ),
+            )
 
             new_options = {
                 **dict(self._config_entry.options),
@@ -733,6 +742,7 @@ class EnergaOptionsFlow(config_entries.OptionsFlow):
                 CONF_ENERGY_DASHBOARD_MODE: dashboard_mode,
                 CONF_ENABLE_SYNTHETIC_STORAGE: enable_synth,
                 CONF_CREATE_SETTLEMENT_DASHBOARD: bool(create_dash),
+                CONF_UPDATE_SETTLEMENT_DASHBOARD: bool(update_dash),
             }
             return self.async_create_entry(title="", data=new_options)
 
@@ -748,6 +758,10 @@ class EnergaOptionsFlow(config_entries.OptionsFlow):
         )
         curr_create = curr_options.get(
             CONF_CREATE_SETTLEMENT_DASHBOARD, DEFAULT_CREATE_SETTLEMENT_DASHBOARD
+        )
+        curr_update = curr_options.get(
+            CONF_UPDATE_SETTLEMENT_DASHBOARD,
+            DEFAULT_UPDATE_SETTLEMENT_DASHBOARD,
         )
 
         return self.async_show_form(
@@ -775,6 +789,9 @@ class EnergaOptionsFlow(config_entries.OptionsFlow):
                     ): bool,
                     vol.Optional(
                         CONF_CREATE_SETTLEMENT_DASHBOARD, default=curr_create
+                    ): bool,
+                    vol.Optional(
+                        CONF_UPDATE_SETTLEMENT_DASHBOARD, default=curr_update
                     ): bool,
                 }
             ),

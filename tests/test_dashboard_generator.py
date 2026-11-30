@@ -5,7 +5,10 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from custom_components.energa_mobile.button import EnergaCreateDashboardButton
-from custom_components.energa_mobile.const import CONF_CREATE_SETTLEMENT_DASHBOARD
+from custom_components.energa_mobile.const import (
+    CONF_CREATE_SETTLEMENT_DASHBOARD,
+    CONF_UPDATE_SETTLEMENT_DASHBOARD,
+)
 from custom_components.energa_mobile.dashboard_generator import (
     DEFAULT_TITLE,
     DEFAULT_URL_PATH,
@@ -701,6 +704,9 @@ class TestSettlementDashboardSetupProvisioning:
         hass = MagicMock()
         entry = self._entry({})
         with patch(
+            "custom_components.energa_mobile.async_dashboard_exists",
+            AsyncMock(return_value=False),
+        ), patch(
             "custom_components.energa_mobile.async_provision_dashboard",
             AsyncMock(return_value=True),
         ) as mock_prov:
@@ -716,6 +722,9 @@ class TestSettlementDashboardSetupProvisioning:
         hass = MagicMock()
         entry = self._entry({CONF_CREATE_SETTLEMENT_DASHBOARD: True})
         with patch(
+            "custom_components.energa_mobile.async_dashboard_exists",
+            AsyncMock(return_value=False),
+        ), patch(
             "custom_components.energa_mobile.async_provision_dashboard",
             AsyncMock(return_value=True),
         ) as mock_prov:
@@ -793,14 +802,36 @@ class TestSettlementDashboardSetupProvisioning:
         mock_notify.assert_called_once()
 
     @pytest.mark.asyncio
-    async def test_no_notification_when_dashboard_already_exists(self):
-        """A restart (idempotent refresh) must not re-announce the dashboard."""
+    async def test_existing_dashboard_is_not_overwritten_by_default(self):
+        """v1.9.9: startup must keep user cards unless explicitly opted in."""
         from custom_components.energa_mobile import (
             _async_ensure_settlement_dashboard,
         )
 
         hass = MagicMock()
         entry = self._entry({})
+        with patch(
+            "custom_components.energa_mobile.async_dashboard_exists",
+            AsyncMock(return_value=True),
+        ), patch(
+            "custom_components.energa_mobile.async_provision_dashboard",
+            AsyncMock(return_value=True),
+        ) as mock_prov, patch(
+            "custom_components.energa_mobile.persistent_notification.async_create"
+        ) as mock_notify:
+            await _async_ensure_settlement_dashboard(hass, entry, self._api())
+        mock_prov.assert_not_called()
+        mock_notify.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_existing_dashboard_is_updated_when_opted_in(self):
+        """Explicit opt-in keeps the old auto-refresh behaviour."""
+        from custom_components.energa_mobile import (
+            _async_ensure_settlement_dashboard,
+        )
+
+        hass = MagicMock()
+        entry = self._entry({CONF_UPDATE_SETTLEMENT_DASHBOARD: True})
         with patch(
             "custom_components.energa_mobile.async_dashboard_exists",
             AsyncMock(return_value=True),

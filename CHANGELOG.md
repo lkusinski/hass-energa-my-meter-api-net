@@ -1,5 +1,32 @@
 # Changelog
 
+## v1.9.9 (2026-11-30) — stabilna: bank kWh bez zamrożeń i panel bez nadpisywania własnych kart
+
+Wydanie **stabilne**. Bez zmian schematu danych i API usług; aktualizacja z
+`v1.9.8` jest bezpieczna.
+
+- **Bank Wirtualny kWh nie zamarza już między reloadami (issue #13).**
+  Tryb `invoice_date` korzystał z migawki miesięcznych przepływów pobranej z API
+  tylko przy starcie. Gdy recorder był chwilowo niżej, zabezpieczenie przed
+  regresją blokowało aktualizację bieżącego miesiąca — bank stał do następnego
+  reloadu. Teraz bieżący rok jest odświeżany z API maks. co 30 min, bieżący
+  miesiąc scala się monotonicznie per rejestr, a zamknięty miesiąc jest
+  finalizowany oficjalną wartością API. Log `BankKwh` został opisany jako
+  `baseline (pre-settlement)`, żeby nie sugerował błędnego wyniku.
+- **Panel «Energa — Rozliczenia» nie nadpisuje własnych kart (UX).**
+  Nowa opcja **„Aktualizuj istniejący panel przy starcie”** jest domyślnie
+  **wyłączona**: przy starcie panel powstaje tylko wtedy, gdy jeszcze nie
+  istnieje, więc własne karty użytkownika pozostają nietknięte. Automatyczne
+  odświeżanie można włączyć w Opcjach; ręcznie panel odświeża przycisk
+  `Utwórz Pulpit Rozliczeń` lub usługa `energa_mobile.generate_dashboard`.
+- **Testy:** 840 passed, 1 skipped.
+
+**Podziękowania:** dziękujemy **@lcw-77** za zgłoszenie #13, komplet danych i
+cierpliwe sprawdzanie logów — dzięki temu problem został dokładnie zdiagnozowany
+i naprawiony. Dziękujemy też wszystkim, którzy zgłaszają issues i dzielą się
+realnymi przypadkami; to dzięki Wam integracja rozwija się pod konkretne
+oczekiwania społeczności.
+
 ## v1.9.8 (2026-11-20) — stabilna: sumaryczny pobór MTD dla taryf strefowych, ukrycie sensorów technicznych, fix I/O i bazy
 
 Wydanie **stabilne**. Bez zmian schematu danych i API usług; aktualizacja z

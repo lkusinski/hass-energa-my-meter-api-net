@@ -20,8 +20,10 @@ from custom_components.energa_mobile.const import (
     CONF_PASSWORD,
     CONF_PROSUMER_COEFFICIENT,
     CONF_PROSUMER_POWER_GROUP,
+    CONF_UPDATE_SETTLEMENT_DASHBOARD,
     CONF_USERNAME,
     DEFAULT_CREATE_SETTLEMENT_DASHBOARD,
+    DEFAULT_UPDATE_SETTLEMENT_DASHBOARD,
     ENERGY_MODE_VIRTUAL_STORAGE,
     POWER_GROUP_LE_10KW,
 )
@@ -305,6 +307,29 @@ class TestSettlementDashboardOption:
         )
         assert res["data"][CONF_CREATE_SETTLEMENT_DASHBOARD] is True
         assert DEFAULT_CREATE_SETTLEMENT_DASHBOARD is True
+        assert res["data"][CONF_UPDATE_SETTLEMENT_DASHBOARD] is False
+        assert DEFAULT_UPDATE_SETTLEMENT_DASHBOARD is False
+
+    @pytest.mark.asyncio
+    async def test_options_energy_dashboard_persists_dashboard_update_option(self):
+        from custom_components.energa_mobile.config_flow import EnergaOptionsFlow
+
+        entry = MagicMock()
+        entry.options = {}
+        flow = EnergaOptionsFlow(entry)
+        flow.async_create_entry = MagicMock(
+            side_effect=lambda title, data: {"type": "create_entry", "data": data}
+        )
+        res = await flow.async_step_energy_dashboard(
+            {
+                CONF_PROSUMER_POWER_GROUP: POWER_GROUP_LE_10KW,
+                CONF_ENERGY_DASHBOARD_MODE: ENERGY_MODE_VIRTUAL_STORAGE,
+                CONF_ENABLE_SYNTHETIC_STORAGE: True,
+                CONF_CREATE_SETTLEMENT_DASHBOARD: True,
+                CONF_UPDATE_SETTLEMENT_DASHBOARD: True,
+            }
+        )
+        assert res["data"][CONF_UPDATE_SETTLEMENT_DASHBOARD] is True
 
 
 class TestTariffFeeSchema:

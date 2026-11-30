@@ -16,6 +16,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v6
@@ -30,9 +32,21 @@ jobs:
         run: |
           python -m pytest tests/ -v --tb=short
 
+      - name: Read annotated tag message
+        id: tag_body
+        shell: bash
+        run: |
+          body="$(git tag -l --format='%(contents)' "$GITHUB_REF_NAME")"
+          {
+            echo "body<<TAG_BODY_EOF"
+            echo "$body"
+            echo "TAG_BODY_EOF"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
+          body: ${{ steps.tag_body.outputs.body }}
           generate_release_notes: true
           fail_on_unmatched_files: false
           prerelease: ${{ contains(github.ref_name, '-beta') || contains(github.ref_name, '-rc') || contains(github.ref_name, '-alpha') }}

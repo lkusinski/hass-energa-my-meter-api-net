@@ -63,7 +63,8 @@ graph TD
 
 ### Kluczowe zalety rozwiązania:
 * **Zero konfiguracji YAML:** Dashboard jest bezpośrednio rejestrowany w rejestrach Home Assistant (`.storage/lovelace_dashboards` oraz `.storage/lovelace.energa_rachunek`).
-* **Zawsze aktualny:** Jeśli użytkownik posiada wiele liczników (PPE) na jednym koncie, generator tworzy odrębny, zoptymalizowany widok dla każdego punktu poboru (np. `/energa-rachunek/glowny`, `/energa-rachunek/licznik-12345678`).
+* **Wiele liczników:** Jeśli użytkownik posiada wiele liczników (PPE) na jednym koncie, generator tworzy odrębny, zoptymalizowany widok dla każdego punktu poboru (np. `/energa-rachunek/glowny`, `/energa-rachunek/licznik-12345678`).
+* **Bez nadpisywania własnych kart (v1.9.9):** przy starcie panel jest tworzony tylko wtedy, gdy jeszcze nie istnieje. Automatyczne odświeżanie istniejącego panelu trzeba włączyć opcją **„Aktualizuj istniejący panel przy starcie”** w Opcjach (domyślnie wyłączone).
 * **Bezpieczeństwo sesji:** Nie nadpisuje ani nie koliduje z domyślnym pulpitem użytkownika (`lovelace`).
 
 ---
@@ -265,7 +266,7 @@ Poniższa tabela przedstawia porównanie wskazań pulpitu Lovelace z oficjalną,
 ## 🛠️ 7. Zarządzanie Pulpitem i Regeneracja
 
 ### Ponowne wygenerowanie pulpitu
-Jeśli przypadkowo zmodyfikujesz lub usuniesz karty na pulpicie, możesz go przywrócić w dowolnym momencie:
+Jeśli przypadkowo zmodyfikujesz lub usuniesz karty na pulpicie, możesz go przywrócić w dowolnym momencie. Ręczne generowanie jest też domyślnym sposobem aktualizacji, ponieważ przy starcie integracja nie nadpisuje istniejącego panelu:
 * Przejdź do: **Ustawienia** → **Urządzenia oraz usługi** → **Energa My Meter PRO** → Twoje urządzenie.
 * W sekcji **Elementy sterujące** kliknij:
   👉 **`Utwórz Pulpit Rozliczeń`** (`button.energa_{serial}_utworz_pulpit_rozliczen`).

@@ -110,10 +110,12 @@
           "energy_dashboard_mode": "Presentation Model",
           "prosumer_power_group": "PV Micro-installation Capacity",
           "enable_synthetic_storage": "Enable synthetic virtual storage and net grid entities",
-          "create_settlement_dashboard": "Create the «Energa — Settlements» dashboard (recommended)"
+          "create_settlement_dashboard": "Create the «Energa — Settlements» dashboard (recommended)",
+          "update_settlement_dashboard": "Update the existing dashboard on startup (overwrites custom cards)"
         },
         "data_description": {
-          "create_settlement_dashboard": "Recommended: the dashboard gathers the forecast and current bill, the bank/deposit, tariffs, self-consumption and the invoice verification calculator (2 dates + «Recalculate billing period») in one place. Without it this data is still available as entities, but you have to arrange it on a dashboard manually."
+          "create_settlement_dashboard": "Recommended: the dashboard gathers the forecast and current bill, the bank/deposit, tariffs, self-consumption and the invoice verification calculator (2 dates + «Recalculate billing period») in one place. Without it this data is still available as entities, but you have to arrange it on a dashboard manually.",
+          "update_settlement_dashboard": "Disabled by default: at startup the dashboard is only created when it does not exist yet, so your custom cards stay untouched. Enable to let the integration refresh the layout automatically. Manual refresh: the «Create Settlements Dashboard» button or the energa_mobile.generate_dashboard service."
         }
       },
       "credentials": {

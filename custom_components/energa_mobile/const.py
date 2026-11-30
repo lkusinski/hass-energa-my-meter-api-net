@@ -30,6 +30,10 @@ CONF_PROSUMER_POWER_GROUP = "prosumer_power_group"
 # Missing key on legacy entries is treated as True (backward compatible).
 CONF_CREATE_SETTLEMENT_DASHBOARD = "create_settlement_dashboard"
 DEFAULT_CREATE_SETTLEMENT_DASHBOARD = True
+# v1.9.9: startup may create a missing dashboard, but must not overwrite one
+# the user has customized. Regeneration stays available via button/service.
+CONF_UPDATE_SETTLEMENT_DASHBOARD = "update_settlement_dashboard"
+DEFAULT_UPDATE_SETTLEMENT_DASHBOARD = False
 
 ENERGY_MODE_VIRTUAL_STORAGE = "virtual_storage"
 ENERGY_MODE_PHYSICAL_GRID = "physical_grid"
