@@ -1942,7 +1942,11 @@ async def async_verify_period_data(
             else None
         )
         fees = fees_from_options(
-            entry_options, meter.get("tariff"), old_system=product_system
+            entry_options,
+            meter.get("tariff"),
+            old_system=product_system,
+            serial=serial,
+            meter_id=meter_point_id,
         )
         fee_origin, _missing_fee_keys = fee_source(
             entry_options, meter.get("tariff"), old_system=product_system

@@ -323,6 +323,36 @@ class TestTariffFamily:
         assert fees["grid_fixed"] == G11_DEFAULT_FEES["grid_fixed"]
         assert fees["energy_day"] == G11_DEFAULT_FEES["energy_day"]
 
+    def test_per_meter_override_wins_over_global(self):
+        opts = {
+            "tariff_trade_fee": 16.18,
+            "meter_100_tariff_trade_fee": 9.99,
+            "meter_200_tariff_trade_fee": 7.77,
+        }
+        assert fees_from_options(opts, "G12W", serial="100")["trade_fee"] == 9.99
+        assert fees_from_options(opts, "G12W", meter_id="200")["trade_fee"] == 7.77
+        assert fees_from_options(opts, "G12W", serial="X")["trade_fee"] == 16.18
+
+        both = {
+            "meter_S_tariff_trade_fee": 1.0,
+            "meter_M_tariff_trade_fee": 2.0,
+        }
+        assert fees_from_options(
+            both, "G12W", serial="S", meter_id="M"
+        )["trade_fee"] == 1.0
+
+    def test_per_meter_override_works_with_product_table(self):
+        opts = {
+            "tariff_product": "G12W_URZEDOWA",
+            "meter_ABC_tariff_trade_fee": 1.23,
+        }
+        fees = fees_from_options(opts, "G12W", serial="ABC")
+        assert fees["trade_fee"] == 1.23
+        assert (
+            fees["energy_day"]
+            == _mod.PRODUCT_FEE_TABLES["G12W_URZEDOWA"]["energy_day"]
+        )
+
     def test_g12w_never_migrates(self):
         stale_g11 = {f"tariff_{k}": v for k, v in {
             "energy_day": 0.6114, "energy_night": 0.0,
@@ -480,6 +510,69 @@ class TestRealInvoiceAugust2026:
         jul = compute_bill(import_day=237.0, import_night=0.0, export_kwh=0.0,
                            rcem=0.0, excise_day=0.0, excise_night=29.0, add_excise=True)
         assert jul["excise_night"] == 0.15
+
+
+class TestRealInvoiceOctober2026:
+    """Regression: real net-billing invoice Agrestowa 3253905811/FES/00047 (10.2026).
+
+    October 2026 OSD hourly saldos: gross import L1 435 / L2 433;
+    hourly-netted salda dodatnie L1 408 / L2 411; nakladka (excise base)
+    L1 27 / L2 22; salda ujemne L1 111 / L2 81 = 192; RCEm 0.43978.
+    Abonament on this invoice is 0.00 PLN (remote AMI smart meter).
+    Invoice: netto 692.13, VAT 159.19, brutto 851.32, deposit 103.86,
+    payable 747.46 (+0.31 interest for previous late payment = 747.77).
+    """
+
+    def test_october_invoice_to_the_grosz(self):
+        fees = fees_from_options(
+            {"tariff_product": "G12W_URZEDOWA", "tariff_abonament": 0.0}, "G12W"
+        )
+        assert fees["abonament"] == 0.0
+        res = compute_bill(
+            import_day=408.0, import_night=411.0, export_kwh=192.0,
+            rcem=0.43978, fees=fees, excise_day=27.0, excise_night=22.0, add_excise=True,
+        )
+        assert res["sale_energy_day"] == 249.17
+        assert res["excise_day"] == 0.14
+        assert res["sale_energy_night"] == 163.99
+        assert res["excise_night"] == 0.11
+        assert res["sale_total"] == 413.41
+        assert res["sale_gross"] == 508.49
+        assert res["distr_var_day"] == 163.89
+        assert res["distr_var_night"] == 34.98
+        assert res["distr_quality"] == 27.19
+        assert res["distr_oze"] == 5.98
+        assert res["distr_cogen"] == 2.46
+        assert res["distr_abonament"] == 0.0
+        assert res["distr_grid_fixed"] == 20.17
+        assert res["distr_capacity"] == 24.05
+        assert res["distr_total"] == 278.72
+        assert res["netto"] == 692.13
+        assert res["vat"] == 159.19
+        assert res["brutto"] == 851.32
+        assert res["deposit"] == 103.86
+        assert res["deposit_applied"] == 103.86
+        assert res["do_zaplaty"] == 747.46
+
+    def test_october_mtd_invoice_bases_rounding(self):
+        saldos = {
+            "saldo_plus_1": 408.208,
+            "saldo_plus_2": 410.828,
+            "saldo_minus_1": 111.369,
+            "saldo_minus_2": 81.204,
+            "gross_1": 435.372,
+            "gross_2": 432.129,
+            "overlap_1": 27.164,
+            "overlap_2": 21.301,
+        }
+        b = mtd_invoice_bases(saldos, has_zones=True, old_system=False)
+        assert b["import_day"] == 408.0
+        assert b["import_night"] == 411.0
+        assert b["export"] == 192.0  # 111 + 81, NOT round(111.369 + 81.204) = 193
+        assert b["export_day"] == 111.0
+        assert b["export_night"] == 81.0
+        assert b["excise_day"] == 27.0
+        assert b["excise_night"] == 21.0
 
 
 class TestHourlySaldo:

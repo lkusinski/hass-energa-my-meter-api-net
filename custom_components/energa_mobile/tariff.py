@@ -143,15 +143,21 @@ def mtd_invoice_bases(mtd: dict, has_zones: bool, old_system: bool) -> dict:
             gross_n = float(mtd.get("gross_2", mtd.get("import_2", 0.0)))
             exp_d = float(mtd.get("saldo_minus_1", 0.0))
             exp_n = float(mtd.get("saldo_minus_2", 0.0))
+            # OSD settles each zone as whole integer kWh, then sums them for the deposit
+            exp_d_int = float(round(exp_d))
+            exp_n_int = float(round(exp_n))
+            minus_int = exp_d_int + exp_n_int
         else:
             plus_d = float(mtd.get("saldo_plus_1", 0.0))
             plus_n = 0.0
             minus = float(mtd.get("saldo_minus_1", 0.0))
+            minus_int = float(round(minus))
             over_d = float(mtd.get("overlap_1", 0.0))
             over_n = 0.0
             gross_d = float(mtd.get("gross_1", mtd.get("import", 0.0)))
             gross_n = 0.0
             exp_d = exp_n = 0.0
+            exp_d_int = exp_n_int = 0.0
         # Excise is a real netto line only for PROSUMERS (a plain consumer
         # has it inside the energy price — Warzywna FES/00017). Base:
         #   net-billing  -> "nakładka" (gross import - salda plus)
@@ -161,12 +167,12 @@ def mtd_invoice_bases(mtd: dict, has_zones: bool, old_system: bool) -> dict:
         return {
             "import_day": float(round(plus_d)),
             "import_night": float(round(plus_n)),
-            "export": float(round(minus)),
+            "export": minus_int,
             "excise_day": float(round(exc_d)),
             "excise_night": float(round(exc_n)),
             "add_excise": bool(is_prosumer),
-            "export_day": float(round(exp_d)) if has_zones else 0.0,
-            "export_night": float(round(exp_n)) if has_zones else 0.0,
+            "export_day": exp_d_int if has_zones else 0.0,
+            "export_night": exp_n_int if has_zones else 0.0,
             "source": "salda_hourly",
         }
     if has_zones:
@@ -696,12 +702,17 @@ def fees_from_options(
     tariff: str | None = None,
     *,
     old_system: bool | None = None,
+    serial: str | None = None,
+    meter_id: str | None = None,
 ) -> dict:
     """Build a fee table from integration Options (v0.2.14, tariffs v0.3.0).
 
     Reads a selected ``tariff_product`` (full invoice-verified product table)
     or individual ``tariff_*`` overrides, falling back to the per-tariff table
-    (G11 vs G12W via :func:`tariff_family`). When ``old_system`` is given and
+    (G11 vs G12W via :func:`tariff_family`). Per-meter overrides
+    (``meter_<serial>_...`` / ``meter_<id>_...``) take precedence over global
+    keys; a product table is only the base, so explicit edits still win. When
+    ``old_system`` is given and
     no explicit rates/product are configured, the product is inferred from the
     settlement system (net-metering -> "Oferta Podstawowa", net-billing ->
     "taryfa urzędowa"), see :func:`product_for_system`. Fully defensive:
@@ -711,8 +722,9 @@ def fees_from_options(
     opts = options or {}
     product = _resolve_product(opts, tariff, old_system)
     if product is not None:
-        return dict(PRODUCT_FEE_TABLES[product])
-    base = FEE_TABLES.get(tariff_family(tariff), G12W_DEFAULT_FEES)
+        base = PRODUCT_FEE_TABLES[product]
+    else:
+        base = FEE_TABLES.get(tariff_family(tariff), G12W_DEFAULT_FEES)
     f = dict(base)
     if not opts:
         return f
@@ -720,16 +732,26 @@ def fees_from_options(
     # into every account on first open. A G11 meter whose overrides are
     # all identical to the G12W table was never meaningfully customized
     # — use the invoice-verified G11 table instead of stale G12W numbers.
-    if tariff_family(tariff) == "G11" and _options_match_table(
+    if product is None and tariff_family(tariff) == "G11" and _options_match_table(
         opts, G12W_DEFAULT_FEES
     ):
         return dict(G11_DEFAULT_FEES)
     for fee, opt_key in _OPTION_KEY_MAP.items():
-        try:
-            if opt_key in opts and opts[opt_key] is not None:
-                f[fee] = float(opts[opt_key])
-        except (ValueError, TypeError):
-            continue
+        # Serial first, then meter id, then the global option.
+        candidates = [opt_key]
+        if meter_id:
+            candidates.insert(0, f"meter_{meter_id}_{opt_key}")
+        if serial:
+            candidates.insert(0, f"meter_{serial}_{opt_key}")
+        val = next(
+            (opts[key] for key in candidates if key in opts and opts[key] is not None),
+            None,
+        )
+        if val is not None:
+            try:
+                f[fee] = float(val)
+            except (ValueError, TypeError):
+                continue
     return f
 
 

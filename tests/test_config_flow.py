@@ -423,6 +423,16 @@ class TestApplyTariffProduct:
         assert user_input["tariff_trade_fee"] == G11_OFERTA_FEES["trade_fee"]
         assert user_input["tariff_abonament"] == G11_OFERTA_FEES["abonament"]
 
+    def test_same_product_keeps_manually_edited_rates(self):
+        from custom_components.energa_mobile.config_flow import (
+            _apply_tariff_product,
+        )
+
+        user_input = {"tariff_product": "G11_OFERTA", "tariff_energy_day": 9.99}
+        _apply_tariff_product(user_input, {"tariff_product": "G11_OFERTA"})
+        assert user_input["tariff_energy_day"] == 9.99
+        assert "tariff_trade_fee" not in user_input
+
     def test_auto_drops_form_defaults_when_nothing_was_stored(self):
         from custom_components.energa_mobile.config_flow import (
             _apply_tariff_product,

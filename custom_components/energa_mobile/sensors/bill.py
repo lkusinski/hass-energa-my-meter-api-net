@@ -304,7 +304,11 @@ class EnergaBillForecastSensor(CoordinatorEntity, SensorEntity):
         # verify_period — the forecast must use the same rate table.
         old_system = self._is_old_system()
         fees = fees_from_options(
-            opts, self._meter_tariff(), old_system=old_system
+            opts,
+            self._meter_tariff(),
+            old_system=old_system,
+            serial=str(getattr(self, "_serial", "")),
+            meter_id=str(self._meter_id),
         )
         # v0.2.18: capacity fee auto-bracket (URE 2026) unless overridden.
         capacity_source = "manual (Options tariff_capacity)"
@@ -549,7 +553,11 @@ class EnergaBillCurrentSensor(EnergaBillForecastSensor):
         # v1.9.2 (P1.3): same product/rate inference as verify_period.
         old_system = self._is_old_system()
         fees = fees_from_options(
-            opts, self._meter_tariff(), old_system=old_system
+            opts,
+            self._meter_tariff(),
+            old_system=old_system,
+            serial=str(getattr(self, "_serial", "")),
+            meter_id=str(self._meter_id),
         )
         capacity_source = "manual (Options tariff_capacity)"
         if CONF_TARIFF_CAPACITY not in (opts or {}):

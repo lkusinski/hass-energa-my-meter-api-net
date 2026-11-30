@@ -210,7 +210,8 @@ def _apply_tariff_product(user_input: dict, prior_options: dict | None) -> None:
 
     selected = normalized_product(user_input.get(CONF_TARIFF_PRODUCT))
     if selected is not None:
-        user_input.update(product_option_values(selected))
+        if (prior_options or {}).get(CONF_TARIFF_PRODUCT) != selected:
+            user_input.update(product_option_values(selected))
         return
     had_rates = any(
         (prior_options or {}).get(key) is not None for key in _TARIFF_KEY_MAP
