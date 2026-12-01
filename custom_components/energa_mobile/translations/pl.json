@@ -141,6 +141,8 @@
           "bank_initial_kwh_l1": "Stan magazynu L1 / Dzień z faktury [kWh] (opcjonalnie)",
           "bank_initial_kwh_l2": "Stan magazynu L2 / Noc z faktury [kWh] (opcjonalnie)",
           "bank_initial_pln": "Bank początkowy PLN (nowy system, z faktury)",
+          "deposit_open_pln": "Depozyt na początku okresu [PLN] (opcjonalne nadpisanie z faktury; 0 = auto)",
+          "rcem_deposit_pln": "RCEm dla wygenerowanego depozytu [PLN/kWh] (opcjonalne nadpisanie z faktury; 0 = auto)",
           "inverter_energy_entity": "Encja energii falownika (kWh z PV dla autokonsumpcji)",
           "rce_auto_fetch": "Auto-pobieraj RCEm z API PSE co 24h",
           "settlement_date": "Data faktury / punktu odcięcia RRRR-MM-DD (opcjonalnie)",

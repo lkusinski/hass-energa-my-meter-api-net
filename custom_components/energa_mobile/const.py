@@ -18,6 +18,12 @@ CONF_BANK_INITIAL_KWH = "bank_initial_kwh"  # Initial kWh bank for old prosumer 
 CONF_BANK_INITIAL_KWH_L1 = "bank_initial_kwh_l1"  # Initial kWh bank for zone 1 / peak (e.g. 752 from 06.2026 invoice)
 CONF_BANK_INITIAL_KWH_L2 = "bank_initial_kwh_l2"  # Initial kWh bank for zone 2 / off-peak (e.g. 606 from 06.2026 invoice)
 CONF_BANK_INITIAL_PLN = "bank_initial_pln"  # Initial PLN bank for new prosumer (e.g. 0.0 on 01.08.2026 after the 07.2026 settlement)
+# Invoice verification overrides (v1.9.11): the seller prices the generated
+# deposit with a contract-specific rate that is not the PSE RCEm, and the
+# opening balance may be read directly from the invoice. Both are optional;
+# empty/0 means "reconstruct automatically".
+CONF_DEPOSIT_OPEN_PLN = "deposit_open_pln"
+CONF_RCEM_DEPOSIT = "rcem_deposit_pln"
 CONF_INVERTER_ENERGY_ENTITY = "inverter_energy_entity"  # Inverter total/daily energy entity for autoconsumption
 DEFAULT_INVERTER_ENERGY_ENTITY = ""
 

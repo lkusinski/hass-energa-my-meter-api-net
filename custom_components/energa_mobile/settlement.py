@@ -23,6 +23,7 @@ Pure functions only (no Home Assistant imports) so they can be unit-tested.
 from __future__ import annotations
 
 import calendar
+import html as html_lib
 import json
 import logging
 import os
@@ -244,32 +245,80 @@ def target_rcem_month(today: date | None = None) -> tuple[int, int]:
 
 
 def parse_official_rcem_table(html: str) -> list[tuple[int, int, float]]:
-    """Parse official RCEm values from PSE RCEm page HTML.
+    """Parse official RCEm values from the PSE RCEm page HTML.
 
-    Returns [(year, month, price_pln_per_kwh), ...]. Month/year is derived
+    Returns ``[(year, month, price_pln_per_kwh), ...]``. Month/year is derived
     from the publication date (RCEm of month M is published ~11th of M+1).
     Prices on the page are in PLN/MWh and converted to PLN/kWh.
+
+    The PSE page mixes several HTML dialects: month headers use ``<b>`` *or*
+    ``<strong>``, may carry ``&nbsp;`` or a ``***`` footnote marker, and the
+    value/date cells are sometimes wrapped in ``<span>``. The old regex only
+    matched the plain ``<b>month</b>`` form and silently dropped six months
+    (2025-07, 2026-01..04, 2026-07); the deposit ledger then valued those
+    months with a fallback price. This parser walks the month headers and
+    always picks the *base* ``RCEm`` row, never the later ``skorygowana
+    RCEm*`` correction.
     """
-    pattern = re.compile(
-        r"<b>(styczeń|luty|marzec|kwiecień|maj|czerwiec|lipiec|sierpień"
-        r"|wrzesień|październik|listopad|grudzień)</b>"
-        r"[\s\S]*?RCEm&nbsp;[\s\S]*?"
-        r'<td align="right">([\d\s]+,\d+)</td>\s*'
-        r'<td align="center">(\d{2})\.(\d{2})\.(\d{4})</td>'
+    if not html:
+        return []
+
+    header_re = re.compile(
+        r"<(?:b|strong)[^>]*>(.*?)</(?:b|strong)>", re.IGNORECASE | re.DOTALL
     )
-    out: list[tuple[int, int, float]] = []
-    for match in pattern.finditer(html):
-        _month_name, raw_val, _pd, pm, py = match.groups()
+    cell_re = re.compile(
+        r'<td[^>]*align="(right|center)"[^>]*>(.*?)</td>',
+        re.IGNORECASE | re.DOTALL,
+    )
+
+    def _text(raw: str) -> str:
+        return html_lib.unescape(re.sub(r"<[^>]+>", "", raw)).replace("\xa0", " ")
+
+    headers: list[tuple[int, int]] = []
+    for match in header_re.finditer(html):
+        name = _text(match.group(1)).strip().strip("*").strip()
+        if name in PSE_MONTHS:
+            headers.append((match.start(), match.end()))
+
+    out: dict[tuple[int, int], float] = {}
+    for index, (_start, header_end) in enumerate(headers):
+        block_end = headers[index + 1][0] if index + 1 < len(headers) else len(html)
+        block = html[header_end:block_end]
+
+        label = re.search(r"RCEm", block, re.IGNORECASE)
+        if label is None:
+            continue
+        if "skorygowana" in block[max(0, label.start() - 40):label.start()].lower():
+            label = re.search(r"RCEm", block[label.end():], re.IGNORECASE)
+            if label is None:
+                continue
+
+        value: str | None = None
+        date_text: str | None = None
+        for align, raw_cell in cell_re.findall(block[label.end():]):
+            text = _text(raw_cell).strip()
+            if align.lower() == "right" and value is None:
+                value = text
+            elif align.lower() == "center" and value is not None:
+                date_text = text
+                break
+        if not value or value == "-" or not date_text:
+            continue
+        date_match = re.match(r"(\d{2})\.(\d{2})\.(\d{4})", date_text)
+        if not date_match:
+            continue
         try:
-            val_mwh = float(raw_val.replace(" ", "").replace(",", "."))
+            value_mwh = float(value.replace(" ", "").replace(",", "."))
         except ValueError:
             continue
-        pub_month, pub_year = int(pm), int(py)
+        _pub_day, pub_month, pub_year = (int(part) for part in date_match.groups())
         if pub_month > 1:
-            out.append((pub_year, pub_month - 1, round(val_mwh / 1000, 5)))
+            delivery = (pub_year, pub_month - 1)
         else:
-            out.append((pub_year - 1, 12, round(val_mwh / 1000, 5)))
-    return out
+            delivery = (pub_year - 1, 12)
+        out[delivery] = round(value_mwh / 1000, 5)
+
+    return [(year, month, price) for (year, month), price in sorted(out.items())]
 
 
 def rolling_kwh_bank(

@@ -83,12 +83,41 @@ class TestTargetRcemMonth:
         assert target_rcem_month(date(2026, 1, 5)) == (2025, 11)
 
 
+MIXED_HTML = """
+<table><tbody>
+<tr><td colspan="4"><strong>styczeń</strong></td></tr>
+<tr><td>RCEm</td><td align="right"><span style="x">551,96</span></td><td align="center"><span>11.02.2026</span></td><td align="center">-</td></tr>
+<tr><td><span>skorygowana RCEm*</span></td><td align="right">-</td><td align="center">-</td><td align="center">-</td></tr>
+<tr><td colspan="4"><strong>marzec***&nbsp;</strong></td></tr>
+<tr><td><span>RCEm&nbsp;</span></td><td align="right">191,95</td><td align="center"><span>11.04.2026</span></td><td align="center">-</td></tr>
+<tr><td colspan="4"><b>lipiec&nbsp;</b></td></tr>
+<tr><td><span>RCEm&nbsp;</span></td><td align="right">262,88</td><td align="center">11.08.2026</td><td align="center">-</td></tr>
+<tr><td colspan="4"><b>sierpień</b></td></tr>
+<tr><td><span>RCEm&nbsp;</span></td><td align="right">294,53</td><td align="center">11.09.2026</td><td align="center">-</td></tr>
+<tr><td><span>skorygowana RCEm*</span></td><td align="right">290,00</td><td align="center">11.11.2026</td><td align="center">-1,5</td></tr>
+</tbody></table>
+"""
+
+
 class TestOfficialRcemTable:
     def test_parse(self):
         rows = parse_official_rcem_table(SAMPLE_HTML)
         assert (2026, 6, 0.2732) in rows
         assert (2026, 7, 0.26288) in rows
         assert (2026, 8, 0.3011) in rows
+
+    def test_parse_mixed_html_dialects(self):
+        """Headers may be <strong>/<b>, carry &nbsp;/*** and span-wrapped cells."""
+        rows = parse_official_rcem_table(MIXED_HTML)
+        values = {(year, month): price for year, month, price in rows}
+        assert values[(2026, 1)] == 0.55196
+        assert values[(2026, 3)] == 0.19195
+        assert values[(2026, 7)] == 0.26288
+        # The corrected row must never override the base RCEm.
+        assert values[(2026, 8)] == 0.29453
+
+    def test_parse_empty(self):
+        assert parse_official_rcem_table("") == []
 
 
 class TestRollingBank:

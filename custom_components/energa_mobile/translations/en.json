@@ -141,6 +141,8 @@
           "bank_initial_kwh_l1": "Bank balance Zone 1 / Peak from invoice [kWh] (optional)",
           "bank_initial_kwh_l2": "Bank balance Zone 2 / Off-peak from invoice [kWh] (optional)",
           "bank_initial_pln": "Bank initial PLN (new system, from invoice)",
+          "deposit_open_pln": "Opening deposit at period start [PLN] (optional invoice override; 0 = auto)",
+          "rcem_deposit_pln": "RCEm used for the generated deposit [PLN/kWh] (optional invoice override; 0 = auto)",
           "inverter_energy_entity": "Inverter Energy Entity (PV Total/Daily kWh for Autoconsumption)",
           "rce_auto_fetch": "Auto-fetch RCEm from PSE API every 24h",
           "settlement_date": "Invoice cut-off date YYYY-MM-DD (optional, e.g. 2024-05-31)",

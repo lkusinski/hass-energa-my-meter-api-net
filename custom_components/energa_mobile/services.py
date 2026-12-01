@@ -37,8 +37,10 @@ from .const import (
     CONF_BANK_INITIAL_KWH_L2,
     CONF_BANK_RCE_PRICE,
     CONF_CREATE_SETTLEMENT_DASHBOARD,
+    CONF_DEPOSIT_OPEN_PLN,
     CONF_ENABLE_SYNTHETIC_STORAGE,
     CONF_PROSUMER_COEFFICIENT,
+    CONF_RCEM_DEPOSIT,
     CONF_VERIFY_PERIOD_END,
     CONF_VERIFY_PERIOD_START,
     DEFAULT_BANK_RCE_PRICE,
@@ -567,10 +569,36 @@ def _parse_period_datetime(value) -> tuple[datetime, bool]:
 
 
 def _period_months(start: datetime, end: datetime) -> int:
-    """Number of monthly fixed fees for a period (at least 1)."""
-    months = (end.year - start.year) * 12 + (end.month - start.month)
-    if end.day > start.day:
+    """Number of monthly fixed fees for a period (at least 1).
+
+    Energa charges one "MC" per first-of-month covered by the billing period,
+    not per calendar month touched. A period that starts on the last day of a
+    month (e.g. 30.09–31.10, the invoice reading window) is still **one**
+    billing month; the old calendar-month formula returned two and doubled the
+    trade fee and all fixed distribution fees. ``end`` is exclusive (the
+    service extends a date-only end to the next midnight).
+    """
+    start_date = start.date() if isinstance(start, datetime) else start
+    end_date = end.date() if isinstance(end, datetime) else end
+    if not isinstance(start_date, date) or not isinstance(end_date, date):
+        return 1
+    if end_date <= start_date:
+        return 1
+
+    if start_date.day == 1:
+        cursor = start_date
+    elif start_date.month == 12:
+        cursor = date(start_date.year + 1, 1, 1)
+    else:
+        cursor = date(start_date.year, start_date.month + 1, 1)
+
+    months = 0
+    while cursor < end_date:
         months += 1
+        if cursor.month == 12:
+            cursor = date(cursor.year + 1, 1, 1)
+        else:
+            cursor = date(cursor.year, cursor.month + 1, 1)
     return max(1, months)
 
 
@@ -1715,6 +1743,25 @@ async def async_verify_period_data(
     entry, coordinator, api = _resolve_verify_entry(hass, data.get("entry_id"))
     if entry is None:
         return {"empty": True, "error": "no_entry", "source": SOURCE_RECORDER}
+
+    # v1.9.11: the dashboard button passes only the dates. Pick the
+    # invoice-verified deposit overrides from the config entry options when
+    # the service call did not provide them explicitly. ``deposit_open_pln``
+    # may legitimately be 0.0; ``rcem_deposit_pln`` must be positive.
+    if data.get(CONF_DEPOSIT_OPEN_PLN) is None:
+        option_open = entry.options.get(CONF_DEPOSIT_OPEN_PLN)
+        try:
+            if option_open is not None and float(option_open) > 0:
+                data[CONF_DEPOSIT_OPEN_PLN] = option_open
+        except (TypeError, ValueError):
+            pass
+    if data.get(CONF_RCEM_DEPOSIT) is None:
+        option_rcem = entry.options.get(CONF_RCEM_DEPOSIT)
+        try:
+            if option_rcem is not None and float(option_rcem) > 0:
+                data[CONF_RCEM_DEPOSIT] = option_rcem
+        except (TypeError, ValueError):
+            pass
 
     # Bramka kompletności: dopóki świeży status nie jest ``complete``, nie
     # liczymy rachunku "na dziurze" — zwracamy czytelny błąd zamiast wyniku.

@@ -23,6 +23,7 @@ from .const import (
     CONF_BANK_INITIAL_PLN,
     CONF_BANK_RCE_PRICE,
     CONF_CREATE_SETTLEMENT_DASHBOARD,
+    CONF_DEPOSIT_OPEN_PLN,
     CONF_DEVICE_TOKEN,
     CONF_ENABLE_AUTO_SETTLEMENT,
     CONF_ENABLE_SYNTHETIC_STORAGE,
@@ -36,6 +37,7 @@ from .const import (
     CONF_PROSUMER_COEFFICIENT,
     CONF_PROSUMER_POWER_GROUP,
     CONF_RCE_AUTO_FETCH,
+    CONF_RCEM_DEPOSIT,
     CONF_SETTLEMENT_DATE,
     CONF_TARIFF_ABONAMENT,
     CONF_TARIFF_CAPACITY,
@@ -987,6 +989,8 @@ class EnergaOptionsFlow(config_entries.OptionsFlow):
             current_initial_kwh_1 = self._config_entry.options.get(CONF_BANK_INITIAL_KWH_L1, DEFAULT_BANK_INITIAL_KWH_L1)
             current_initial_kwh_2 = self._config_entry.options.get(CONF_BANK_INITIAL_KWH_L2, DEFAULT_BANK_INITIAL_KWH_L2)
             current_initial_pln = self._config_entry.options.get(CONF_BANK_INITIAL_PLN, DEFAULT_BANK_INITIAL_PLN)
+            current_deposit_open = self._config_entry.options.get(CONF_DEPOSIT_OPEN_PLN, 0.0)
+            current_rcem_deposit = self._config_entry.options.get(CONF_RCEM_DEPOSIT, 0.0)
             current_rce_auto = self._config_entry.options.get(CONF_RCE_AUTO_FETCH, DEFAULT_RCE_AUTO_FETCH)
             current_settlement = self._config_entry.options.get(CONF_SETTLEMENT_DATE, DEFAULT_SETTLEMENT_DATE)
             current_auto_settle = self._config_entry.options.get(CONF_ENABLE_AUTO_SETTLEMENT, DEFAULT_ENABLE_AUTO_SETTLEMENT)
@@ -1030,6 +1034,12 @@ class EnergaOptionsFlow(config_entries.OptionsFlow):
                         vol.Optional(
                             CONF_BANK_INITIAL_PLN, default=current_initial_pln
                         ): vol.Coerce(float),
+                        vol.Optional(
+                            CONF_DEPOSIT_OPEN_PLN, default=current_deposit_open
+                        ): vol.Coerce(float),
+                        vol.Optional(
+                            CONF_RCEM_DEPOSIT, default=current_rcem_deposit
+                        ): vol.Coerce(float),
                         **_inverter_entity_field(current_inverter),
                         vol.Optional(
                             CONF_RCE_AUTO_FETCH, default=current_rce_auto
@@ -1058,6 +1068,8 @@ class EnergaOptionsFlow(config_entries.OptionsFlow):
             current_rce = self._config_entry.options.get(CONF_BANK_RCE_PRICE, DEFAULT_BANK_RCE_PRICE)
             current_initial_kwh = self._config_entry.options.get(CONF_BANK_INITIAL_KWH, DEFAULT_BANK_INITIAL_KWH)
             current_initial_pln = self._config_entry.options.get(CONF_BANK_INITIAL_PLN, DEFAULT_BANK_INITIAL_PLN)
+            current_deposit_open = self._config_entry.options.get(CONF_DEPOSIT_OPEN_PLN, 0.0)
+            current_rcem_deposit = self._config_entry.options.get(CONF_RCEM_DEPOSIT, 0.0)
             current_rce_auto = self._config_entry.options.get(CONF_RCE_AUTO_FETCH, DEFAULT_RCE_AUTO_FETCH)
             current_settlement = self._config_entry.options.get(CONF_SETTLEMENT_DATE, DEFAULT_SETTLEMENT_DATE)
             current_auto_settle = self._config_entry.options.get(CONF_ENABLE_AUTO_SETTLEMENT, DEFAULT_ENABLE_AUTO_SETTLEMENT)
@@ -1091,6 +1103,12 @@ class EnergaOptionsFlow(config_entries.OptionsFlow):
                         ): vol.Coerce(float),
                         vol.Optional(
                             CONF_BANK_INITIAL_PLN, default=current_initial_pln
+                        ): vol.Coerce(float),
+                        vol.Optional(
+                            CONF_DEPOSIT_OPEN_PLN, default=current_deposit_open
+                        ): vol.Coerce(float),
+                        vol.Optional(
+                            CONF_RCEM_DEPOSIT, default=current_rcem_deposit
                         ): vol.Coerce(float),
                         **_inverter_entity_field(current_inverter),
                         vol.Optional(

@@ -1,5 +1,36 @@
 # Changelog
 
+## v1.9.11 (2026-12-01) — stabilna: liczba miesięcy MC, pełna tabela RCEm i nadpisania depozytu z faktury
+
+Wydanie **stabilne** skierowane na weryfikację rachunku okresowego. Bez zmian
+schematu encji; aktualizacja z `v1.9.10` jest bezpieczna.
+
+- **Liczba opłat miesięcznych liczona jak na fakturze Energi (MC).**
+  `_period_months()` liczy teraz pierwsze dni miesięcy objęte okresem, a nie
+  miesiące kalendarzowe „dotknięte” przez daty. Okres odczytu **30.09–31.10**
+  to **1 MC**, nie 2; wcześniej kalkulator podwajał opłatę handlową oraz
+  sieciową stałą, abonament i mocową (Bursztynowa FES/00029: +69,96 zł brutto).
+- **Odporny parser tabeli RCEm PSE.**
+  Strona PSE miesza `<b>`/`<strong>`, `&nbsp;`, `***` i komórki w `<span>`.
+  Stary regex gubił miesiące **2025-07, 2026-01..04, 2026-07** i podstawiał
+  przybliżoną cenę do depozytu. Parser pobiera teraz pełną tabelę i zawsze
+  wybiera bazowe `RCEm`, nigdy późniejszą korektę `skorygowana RCEm*`.
+- **Nadpisania depozytu z faktury w Opcjach.**
+  Sprzedawca wycenia depozyt *wygenerowany* własną stawką kontraktową (nie PSE
+  RCEm), a saldo początkowe bywa podane wprost na fakturze. Dodano opcje
+  `deposit_open_pln` (saldo depozytu na początku okresu) i `rcem_deposit_pln`
+  (RCEm tylko dla depozytu wygenerowanego). Przycisk «Przelicz okres» używa
+  ich automatycznie; `0` oznacza tryb automatyczny.
+- **Abonament 0,00 zł.** Opcja `tariff_abonament = 0.0` (zdalny odczyt +
+  e-faktura) jest już respektowana; w październiku faktura nie ma pozycji
+  „Opłata abonamentowa”.
+- **Weryfikacja na fakturze Bursztynowa 4980469971/FES/00029 (10.2026):**
+  po ustawieniu `deposit_open_pln = 62.54`, `rcem_deposit_pln = 0.4161` i
+  `tariff_abonament = 0.0` kalkulator daje **289,45 zł** co do grosza
+  (netto 293,24 / VAT 67,45 / brutto 360,69 / depozyt 71,24). kWh i wszystkie
+  pozycje energii/dystrybucji zgadzają się z fakturą.
+- **Testy:** nowe przypadki dla `_period_months` i mieszanego HTML tabeli RCEm.
+
 ## v1.9.10 (2026-12-01) — stabilna: stawki per licznik i dokładniejsze rozliczenie eksportu
 
 Wydanie **stabilne**, opublikowane bezpośrednio po `v1.9.9`. Zawiera także

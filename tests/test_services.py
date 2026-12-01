@@ -12,6 +12,7 @@ from custom_components.energa_mobile.services import (
     _async_verify_period,
     _g12w_day_night_split,
     _get_entry_and_api,
+    _period_months,
     async_register_services,
     async_unregister_services,
 )
@@ -340,3 +341,34 @@ def test_get_entry_and_api():
     matched_entry, matched_api = _get_entry_and_api(hass, meter_id="SERIAL_999")
     assert matched_entry == entry2
     assert matched_api == api2
+
+
+class TestPeriodMonths:
+    """Energa charges one MC per first-of-month covered by the period."""
+
+    @staticmethod
+    def _dt(value: str):
+        from datetime import datetime
+
+        return datetime.fromisoformat(value)
+
+    def test_last_day_start_is_one_month(self):
+        # Bursztynowa FES/00029: reading 30.09-31.10, invoice period 01.10-31.10.
+        assert _period_months(self._dt("2026-09-30"), self._dt("2026-11-01")) == 1
+        assert _period_months(self._dt("2026-10-01"), self._dt("2026-11-01")) == 1
+
+    def test_full_calendar_month(self):
+        assert _period_months(self._dt("2026-08-01"), self._dt("2026-09-01")) == 1
+        assert _period_months(self._dt("2026-06-01"), self._dt("2026-07-01")) == 1
+
+    def test_two_month_periods(self):
+        assert _period_months(self._dt("2026-09-01"), self._dt("2026-11-01")) == 2
+        # Warzywna FES/00017: 04.02-05.04, invoice charged 2 MC.
+        assert _period_months(self._dt("2026-02-04"), self._dt("2026-04-06")) == 2
+
+    def test_mid_month_short_period_is_one_month(self):
+        assert _period_months(self._dt("2026-09-15"), self._dt("2026-10-15")) == 1
+        assert _period_months(self._dt("2026-09-02"), self._dt("2026-09-20")) == 1
+
+    def test_degenerate_period_is_one_month(self):
+        assert _period_months(self._dt("2026-10-01"), self._dt("2026-10-01")) == 1
