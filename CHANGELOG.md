@@ -10,12 +10,15 @@ Wydanie **testowe** (pre-release). Bez zmian schematu encji; aktualizacja z
   najstarszej daty, w pierwszej kolejności w tej samej strefie, a nadwyżka z
   jednej strefy pokrywa niedobór w drugiej. Bank kWh i `verify_period` nie
   traktują już L1/L2 jako całkowicie niezależnych magazynów.
-- **Odtworzona faktura gurszczak 10.2026:** L1 **2605 kWh**, L2 **1627 kWh**
-  (wcześniej błędnie 2761 / 1471). Pobranie z magazynu L1 316 / L2 506 kWh.
+- **Odtworzone faktury cross-zone:** gurszczak 10.2026 → L1 **2605** / L2 **1627**
+  kWh (draw 316 / 506), Wiśniowa FES/00038 (11–12.2025) → L1 **466** / L2 **317**
+  kWh (draw 1149 / 831; L1 pokrył 416 kWh niedoboru L2). Wiśniowa FES/00041
+  i FES/00042 bez regresji (odpowiednio 752/606 i 1518/938 kWh).
 - **Bez regresji:** Wiśniowa 07–08.2026 nadal **158,72 zł**; Bursztynowa G11
   08.2026 **84,44 zł**; Agrestowa net-billing 10.2026 — depozyt **103,86 zł**.
-- **Testy:** 858 passed, 1 skipped; dodane testy cross-zone (gurszczak,
-  Wiśniowa, oficjalny przykład GPGE/OZE, częściowe pokrycie).
+- **Testy:** 860 passed, 1 skipped; dodane testy cross-zone (gurszczak,
+  Wiśniowa FES/00038/FES/00041/FES/00042, oficjalny przykład GPGE/OZE,
+  częściowe pokrycie).
 - **Ograniczenie:** pełne lot-level cross-zone działa dla okresów od 1. dnia
   miesiąca; taryfy >2 stref nadal poza zakresem (G12/G12W są obsługiwane).
 - **Podziękowania:** dziękujemy **@gurszczak** za fakturę i dokładny opis —

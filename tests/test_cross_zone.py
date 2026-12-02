@@ -128,3 +128,40 @@ def test_build_period_invoice_uses_cross_zone_lots():
     assert res["kwh"]["cover_2"] == 662.0
     assert res["kwh"]["bank_close_1"] == 2605.0
     assert res["kwh"]["bank_close_2"] == 1627.0
+
+
+def test_wisniowa_fes00038_cross_zone_416_kwh():
+    """Wiśniowa FES/00038 (11-12.2025): L2 deficit 416 kWh covered by L1."""
+    flows_l1 = [
+        (2025, 6, 0.0, 463.0 / 0.8),
+        (2025, 8, 0.0, 726.0 / 0.8),
+        (2025, 10, 0.0, 400.0 / 0.8),
+        (2025, 12, 733.0, 32.0),
+    ]
+    flows_l2 = [
+        (2025, 6, 0.0, 193.0 / 0.8),
+        (2025, 8, 0.0, 638.0 / 0.8),
+        (2025, 10, 0.0, 299.0 / 0.8),
+        (2025, 12, 1247.0, 23.0),
+    ]
+    total, detail = fifo_dual_zone_kwh_bank(
+        flows_l1, flows_l2, coefficient=0.8, today=date(2025, 12, 31)
+    )
+    assert round(detail["bank_kwh_l1"]) == 466
+    assert round(detail["bank_kwh_l2"]) == 317
+    assert detail["draw_kwh"] == {"L1": 1149.0, "L2": 831.0}
+    assert detail["billed_kwh"] == {"L1": 0.0, "L2": 0.0}
+    assert total == 783.0
+
+
+def test_wisniowa_fes00041_current_export_covers_same_period():
+    """FES/00041 (05-06.2026): no prior bank, current export covers import."""
+    total, detail = fifo_dual_zone_kwh_bank(
+        [(2026, 6, 77.0, 1036.0)],
+        [(2026, 6, 222.0, 1035.0)],
+        coefficient=0.8,
+        today=date(2026, 6, 30),
+    )
+    assert round(detail["bank_kwh_l1"]) == 752
+    assert detail["bank_kwh_l2"] == 606.0
+    assert detail["billed_kwh"] == {"L1": 0.0, "L2": 0.0}
