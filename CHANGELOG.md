@@ -25,7 +25,7 @@ Wydanie **testowe** (pre-release). Bez zmian schematu encji; aktualizacja z
   i FES/00042 bez regresji (odpowiednio 752/606 i 1518/938 kWh).
 - **Bez regresji:** Wiśniowa 07–08.2026 nadal **158,72 zł**; Bursztynowa G11
   08.2026 **84,44 zł**; Agrestowa net-billing 10.2026 — depozyt **103,86 zł**.
-- **Testy:** 860 passed, 1 skipped; dodane testy cross-zone (gurszczak,
+- **Testy:** 862 passed, 1 skipped; dodane testy cross-zone (gurszczak,
   Wiśniowa FES/00038/FES/00041/FES/00042, oficjalny przykład GPGE/OZE,
   częściowe pokrycie).
 - **Ograniczenie:** pełne lot-level cross-zone działa dla okresów od 1. dnia

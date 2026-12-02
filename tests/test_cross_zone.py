@@ -167,3 +167,41 @@ def test_wisniowa_fes00041_current_export_covers_same_period():
     assert round(detail["bank_kwh_l1"]) == 752
     assert detail["bank_kwh_l2"] == 606.0
     assert detail["billed_kwh"] == {"L1": 0.0, "L2": 0.0}
+
+
+def test_gurszczak_archival_2025_11_12_partial_coverage():
+    """Archival invoice 11–12.2025 (meter 56415253): L2 billed 597 kWh."""
+    coeff = 0.8
+    flows_l1 = [
+        (2025, 6, 0.0, 119.0 / coeff),
+        (2025, 8, 0.0, 824.0 / coeff),
+        (2025, 10, 0.0, 462.0 / coeff),
+        (2025, 12, 919.0, 51.0),
+    ]
+    flows_l2 = [
+        (2025, 8, 0.0, 774.0 / coeff),
+        (2025, 10, 0.0, 348.0 / coeff),
+        (2025, 12, 2302.0, 70.0),
+    ]
+    total, detail = fifo_dual_zone_kwh_bank(
+        flows_l1, flows_l2, coefficient=coeff, today=date(2025, 12, 31)
+    )
+    assert detail["bank_kwh_l1"] == 0.0
+    assert detail["bank_kwh_l2"] == 0.0
+    assert round(detail["billed_kwh"]["L2"]) == 597
+    assert detail["billed_kwh"]["L1"] == 0.0
+    assert total == 0.0
+
+
+def test_gurszczak_archival_2026_04_partial_coverage():
+    """Archival invoice 04.2026: L1 surplus covers L2, 193 kWh billed."""
+    total, detail = fifo_dual_zone_kwh_bank(
+        [(2026, 4, 70.0, 198.0)],
+        [(2026, 4, 427.0, 182.0)],
+        coefficient=0.8,
+        today=date(2026, 4, 30),
+    )
+    assert detail["bank_kwh_l1"] == 0.0
+    assert detail["bank_kwh_l2"] == 0.0
+    assert detail["billed_kwh"] == {"L1": 0.0, "L2": 193.0}
+    assert total == 0.0
