@@ -18,7 +18,7 @@
 
 Integracja posiada w pełni przetestowany i zweryfikowany na 5 środowiskach produkcyjnych fundament:
 * ✅ Odczyt i lokalny cache w SQLite WAL (zero zbędnych zapytań do API OSD).
-* ✅ Precyzyjne bilansowanie wirtualnego magazynu FIFO (Net-metering 0.8 / 0.7 z izolacją stref L1/L2).
+* ✅ Precyzyjne bilansowanie wirtualnego magazynu FIFO (Net-metering 0.8 / 0.7 z bilansowaniem międzystrefowym L1/L2).
 * ✅ Obsługa depozytu prosumenckiego Net-billing z oficjalnymi cenami rynkowymi RCEm PSE.
 * ✅ Autonomiczny pulpit `/energa-rachunek` z adaptacją do profilu instalacji (G11, G12, Net-billing).
 * ✅ 860 zautomatyzowanych testów jednostkowych (`pytest tests`; 1 skipped).

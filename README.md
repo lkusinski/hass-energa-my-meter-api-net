@@ -12,6 +12,10 @@
 
 **Najnowsze wydanie: [v1.9.12-beta.1](https://github.com/lkusinski/hass-energa-my-meter-api-net/releases/tag/v1.9.12-beta.1) (testowe)** — bilansowanie międzystrefowe net-meteringu G12/G12W zgodne z ustawą o OZE (FIFO + nadwyżka między strefami); zawiera też poprawki z v1.9.11 i v1.9.10. Stabilne pozostają [v1.9.7](https://github.com/lkusinski/hass-energa-my-meter-api-net/releases/tag/v1.9.7), [v1.9.6](https://github.com/lkusinski/hass-energa-my-meter-api-net/releases/tag/v1.9.6), [v1.9.5](https://github.com/lkusinski/hass-energa-my-meter-api-net/releases/tag/v1.9.5), [v1.9.4](https://github.com/lkusinski/hass-energa-my-meter-api-net/releases/tag/v1.9.4) i [v1.9.2](https://github.com/lkusinski/hass-energa-my-meter-api-net/releases/tag/v1.9.2). Skąd ±0,66 zł vs faktura: [docs/ROZNICA_L2_OSD.md](docs/ROZNICA_L2_OSD.md). Migracja z ergo5: [docs/MIGRACJA_ergo5.md](docs/MIGRACJA_ergo5.md).
 
+> [!TIP]
+> ### 📬 Masz fakturę Energi? Podziel się danymi — pomożesz rozwijać integrację
+> Rozwój tej integracji opiera się na **realnych fakturach OSD** i anonimizowanych danych pomiarowych. Jeśli masz nietypową taryfę, kilka stref, net-metering/net-billing albo fakturę, która nie zgadza się z kalkulatorem — wyślij **zanonimizowany skan** (bez danych osobowych, PPE, adresu i numeru licznika) na **lukasz@lkusinski.pl** lub opisz przypadek w GitHub Issues. Każda taka faktura pozwala dopracować algorytm pod realne rozliczenia społeczności. Faktury i dane osobowe nie są publikowane.
+
 > [!NOTE]
 > ### 💡 O projekcie: Samodzielna wersja PRO a podstawowa integracja ergo5
 > 
@@ -20,7 +24,7 @@
 > Jeśli zależy Ci jedynie na szybkim i prostym odczycie bieżących wskazań licznika, znakomitą i sprawdzoną opcją jest integracja stworzona przez **ergo5** ([`hass-energa-my-meter-api`](https://github.com/ergo5/hass-energa-my-meter-api)). Jej wielkim plusem jest to, że znajduje się już **oficjalnie w domyślnym katalogu HACS**, dzięki czemu instaluje się ją bezpośrednio z wyszukiwarki jednym kliknięciem.
 > 
 > **Skąd wzięła się ta wersja i dlaczego jest samodzielnym bytem?**
-> - **Ewolucja projektu:** Miało to być proste rozwiązanie, ale w miarę analizy rzeczywistych faktur OSD i kolejnych zawiłości rozliczeniowych (izolacja stref L1/L2 w magazynie energii, ścisłe kolejki FIFO z 12-miesięcznym horyzontem ważności, depozyty wartościowe Net-billing z oficjalnymi stawkami PSE RCEm, predykcje rachunku brutto uwzględniające komplet opłat stałych i zmiennych, asynchroniczna autokonsumpcja PV eliminująca lagi OSD czy 730-dniowy backfill historii) powstał kompletny kombajn analityczno-rozliczeniowy.
+> - **Ewolucja projektu:** Miało to być proste rozwiązanie, ale w miarę analizy rzeczywistych faktur OSD i kolejnych zawiłości rozliczeniowych (bilansowanie międzystrefowe L1/L2 w magazynie energii, ścisłe kolejki FIFO z 12-miesięcznym horyzontem ważności, depozyty wartościowe Net-billing z oficjalnymi stawkami PSE RCEm, predykcje rachunku brutto uwzględniające komplet opłat stałych i zmiennych, asynchroniczna autokonsumpcja PV eliminująca lagi OSD czy 730-dniowy backfill historii) powstał kompletny kombajn analityczno-rozliczeniowy.
 > - **Dlaczego to NIE jest „nakładka” na inną integrację?** Nie należy traktować tego rozwiązania jako układu *„podstawa + nakładka”*. Nakładka nie działa bez podstawy, a przy dwóch spiętych integracjach odpytujących to samo konto OSD **moim zdaniem po prostu więcej rzeczy może się rozjechać** (konflikty sesji, dublowanie requestów, niespójności stanów w bazie Recorder). Najlepiej po prostu wybrać od razu: albo idziesz w wersję podstawową (od ergo5), albo decydujesz się na to samodzielne, rozbudowane środowisko PRO.
 > - **Status HACS:** Wersja PRO ze względu na swój zaawansowany i bezkompromisowy charakter **nigdy nie trafi do oficjalnego domyślnego sklepu HACS**. Dodaje się ją w HACS w 10 sekund jako **Repozytorium Niestandardowe (Custom Repository)**.
 > - **Migracja ergo5 ↔ PRO:** Obie integracje dzielą ten sam `domain = energa_mobile`, więc podmiana kodu **zachowuje encje i statystyki długoterminowe (LTS)**. Pełną procedurę (backup, HACS, ręczna podmiana, weryfikacja, revert) opisuje [docs/MIGRACJA_ergo5.md](docs/MIGRACJA_ergo5.md). Integracja sama ostrzega (Repairs + powiadomienie), gdy obok niej wykryje równoległą kopię bazowej integracji ergo5.
@@ -37,7 +41,7 @@
     3. *Rozładowanie Magazynu:* kompensacja poboru z dostępnego salda banku za 0 zł/kWh opłaty zmiennej.
     4. *Pobór Netto z Sieci:* wyłącznie nadwyżka poboru ponad stan magazynu, taryfikowana pełną stawką brutto.
   * **Wyeliminowanie przekłamań Energy Dashboard:** Rozwiązuje problem natywnego Panelu Energia w HA, który przy net-meteringu drastycznie zaniżał wskaźniki samowystarczalności oraz zawyżał koszty energii.
-  * **Obsługa taryf jednostrefowych (G11) i dwustrefowych (G12/G12w):** Precyzyjne bilansowanie między strefami L1 (Dzień) i L2 (Noc) zgodnie z przepisami OZE.
+  * **Obsługa taryf jednostrefowych (G11) i dwustrefowych (G12/G12w):** Precyzyjne bilansowanie w strefach L1 (Dzień) i L2 (Noc), z nadwyżką międzystrefową zgodnie z ustawą o OZE.
 * 🔘 **1-Click Autokonfiguracja Panelu Energia (`button.py`):**
   * Przycisk na karcie urządzenia (`button.energa_{numer}_skonfiguruj_panel_energia`) bezpośrednio programuje `.storage/energy` za pośrednictwem natywnego API `EnergyManager.async_update` — bez restartu HA i bez żmudnego ręcznego mapowania encji! Automatycznie dostosowuje układ do profilu: Net-metering (z wirtualnym magazynem i prowizją), Net-billing (z wyceną oddania wg RCEm) lub Konsument.
 * 📋 **Ankieta Konfiguracyjna Onboarding (Kreator i Opcje):**
@@ -46,7 +50,7 @@
   * **Zero ręcznej konfiguracji:** Integracja pobiera roczne agregacje miesięczne bezpośrednio z API Energi (`/resources/mchart`) i automatycznie wylicza stan banku oraz podział L1/L2 wg zasad FIFO bez konieczności wpisywania żadnych danych początkowych!
   * **Opcjonalna kalibracja datą faktury:** Jeśli chcesz skalibrować bank idealnie pod fakturę, podajesz wyłącznie datę z faktury (np. `2024-05-31`) oraz stany L1/L2 z tej faktury — nie musisz spisywać wielocyfrowych stanów licznika!
 * 📦 **Podwójny Wirtualny Magazyn Energii (Net-Metering FIFO — stary system):**
-  * **Potwierdzona na fakturach OSD izolacja strefowa (L1/L2):** Zgodnie z zasadami Energi w taryfach wielostrefowych (G12, G12w) magazyn dzienny (L1) kompensuje wyłącznie zużycie dzienne, a magazyn nocny (L2) wyłącznie zużycie pozaszczytowe (brak niedozwolonego transferu energii między strefami).
+  * **Potwierdzone na fakturach OSD bilansowanie międzystrefowe (L1/L2):** Zgodnie z ustawą o OZE (art. 4 ust. 5a–5c) energia jest rozliczana FIFO od najstarszej daty, najpierw w tej samej strefie, a nadwyżka z jednej strefy pokrywa niedobór w drugiej. Nie są to już dwa całkowicie niezależne magazyny. Model odtwarza m.in. faktury Wiśniowa FES/00038 (L1 466 / L2 317 kWh) i gurszczak 10.2026 (L1 2605 / L2 1627 kWh).
   * Ścisła rachunkowość FIFO z 12-miesięcznym okresem ważności energii (art. 4 ust. 11 ustawy o OZE).
   * Natywne encje wirtualnej baterii (`Bank Ładowanie` i `Bank Rozładowanie`) dla sekcji Magazyn Energii w oficjalnym Panelu Energia HA.
   * Sensor poziomu napełnienia magazynu (`Poziom Magazynu %`) działający już od 3 miesięcy zebranej historii.
@@ -277,8 +281,8 @@ Szczegółowe opracowania poszczególnych modułów systemu:
 | `sensor.energa_<numer>_panel_energia_*` | `energy` / `kWh` | Statystyki godzinowe dla Panelu Energia (pełna zgodność z walidacją `energy/validate`). |
 | `sensor.energa_<numer>_panel_energia_*_cost` | `monetary` / `PLN` | Skumulowany koszt zużycia energii w danej strefie dla Panelu Energia. |
 | `sensor.energa_<numer>_bank_wirtualny_kwh` | `energy` / `kWh` | Sumaryczny zapas energii w magazynie wirtualnym (FIFO 12m, Net-metering). |
-| `sensor.energa_<numer>_bank_wirtualny_l1_dzien_kwh` | `energy` / `kWh` | Zapas energii w strefie dziennej L1 (izolacja strefowa). |
-| `sensor.energa_<numer>_bank_wirtualny_l2_noc_kwh` | `energy` / `kWh` | Zapas energii w strefie nocnej/weekendowej L2 (izolacja strefowa). |
+| `sensor.energa_<numer>_bank_wirtualny_l1_dzien_kwh` | `energy` / `kWh` | Zapas energii w strefie dziennej L1 (bilansowanie międzystrefowe). |
+| `sensor.energa_<numer>_bank_wirtualny_l2_noc_kwh` | `energy` / `kWh` | Zapas energii w strefie nocnej/weekendowej L2 (bilansowanie międzystrefowe). |
 | `sensor.energa_<numer>_bank_wirtualny_pln` | `monetary` / `PLN` | Stan depozytu prosumenckiego w nowym systemie (Net-billing). |
 | `sensor.energa_<numer>_magazyn_poziom` | `battery` / `%` | Procentowy poziom napełnienia magazynu energii (od 3 miesięcy historii). |
 | `sensor.energa_<numer>_autokonsumpcja_dzis` | `energy` / `kWh` | Autokonsumpcja PV z precyzyjną godzinową synchronizacją. |
@@ -301,8 +305,8 @@ Integracja od ergo5 jest znakomitym, oficjalnym pakietem bazowym dla każdego. T
 ### Dlaczego nie zainstalować obu integracji naraz (ergo5 + ta integracja)?
 Nie rekomendujemy łączenia obu integracji na tym samym koncie. To nie jest relacja „podstawa + nakładka”. Przy równoległym odpytywaniu tego samego API Energi przez dwie integracje rośnie ryzyko blokad sesji, niespójności danych oraz konfliktów w statystykach długoterminowych Recorder. Zalecamy wybór jednego rozwiązania: wersja podstawowa od ergo5 albo samodzielna wersja PRO.
 
-### Jak działa izolacja stref L1 i L2 w magazynie energii?
-Zgodnie z rzeczywistymi rozliczeniami OSD Energa (zweryfikowanymi na fakturach rozliczeniowych), w taryfach wielostrefowych nadwyżka wyprodukowana w dzień zasila wyłącznie magazyn L1, a nadwyżka poza szczytem wyłącznie magazyn L2. Jeśli w nocy zabraknie energii w magazynie L2, pobór nocny zostanie zafakturowany, nawet jeśli w magazynie L1 pozostał duży zapas. Integracja ściśle odwzorowuje tę zasadę.
+### Jak działa bilansowanie stref L1 i L2 w magazynie energii?
+Zgodnie z ustawą o OZE (art. 4 ust. 5a–5c), potwierdzoną na fakturach OSD, energia jest rozliczana FIFO od najstarszej daty. W pierwszej kolejności pobór pokrywa energia z tej samej strefy, a jeśli w jednej strefie pozostaje nadwyżka, pokrywa ona niedobór w drugiej strefie (1:1). Nie są to dwa całkowicie niezależne magazyny — np. nadwyżka L1 może pokryć pobór L2, ale dopiero po wykorzystaniu własnych, starszych lotów L2. Integracja odtwarza ten mechanizm na podstawie miesięcznych przepływów z API.
 
 ### Na jakiej podstawie wyliczany jest procent napełnienia magazynu energii (`Magazyn Poziom` / `%`)?
 Wirtualny magazyn energii w systemie opustów (net-metering, art. 4 ust. 11 ustawy o OZE) nie ma stałej pojemności fizycznej (jak bateria chemiczna np. 10 kWh). Zgodnie z ustawą każda nadwyżka energii wprowadzona do sieci w danym miesiącu (pomnożona przez współczynnik opustu 0.8 lub 0.7) jest ważna do odebrania przez **12 miesięcy**, po czym niewykorzystana wygasa.
@@ -321,7 +325,7 @@ Dzięki jednostce `%` oraz klasie `device_class: battery`, Home Assistant automa
 
 ### Jak integracja rozróżnia stary Net-metering (opusty w kWh) od nowego Net-billingu (depozyt w PLN)?
 Rozróżnienie następuje automatycznie na podstawie współczynnika prosumenckiego (`prosumer_coefficient`):
-* **Współczynnik $\ge 0{,}7$ (np. 0.8 lub 0.7):** Stary system opustów (instalacje zgłoszone do 31 marca 2022 r.). Integracja prowadzi wirtualny magazyn w kWh, rozdziela strefy L1/L2 wg zasad FIFO, wylicza procent napełnienia i udostępnia przepływy ładowania/rozładowania dla baterii w Panelu Energia. Wycena sprzedaży energii (`cena_oddania`) jest w tym trybie wyłączona, ponieważ nadwyżki nie są sprzedawane, lecz deponowane wolumenowo.
+* **Współczynnik $\ge 0{,}7$ (np. 0.8 lub 0.7):** Stary system opustów (instalacje zgłoszone do 31 marca 2022 r.). Integracja prowadzi wirtualny magazyn w kWh, wspólną kolejkę FIFO z podziałem na L1/L2 i bilansowaniem międzystrefowym, wylicza procent napełnienia i udostępnia przepływy ładowania/rozładowania dla baterii w Panelu Energia. Wycena sprzedaży energii (`cena_oddania`) jest w tym trybie wyłączona, ponieważ nadwyżki nie są sprzedawane, lecz deponowane wolumenowo.
 * **Współczynnik $< 0{,}7$ (np. 0.0):** Nowy system Net-billing (instalacje po 1 kwietnia 2022 r.). Integracja przełącza się w tryb wartościowy: prowadzi Depozyt Prosumencki w PLN (`bank_wirtualny_pln`), pobiera oficjalne rynkowe ceny RCEm z PSE i wycenia wprowadzoną energię stawką brutto ($RCEm \times 1{,}23$).
 
 ---

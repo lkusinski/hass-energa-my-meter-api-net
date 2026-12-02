@@ -114,11 +114,12 @@ Dzięki temu wskaźnik samowystarczalności budynku oraz koszty w Panelu Energia
 
 ## Dualny Magazyn Energii (L1 / L2) w Taryfach Wielostrefowych
 
-W taryfach strefowych (G12, G12w, G12r) operator rozlicza wirtualny magazyn prosumencki **niezależnie dla każdej strefy czasowej**:
-- **Podmagazyn L1 (dzienny / szczytowy):** zasilany nadwyżką z produkcji fotowoltaicznej w dzień, pokrywa bieżące pobory w strefie dziennej.
-- **Podmagazyn L2 (nocny / weekendowy):** zasilany nadwyżkami weekendowymi i pozaszczytowymi, pokrywa pobory w strefie taniej.
+W taryfach strefowych (G12, G12w, G12r) operator rozlicza wirtualny magazyn prosumencki **wspólną kolejką FIFO z podziałem na strefy** (OZE art. 4 ust. 5a–5c):
+- **FIFO od najstarszej daty:** przed energią z bieżącego okresu rozliczana jest najstarsza energia z magazynu.
+- **Najpierw własna strefa:** przy tym samym miesiącu pobór L1 korzysta najpierw z L1, a L2 z L2.
+- **Nadwyżka międzystrefowa 1:1:** jeśli po rozliczeniu własnej strefy pozostaje nadwyżka, pokrywa ona niedobór w drugiej strefie (np. L1 → L2).
 
-Oba podmagazyny posiadają własną kolejkę FIFO z ważnością wkładów przez 12 miesięcy. Integracja sumuje oba portfele do głównej encji `sensor.energa_<nr-licznika>_bank_wirtualny_kwh` (np. 2456 kWh), a docelowo udostępnia szczegółowe atrybuty strefowe `bank_kwh_l1` (1518 kWh) oraz `bank_kwh_l2` (938 kWh).
+Lot energii zachowuje swoją strefę pochodzenia, ale nie jest już „zamknięty” w swojej strefie. Integracja sumuje portfele do `sensor.energa_<nr-licznika>_bank_wirtualny_kwh` i udostępnia `bank_kwh_l1` / `bank_kwh_l2`. Model odtwarza m.in. Wiśniowa FES/00038 (466 / 317 kWh) i gurszczak 10.2026 (2605 / 1627 kWh).
 
 > Po `v0.2.10` możesz usunąć `packages/bank_energii.yaml` — bank jest natywny.
 

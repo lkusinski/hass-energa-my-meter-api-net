@@ -78,7 +78,7 @@ Generator rozpoznaje typ taryfy i model prosumencki, dynamicznie dobierając uk�
 | **Współczynnik (`coeff`)** | `< 0.7` (domyślnie `0.0`) | `0.8` lub `0.7` | sam pobór (brak PV) |
 | **Karta Magazynu** | 💰 Depozyt Prosumencki w PLN | 🔋 Wirtualny Magazyn w kWh (FIFO 12m) | *Karta ukryta* |
 | **Wycena Oddania** | RCEm $\times$ 1.23 (PLN/kWh) | Brak (rozliczenie ilościowe kWh) | *Brak* |
-| **Strefy Taryfowe** | T1/T2 (G12w) lub Całodobowa (G11) | Izolacja stref L1 (Dzień) i L2 (Noc) | T1/T2 lub Całodobowa |
+| **Strefy Taryfowe** | T1/T2 (G12w) lub Całodobowa (G11) | Bilansowanie międzystrefowe L1 (Dzień) / L2 (Noc) | T1/T2 lub Całodobowa |
 | **Odznaki Główne** | Rachunek, Prognoza, Depozyt PLN, RCEm | Rachunek, Prognoza, Magazyn kWh, Poziom % | Rachunek, Prognoza, Taryfa |
 
 ---
@@ -181,7 +181,7 @@ Zapewnia pełną przejrzystość rozliczeń wyprodukowanej energii słonecznej.
 #### Wariant Net-metering (Opusty):
 * **`sensor.energa_{serial}_bank_wirtualny_kwh`:** Łączna energia do odebrania z sieci.
 * **`sensor.energa_{serial}_bank_wirtualny_l1_dzien_kwh` / `_l2_noc_kwh`:**
-  Precyzyjnie rozdzielone strefy magazynu. Zgodnie z zasadami OSD w taryfach wielostrefowych magazyn dzienny (L1) kompensuje wyłącznie zużycie dzienne, a nocny (L2) wyłącznie nocne i weekendowe.
+  Precyzyjnie rozliczone strefy magazynu. Zgodnie z ustawą o OZE w taryfach wielostrefowych energia jest rozliczana FIFO od najstarszej daty, najpierw w tej samej strefie, a nadwyżka L1/L2 pokrywa niedobór drugiej strefy.
 * **`sensor.energa_{serial}_pokrycie_z_magazynu_dzien_mtd` / `_noc_mtd`:**
   Wolumen odebrany z wirtualnego magazynu w danym miesiącu (zwolniony z opłaty za energię czynną i zmiennej sieciowej).
 
@@ -292,7 +292,7 @@ W oparciu o weryfikację na 5 zróżnicowanych środowiskach produkcyjnych i lab
 
 ### B. Segmentacja profili zamiast „jednego pulpitu dla wszystkich”
 * **Taryfa G11 (Konsument):** Wyświetlanie stref T1/T2, autokonsumpcji czy wirtualnych magazynów jest zbędnym szumem informacyjnym. Karta skupia się wyłącznie na: bieżącym koszcie MTD, predykcji rachunku na koniec miesiąca i dobowym profilu zużycia.
-* **Taryfa G12 / G12w (Prosument Net-metering 0.8/0.7):** Kluczowy jest bilans energii, wirtualny magazyn FIFO w kWh z izolacją stref L1/L2, autokonsumpcja oraz integracja z fizycznym falownikiem PV (np. Solis, Huawei, Fronius).
+* **Taryfa G12 / G12w (Prosument Net-metering 0.8/0.7):** Kluczowy jest bilans energii, wirtualny magazyn FIFO w kWh z bilansowaniem międzystrefowym L1/L2, autokonsumpcja oraz integracja z fizycznym falownikiem PV (np. Solis, Huawei, Fronius).
 * **Net-billing i Ceny Dynamiczne RCE:** Sercem widoku staje się depozyt wartościowy w PLN, rynkowa cena energii RCEm publikowana przez PSE oraz korelacja produkcji z godzinami najdroższej/najtańszej energii.
 
 ### C. Standardy typografii i ergonomii kart Lovelace
