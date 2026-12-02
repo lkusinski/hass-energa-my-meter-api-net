@@ -34,13 +34,13 @@ from datetime import date, datetime, timezone
 from zoneinfo import ZoneInfo
 
 from ..settlement import deposit_valid_until, fifo_kwh_bank
-from .settlement.fifo_engine import cross_zone_ledger
 from ..tariff import (
     G12W_DEFAULT_FEES,
     bill_saldos,
     compute_bill,
     mtd_invoice_bases,
 )
+from .settlement.fifo_engine import cross_zone_ledger
 
 # Data sources returned by the verify_period service (Faza 2).
 SOURCE_ENERGA_API = "energa_api"

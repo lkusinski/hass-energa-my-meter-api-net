@@ -3,7 +3,9 @@
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
-from custom_components.energa_mobile.core.settlement.fifo_engine import cross_zone_ledger
+from custom_components.energa_mobile.core.settlement.fifo_engine import (
+    cross_zone_ledger,
+)
 from custom_components.energa_mobile.core.verification import (
     build_period_invoice,
     opening_bank_from_monthly_flows,
