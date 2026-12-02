@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.9.12-beta.2 (2026-12-02) — testowe: poprawka lint po beta.1
+
+Wydanie **testowe**. Bez zmian funkcjonalnych względem `v1.9.12-beta.1`.
+
+- **Poprawka lint (ruff I001):** uporządkowane importy w
+  `core/verification.py` i `tests/test_cross_zone.py`. Testy: **860 passed,
+  1 skipped**; CI (Tests, HACS, hassfest) zielone.
+- **Podziękowania:** @gurszczak za fakturę i opis zgłoszenia #14.
+
 ## v1.9.12-beta.1 (2026-12-02) — testowe: bilansowanie międzystrefowe net-meteringu
 
 Wydanie **testowe** (pre-release). Bez zmian schematu encji; aktualizacja z
