@@ -1,0 +1,130 @@
+"""Cross-zone net-metering (OZE art. 4 ust. 5a-5e) regression tests."""
+
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
+
+from custom_components.energa_mobile.core.settlement.fifo_engine import cross_zone_ledger
+from custom_components.energa_mobile.core.verification import (
+    build_period_invoice,
+    opening_bank_from_monthly_flows,
+)
+from custom_components.energa_mobile.settlement import fifo_dual_zone_kwh_bank
+from custom_components.energa_mobile.tariff import G12W_DEFAULT_FEES
+
+TZ = ZoneInfo("Europe/Warsaw")
+
+
+def _gurszczak_before_lots():
+    l1 = [(2026, 6, 881.0), (2026, 7, 774.0), (2026, 8, 657.0), (2026, 9, 405.0)]
+    l2 = [(2026, 6, 506.0), (2026, 7, 530.0), (2026, 8, 578.0), (2026, 9, 328.0)]
+    flows_l1 = [(y, m, 0.0, lot / 0.7) for y, m, lot in l1]
+    flows_l2 = [(y, m, 0.0, lot / 0.7) for y, m, lot in l2]
+    flows_l1.append((2026, 10, 160.0, 204.0 / 0.7))
+    flows_l2.append((2026, 10, 662.0, 191.0 / 0.7))
+    return flows_l1, flows_l2
+
+
+def test_gurszczak_invoice_cross_zone_allocation():
+    flows_l1, flows_l2 = _gurszczak_before_lots()
+    total, detail = fifo_dual_zone_kwh_bank(
+        flows_l1, flows_l2, coefficient=0.7, today=date(2026, 10, 31)
+    )
+    assert total == 4232.0
+    assert detail["bank_kwh_l1"] == 2605.0
+    assert detail["bank_kwh_l2"] == 1627.0
+    assert detail["draw_kwh"] == {"L1": 316.0, "L2": 506.0}
+    assert detail["billed_kwh"] == {"L1": 0.0, "L2": 0.0}
+
+
+def test_wisniowa_invoice_still_isolated_when_each_zone_has_enough():
+    flows_l1 = [(2026, 6, 0.0, 940.0), (2026, 7, 40.0, 500.0), (2026, 8, 43.0, 561.0)]
+    flows_l2 = [(2026, 6, 0.0, 757.5), (2026, 7, 170.0, 400.0), (2026, 8, 172.0, 443.0)]
+    total, detail = fifo_dual_zone_kwh_bank(
+        flows_l1, flows_l2, coefficient=0.8, today=date(2026, 8, 31)
+    )
+    assert total == 2456.2
+    assert detail["bank_kwh_l1"] == 1517.8
+    assert detail["bank_kwh_l2"] == 938.4
+    assert detail["draw_kwh"] == {"L1": 83.0, "L2": 342.0}
+
+
+def test_gpge_official_cross_zone_example():
+    # Official OSD example: L1 export 600, L2 export 100, L1 import 200, L2 import 300.
+    ledger = cross_zone_ledger(
+        {
+            "L1": [(2026, 1, 200.0, 600.0)],
+            "L2": [(2026, 1, 300.0, 100.0)],
+        },
+        0.8,
+        today=date(2026, 1, 31),
+    )
+    assert ledger["bank_kwh_l1"] == 60.0
+    assert ledger["bank_kwh_l2"] == 0.0
+    assert ledger["draw_kwh"] == {"L1": 420.0, "L2": 80.0}
+    assert ledger["billed_kwh"] == {"L1": 0.0, "L2": 0.0}
+
+
+def test_partial_coverage_bills_only_the_remaining_zone():
+    ledger = cross_zone_ledger(
+        {
+            "L1": [(2026, 1, 200.0, 500.0)],
+            "L2": [(2026, 1, 300.0, 50.0)],
+        },
+        0.8,
+        today=date(2026, 1, 31),
+    )
+    assert ledger["bank_kwh_l1"] == 0.0
+    assert ledger["bank_kwh_l2"] == 0.0
+    assert ledger["draw_kwh"] == {"L1": 400.0, "L2": 40.0}
+    assert ledger["billed_kwh"] == {"L1": 0.0, "L2": 60.0}
+    assert ledger["uncovered_kwh"] == 60.0
+
+
+def test_opening_bank_uses_cross_zone_surplus():
+    monthly = {
+        (2026, 1): {
+            "import_1": 0.0,
+            "export_1": 1000.0,
+            "import_2": 500.0,
+            "export_2": 0.0,
+        }
+    }
+    bank_1, bank_2, detail = opening_bank_from_monthly_flows(
+        monthly, 0.8, has_zones=True, period_start=date(2026, 2, 1)
+    )
+    assert bank_1 == 300.0
+    assert bank_2 == 0.0
+    assert detail["uncovered_kwh"] == 0.0
+
+
+def test_build_period_invoice_uses_cross_zone_lots():
+    prior = {
+        (2026, 6): {"import_1": 0.0, "export_1": 881 / 0.7, "import_2": 0.0, "export_2": 506 / 0.7},
+        (2026, 7): {"import_1": 0.0, "export_1": 774 / 0.7, "import_2": 0.0, "export_2": 530 / 0.7},
+        (2026, 8): {"import_1": 0.0, "export_1": 657 / 0.7, "import_2": 0.0, "export_2": 578 / 0.7},
+        (2026, 9): {"import_1": 0.0, "export_1": 405 / 0.7, "import_2": 0.0, "export_2": 328 / 0.7},
+    }
+    t0 = datetime(2026, 10, 1, 0, tzinfo=TZ).timestamp()
+    t1 = datetime(2026, 10, 1, 1, tzinfo=TZ).timestamp()
+    hourly = {
+        "import_1": {t0: 160.0},
+        "import_2": {t0: 662.0},
+        "export_1": {t1: 204.0 / 0.7},
+        "export_2": {t1: 191.0 / 0.7},
+    }
+    res = build_period_invoice(
+        hourly,
+        fees=G12W_DEFAULT_FEES,
+        rcem=0.0,
+        months=1,
+        old_system=True,
+        bank_open_1=2717.0,
+        bank_open_2=1942.0,
+        prior_monthly_flows=prior,
+        prosumer_coefficient=0.7,
+        tariff="G12W",
+    )
+    assert res["kwh"]["cover_1"] == 160.0
+    assert res["kwh"]["cover_2"] == 662.0
+    assert res["kwh"]["bank_close_1"] == 2605.0
+    assert res["kwh"]["bank_close_2"] == 1627.0

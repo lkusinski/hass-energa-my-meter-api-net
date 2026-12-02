@@ -1,5 +1,26 @@
 # Changelog
 
+## v1.9.12-beta.1 (2026-12-02) — testowe: bilansowanie międzystrefowe net-meteringu
+
+Wydanie **testowe** (pre-release). Bez zmian schematu encji; aktualizacja z
+`v1.9.11` jest bezpieczna.
+
+- **Bilansowanie międzystrefowe net-meteringu G12/G12W (issue #14).**
+  Zgodnie z ustawą o OZE art. 4 ust. 5a–5c energia jest rozliczana FIFO od
+  najstarszej daty, w pierwszej kolejności w tej samej strefie, a nadwyżka z
+  jednej strefy pokrywa niedobór w drugiej. Bank kWh i `verify_period` nie
+  traktują już L1/L2 jako całkowicie niezależnych magazynów.
+- **Odtworzona faktura gurszczak 10.2026:** L1 **2605 kWh**, L2 **1627 kWh**
+  (wcześniej błędnie 2761 / 1471). Pobranie z magazynu L1 316 / L2 506 kWh.
+- **Bez regresji:** Wiśniowa 07–08.2026 nadal **158,72 zł**; Bursztynowa G11
+  08.2026 **84,44 zł**; Agrestowa net-billing 10.2026 — depozyt **103,86 zł**.
+- **Testy:** 858 passed, 1 skipped; dodane testy cross-zone (gurszczak,
+  Wiśniowa, oficjalny przykład GPGE/OZE, częściowe pokrycie).
+- **Ograniczenie:** pełne lot-level cross-zone działa dla okresów od 1. dnia
+  miesiąca; taryfy >2 stref nadal poza zakresem (G12/G12W są obsługiwane).
+- **Podziękowania:** dziękujemy **@gurszczak** za fakturę i dokładny opis —
+  bez nich ten błąd pozostałby niewykryty.
+
 ## v1.9.11 (2026-12-01) — stabilna: liczba miesięcy MC, pełna tabela RCEm i nadpisania depozytu z faktury
 
 Wydanie **stabilne** skierowane na weryfikację rachunku okresowego. Bez zmian

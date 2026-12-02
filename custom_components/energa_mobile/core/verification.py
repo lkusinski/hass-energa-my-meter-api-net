@@ -31,8 +31,10 @@ Faza 1 scope / deliberate limitations:
 from __future__ import annotations
 
 from datetime import date, datetime, timezone
+from zoneinfo import ZoneInfo
 
 from ..settlement import deposit_valid_until, fifo_kwh_bank
+from .settlement.fifo_engine import cross_zone_ledger
 from ..tariff import (
     G12W_DEFAULT_FEES,
     bill_saldos,
@@ -356,6 +358,24 @@ def deposit_rcem_from_table(
     return (float(fallback) if fallback is not None else None), True
 
 
+_TZ_WARSAW = ZoneInfo("Europe/Warsaw")
+
+
+def _monthly_flows_from_hourly(hourly_by_zone: dict) -> dict:
+    """Aggregate hourly import/export series into local calendar months."""
+    out: dict = {}
+    for key, series in (hourly_by_zone or {}).items():
+        for ts, value in (series or {}).items():
+            try:
+                dt = datetime.fromtimestamp(float(ts), tz=_TZ_WARSAW)
+                amount = max(0.0, float(value))
+            except (TypeError, ValueError, OSError):
+                continue
+            row = out.setdefault((dt.year, dt.month), {})
+            row[key] = row.get(key, 0.0) + amount
+    return out
+
+
 def build_period_invoice(
     hourly_by_zone: dict,
     *,
@@ -369,6 +389,7 @@ def build_period_invoice(
     cover_night: float = 0.0,
     bank_open_1: float | None = None,
     bank_open_2: float | None = None,
+    prior_monthly_flows: dict | None = None,
     prosumer_coefficient: float | None = None,
     tariff: str | None = None,
     is_prosumer: bool = True,
@@ -504,12 +525,70 @@ def build_period_invoice(
         export_credit_2 = float(
             round(float(round(float(saldos.get("saldo_minus_2", 0.0)))) * coefficient)
         )
+
+        cross_zone_used = False
+        bank_close_override_1: float | None = None
+        bank_close_override_2: float | None = None
+        if has_zones and prior_monthly_flows is not None:
+            try:
+                period_monthly = _monthly_flows_from_hourly(hourly)
+                all_ts = [
+                    float(ts)
+                    for series in hourly.values()
+                    for ts in (series or {})
+                ]
+                if all_ts:
+                    first_dt = datetime.fromtimestamp(min(all_ts), tz=_TZ_WARSAW)
+                    last_dt = datetime.fromtimestamp(max(all_ts), tz=_TZ_WARSAW)
+                    if first_dt.day == 1 and first_dt.hour == 0:
+                        start_ym = (first_dt.year, first_dt.month)
+                        combined = {
+                            ym: row
+                            for ym, row in (prior_monthly_flows or {}).items()
+                            if ym < start_ym
+                        }
+                        combined.update(period_monthly)
+
+                        def _flows(zone: str) -> list:
+                            suffix = "1" if zone == "L1" else "2"
+                            rows = []
+                            for (y, m), row in combined.items():
+                                imp = row.get(f"import_{suffix}")
+                                exp = row.get(f"export_{suffix}")
+                                if imp is None:
+                                    imp = row.get("import", 0.0) if zone == "L1" else 0.0
+                                if exp is None:
+                                    exp = row.get("export", 0.0) if zone == "L1" else 0.0
+                                rows.append((y, m, float(imp or 0.0), float(exp or 0.0)))
+                            return rows
+
+                        ledger = cross_zone_ledger(
+                            {"L1": _flows("L1"), "L2": _flows("L2")},
+                            coefficient,
+                            today=last_dt.date(),
+                            start_idx=start_ym[0] * 12 + start_ym[1],
+                        )
+                        billed_1 = float(ledger["billed_kwh"].get("L1", 0.0))
+                        billed_2 = float(ledger["billed_kwh"].get("L2", 0.0))
+                        cover_day = max(0.0, import_day - billed_1)
+                        cover_night = max(0.0, import_night - billed_2)
+                        bank_close_override_1 = float(ledger["bank_kwh_l1"])
+                        bank_close_override_2 = float(ledger["bank_kwh_l2"])
+                        cross_zone_used = True
+                        bank_known = True
+                        coverage_unknown = False
+            except Exception:
+                cross_zone_used = False
+                bank_close_override_1 = None
+                bank_close_override_2 = None
+
         if bank_known:
             # Warehouse covers up to the hourly-netted positive balance.
             available_day = bank_1 + export_credit_1
             available_night = bank_2 + export_credit_2
-            cover_day = max(cover_day, min(available_day, import_day))
-            cover_night = max(cover_night, min(available_night, import_night))
+            if not cross_zone_used:
+                cover_day = max(cover_day, min(available_day, import_day))
+                cover_night = max(cover_night, min(available_night, import_night))
         elif explicit_cover:
             coverage_unknown = False
         else:
@@ -586,12 +665,12 @@ def build_period_invoice(
         kwh["bank_open_1"] = bank_1 if bank_known else None
         kwh["bank_open_2"] = bank_2 if bank_known else None
         kwh["bank_close_1"] = (
-            round(max(0.0, bank_1 + export_credit_1 - cover_day), 3)
+            round(max(0.0, bank_close_override_1 if bank_close_override_1 is not None else bank_1 + export_credit_1 - cover_day), 3)
             if bank_known
             else None
         )
         kwh["bank_close_2"] = (
-            round(max(0.0, bank_2 + export_credit_2 - cover_night), 3)
+            round(max(0.0, bank_close_override_2 if bank_close_override_2 is not None else bank_2 + export_credit_2 - cover_night), 3)
             if bank_known
             else None
         )
@@ -712,23 +791,33 @@ def opening_bank_from_monthly_flows(
     except (ValueError, TypeError):
         coeff = DEFAULT_COEFFICIENT
 
-    bank_1, detail_1 = fifo_kwh_bank(flows_1, coeff, today=ref)
-    bank_2, detail_2 = fifo_kwh_bank(flows_2, coeff, today=ref)
+    if has_zones:
+        ledger = cross_zone_ledger(
+            {"L1": flows_1, "L2": flows_2}, coeff, today=ref
+        )
+        bank_1 = ledger["bank_kwh_l1"]
+        bank_2 = ledger["bank_kwh_l2"]
+        months_used = ledger["months_used"]
+        expired = ledger["expired_kwh"]
+        uncovered = ledger["uncovered_kwh"]
+        lots = ledger.get("lots", {})
+    else:
+        bank_1, detail_1 = fifo_kwh_bank(flows_1, coeff, today=ref)
+        bank_2 = 0.0
+        months_used = detail_1.get("months_used", 0)
+        expired = detail_1.get("expired_kwh", 0.0)
+        uncovered = detail_1.get("uncovered_kwh", 0.0)
+        lots = {}
     bank_1 = round(max(0.0, bank_1) + max(0.0, float(initial_1 or 0.0)), 3)
     bank_2 = round(max(0.0, bank_2) + max(0.0, float(initial_2 or 0.0)), 3)
     detail = {
         "bank_kwh_l1": bank_1,
         "bank_kwh_l2": bank_2,
-        "months_used": max(
-            detail_1.get("months_used", 0), detail_2.get("months_used", 0)
-        ),
-        "expired_kwh": round(
-            detail_1.get("expired_kwh", 0.0) + detail_2.get("expired_kwh", 0.0), 2
-        ),
-        "uncovered_kwh": round(
-            detail_1.get("uncovered_kwh", 0.0) + detail_2.get("uncovered_kwh", 0.0), 2
-        ),
+        "months_used": months_used,
+        "expired_kwh": round(expired, 2),
+        "uncovered_kwh": round(uncovered, 2),
         "has_data": True,
+        "lots": lots,
     }
     return (bank_1, bank_2, detail)
 

@@ -534,8 +534,8 @@ class TestFifoDualZone:
         assert detail["bank_l1_share_pct"] == round((1517.8 / 2456.2) * 100.0, 1)
         assert detail["bank_l2_share_pct"] == round((938.4 / 2456.2) * 100.0, 1)
 
-    def test_zone_isolation_no_cross_subsidy(self):
-        """Verify that deficit in L2 does NOT consume credits from L1."""
+    def test_cross_zone_surplus_covers_deficit(self):
+        """OZE art. 4 ust. 5c: L1 surplus covers the L2 deficit (1:1)."""
         from datetime import date
 
         from custom_components.energa_mobile.settlement import fifo_dual_zone_kwh_bank
@@ -547,10 +547,12 @@ class TestFifoDualZone:
             flows_l1, flows_l2, coefficient=0.8, today=date(2026, 2, 1)
         )
 
-        assert detail["bank_kwh_l1"] == 800.0
+        assert detail["bank_kwh_l1"] == 300.0
         assert detail["bank_kwh_l2"] == 0.0
-        assert total_bank == 800.0
-        assert detail["uncovered_kwh"] == 500.0
+        assert total_bank == 300.0
+        assert detail["uncovered_kwh"] == 0.0
+        assert detail["draw_kwh"]["L1"] == 500.0
+        assert detail["billed_kwh"] == {"L1": 0.0, "L2": 0.0}
 
     def test_empty_dual_zone_handling(self):
         """Empty flows return 0.0 and valid detail dict."""

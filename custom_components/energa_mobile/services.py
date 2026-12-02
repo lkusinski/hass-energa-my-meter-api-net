@@ -2009,6 +2009,7 @@ async def async_verify_period_data(
 
         reference_date = start_dt.date()
         start_is_month_start = start_dt.day <= 1
+        prior_monthly: dict | None = None
 
         if old_system and prosumer:
             if override_bank_1 is not None or override_bank_2 is not None:
@@ -2026,6 +2027,7 @@ async def async_verify_period_data(
                     monthly, day_accurate = await _prior_monthly_flows(
                         hass, meter, coordinator, start_dt
                     )
+                    prior_monthly = monthly
                     if not start_is_month_start and not day_accurate:
                         monthly = _drop_month(
                             monthly, (start_dt.year, start_dt.month)
@@ -2211,6 +2213,7 @@ async def async_verify_period_data(
             cover_night=0.0,
             bank_open_1=bank_open_1,
             bank_open_2=bank_open_2,
+            prior_monthly_flows=prior_monthly,
             prosumer_coefficient=coefficient,
             tariff=meter.get("tariff"),
             is_prosumer=prosumer,

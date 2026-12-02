@@ -1,53 +1,105 @@
 {
   "dual": {
     "dual_empty": {
-      "bank": 0.0,
+      "bank": 0,
       "detail": {
-        "bank_kwh_l1": 0.0,
-        "bank_kwh_l2": 0.0,
+        "bank_kwh_l1": 0,
+        "bank_kwh_l2": 0,
         "bank_l1_share_pct": 0.0,
         "bank_l2_share_pct": 0.0,
+        "expired_kwh": 0.0,
+        "uncovered_kwh": 0.0,
         "deposits_kwh": 0.0,
+        "months_used": 0,
+        "draw_kwh": {
+          "L1": 0.0,
+          "L2": 0.0
+        },
+        "billed_kwh": {
+          "L1": 0.0,
+          "L2": 0.0
+        },
+        "lots": {
+          "L1": [],
+          "L2": []
+        },
         "detail_l1": {
-          "deposits_kwh": 0.0,
           "expired_kwh": 0.0,
+          "uncovered_kwh": 0.0,
+          "deposits_kwh": 0.0,
           "months_used": 0,
-          "uncovered_kwh": 0.0
+          "bank_kwh": 0,
+          "draw_kwh": 0.0,
+          "billed_kwh": 0.0
         },
         "detail_l2": {
-          "deposits_kwh": 0.0,
           "expired_kwh": 0.0,
+          "uncovered_kwh": 0.0,
+          "deposits_kwh": 0.0,
           "months_used": 0,
-          "uncovered_kwh": 0.0
-        },
-        "expired_kwh": 0.0,
-        "months_used": 0,
-        "uncovered_kwh": 0.0
+          "bank_kwh": 0,
+          "draw_kwh": 0.0,
+          "billed_kwh": 0.0
+        }
       }
     },
     "dual_mixed": {
-      "bank": 74.0,
+      "bank": 58.0,
       "detail": {
-        "bank_kwh_l1": 23.0,
-        "bank_kwh_l2": 51.0,
-        "bank_l1_share_pct": 31.1,
-        "bank_l2_share_pct": 68.9,
+        "bank_kwh_l1": 52.0,
+        "bank_kwh_l2": 6.0,
+        "bank_l1_share_pct": 89.7,
+        "bank_l2_share_pct": 10.3,
+        "expired_kwh": 0.0,
+        "uncovered_kwh": 0.0,
         "deposits_kwh": 228.0,
+        "months_used": 3,
+        "draw_kwh": {
+          "L1": 96.0,
+          "L2": 74.0
+        },
+        "billed_kwh": {
+          "L1": 0.0,
+          "L2": 0.0
+        },
+        "lots": {
+          "L1": [
+            {
+              "year": 2026,
+              "month": 1,
+              "credited_kwh": 52.0,
+              "remaining_kwh": 52.0,
+              "expired_kwh": 0.0
+            }
+          ],
+          "L2": [
+            {
+              "year": 2026,
+              "month": 1,
+              "credited_kwh": 20.0,
+              "remaining_kwh": 6.0,
+              "expired_kwh": 0.0
+            }
+          ]
+        },
         "detail_l1": {
-          "deposits_kwh": 148.0,
           "expired_kwh": 0.0,
+          "uncovered_kwh": 0.0,
+          "deposits_kwh": 148.0,
           "months_used": 3,
-          "uncovered_kwh": 0.0
+          "bank_kwh": 52.0,
+          "draw_kwh": 96.0,
+          "billed_kwh": 0.0
         },
         "detail_l2": {
-          "deposits_kwh": 80.0,
           "expired_kwh": 0.0,
+          "uncovered_kwh": 0.0,
+          "deposits_kwh": 80.0,
           "months_used": 3,
-          "uncovered_kwh": 16.0
-        },
-        "expired_kwh": 0.0,
-        "months_used": 3,
-        "uncovered_kwh": 16.0
+          "bank_kwh": 6.0,
+          "draw_kwh": 74.0,
+          "billed_kwh": 0.0
+        }
       }
     },
     "dual_realistic": {
@@ -57,22 +109,56 @@
         "bank_kwh_l2": 22.0,
         "bank_l1_share_pct": 76.1,
         "bank_l2_share_pct": 23.9,
+        "expired_kwh": 0.0,
+        "uncovered_kwh": 118.0,
         "deposits_kwh": 464.0,
+        "months_used": 3,
+        "draw_kwh": {
+          "L1": 274.0,
+          "L2": 98.0
+        },
+        "billed_kwh": {
+          "L1": 40.0,
+          "L2": 78.0
+        },
+        "lots": {
+          "L1": [
+            {
+              "year": 2026,
+              "month": 3,
+              "credited_kwh": 160.0,
+              "remaining_kwh": 70.0,
+              "expired_kwh": 0.0
+            }
+          ],
+          "L2": [
+            {
+              "year": 2026,
+              "month": 3,
+              "credited_kwh": 72.0,
+              "remaining_kwh": 22.0,
+              "expired_kwh": 0.0
+            }
+          ]
+        },
         "detail_l1": {
-          "deposits_kwh": 344.0,
           "expired_kwh": 0.0,
+          "uncovered_kwh": 40.0,
+          "deposits_kwh": 344.0,
           "months_used": 3,
-          "uncovered_kwh": 36.0
+          "bank_kwh": 70.0,
+          "draw_kwh": 274.0,
+          "billed_kwh": 40.0
         },
         "detail_l2": {
-          "deposits_kwh": 120.0,
           "expired_kwh": 0.0,
+          "uncovered_kwh": 78.0,
+          "deposits_kwh": 120.0,
           "months_used": 3,
-          "uncovered_kwh": 82.0
-        },
-        "expired_kwh": 0.0,
-        "months_used": 3,
-        "uncovered_kwh": 118.0
+          "bank_kwh": 22.0,
+          "draw_kwh": 98.0,
+          "billed_kwh": 78.0
+        }
       }
     }
   },
