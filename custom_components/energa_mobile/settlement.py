@@ -364,13 +364,18 @@ def bank_from_invoice_date(
     init_1: float = 0.0,
     init_2: float = 0.0,
     coeff: float = 0.8,
+    today=None,
 ) -> tuple[float, dict] | tuple[None, None]:
     """Compute virtual bank starting from a known invoice date & initial balance (v1.5.0).
 
     Eliminates the need for manual lifetime meter baselines (e.g. 46279.293 kWh).
     The user specifies the date of the invoice (e.g. '2024-05-31') and the bank
     balances on that date. Monthly flows strictly following that invoice date
-    are netted (export * coeff - import) and added to the initial balances.
+    are netted and added to the opening balances **using the same global FIFO
+    cross-zone ledger as the rest of the integration** (OZE art. 4 ust. 5a-5c):
+    oldest lot first, own zone preferred at equal age, surplus from the other
+    zone covers a deficit 1:1. Opening balances are dated at the invoice month
+    and expire after 12 months (the invoice settlement anniversary).
 
     Args:
         settle_date_str: Invoice cut-off date YYYY-MM-DD.
@@ -378,6 +383,7 @@ def bank_from_invoice_date(
         init_1: initial bank L1 from invoice.
         init_2: initial bank L2 from invoice.
         coeff: prosumer factor (0.8 / 0.7).
+        today: reference date for FIFO expiry (default: date.today()).
 
     Returns:
         (total_bank, detail) or (None, None) if inputs invalid.
@@ -392,6 +398,8 @@ def bank_from_invoice_date(
     exp1_since = 0.0
     exp2_since = 0.0
     months_counted = 0
+    flows_l1: list[tuple[int, int, float, float]] = []
+    flows_l2: list[tuple[int, int, float, float]] = []
 
     for (y, m), d in sorted(monthly.items()):
         if (y, m) <= base_ym:
@@ -410,20 +418,36 @@ def bank_from_invoice_date(
         imp2_since += i2
         exp1_since += e1
         exp2_since += e2
+        flows_l1.append((y, m, i1, e1))
+        flows_l2.append((y, m, i2, e2))
 
     init_1_f = max(0.0, float(init_1 or 0.0))
     init_2_f = max(0.0, float(init_2 or 0.0))
 
-    bilans1 = (exp1_since * coeff) - imp1_since
-    bilans2 = (exp2_since * coeff) - imp2_since
+    from .core.settlement import fifo_engine
 
-    bank_1 = round(max(0.0, bilans1 + init_1_f), 2)
-    bank_2 = round(max(0.0, bilans2 + init_2_f), 2)
+    ledger = fifo_engine.cross_zone_ledger(
+        {"L1": flows_l1, "L2": flows_l2},
+        coeff,
+        today=today,
+        opening_balances={"L1": init_1_f, "L2": init_2_f},
+        opening_month=base_ym,
+    )
+    bank_1 = round(float(ledger["bank_kwh_l1"]), 2)
+    bank_2 = round(float(ledger["bank_kwh_l2"]), 2)
     total_bank = round(bank_1 + bank_2, 2)
 
     l1_share = round((bank_1 / total_bank * 100.0), 1) if total_bank > 0 else 0.0
     l2_share = round((bank_2 / total_bank * 100.0), 1) if total_bank > 0 else 0.0
 
+    cross_zone_transfer = round(
+        sum(
+            float(a.get("amount_kwh", 0.0))
+            for a in ledger.get("allocations", [])
+            if a.get("consuming_zone") != a.get("lot_zone")
+        ),
+        2,
+    )
     detail = {
         "bank_kwh_l1": bank_1,
         "bank_kwh_l2": bank_2,
@@ -431,10 +455,17 @@ def bank_from_invoice_date(
         "bank_l2_share_pct": l2_share,
         "net_import_kwh": round(imp1_since + imp2_since, 2),
         "net_export_kwh": round(exp1_since + exp2_since, 2),
-        "bilans_kwh": round((bilans1 + bilans2), 2),
+        "bilans_kwh": round(
+            (exp1_since + exp2_since) * coeff - (imp1_since + imp2_since), 2
+        ),
         "initial_kwh": round(init_1_f + init_2_f, 2),
         "invoice_date": str(base),
         "months_since_invoice": months_counted,
+        "expired_kwh": ledger.get("expired_kwh", 0.0),
+        "uncovered_kwh": ledger.get("uncovered_kwh", 0.0),
+        "billed_kwh": ledger.get("billed_kwh", {}),
+        "draw_kwh": ledger.get("draw_kwh", {}),
+        "cross_zone_transfer_kwh": cross_zone_transfer,
     }
     return (total_bank, detail)
 

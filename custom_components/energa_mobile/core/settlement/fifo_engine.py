@@ -125,6 +125,8 @@ def cross_zone_ledger(
     *,
     start_idx: int | None = None,
     zone_order=None,
+    opening_balances: dict[str, float] | None = None,
+    opening_month: tuple[int, int] | None = None,
 ) -> dict:
     """Global-age FIFO ledger for multi-zone net-metering (OZE art. 4 ust. 5a-5e).
 
@@ -139,6 +141,11 @@ def cross_zone_ledger(
     ``monthly_by_zone`` is ``{zone: [(year, month, import_kwh, export_kwh), ...]}``.
     Export is credited by ``coefficient`` once (deposited kWh); transfers between
     zones are 1:1 in credited kWh, exactly as the law's Er(o) formula.
+
+    ``opening_balances`` (``{zone: kwh}``) introduces opening warehouse lots
+    dated ``opening_month`` (for invoice-date mode). They take part in the same
+    global-age FIFO and expire 12 months after that month, so a known invoice
+    balance cannot hide a cross-zone deficit or live forever.
 
     ``start_idx`` (year*12+month) limits the returned ``draw_kwh``/``billed_kwh``
     to the settlement period while still replaying earlier months to build the
@@ -172,6 +179,9 @@ def cross_zone_ledger(
                 agg[zone][key][1] += max(0.0, float(exp))
             except (ValueError, TypeError):
                 continue
+    for zone in (opening_balances or {}):
+        if zone not in agg:
+            agg[zone] = defaultdict(lambda: [0.0, 0.0])
     zones = list(agg.keys())
 
     all_months = sorted({key for per_zone in agg.values() for key in per_zone})
@@ -183,6 +193,30 @@ def cross_zone_ledger(
     billed_by_zone = {z: 0.0 for z in zones}
     allocations: list = []
     used_months: set = set()
+
+    if opening_balances:
+        if opening_month is None:
+            opening_month = all_months[0] if all_months else None
+        if opening_month is not None:
+            oy, om = int(opening_month[0]), int(opening_month[1])
+            oidx = oy * 12 + om
+            for z in zones:
+                try:
+                    bal = max(0.0, float((opening_balances or {}).get(z, 0.0) or 0.0))
+                except (TypeError, ValueError):
+                    bal = 0.0
+                if bal > 1e-9:
+                    lots[z].append(
+                        {
+                            "year": oy,
+                            "month": om,
+                            "month_idx": oidx,
+                            "expiry_idx": oidx + 12,
+                            "credited_kwh": bal,
+                            "remaining_kwh": bal,
+                            "expired_kwh": 0.0,
+                        }
+                    )
 
     def _expire(before_idx: int) -> None:
         for z in zones:

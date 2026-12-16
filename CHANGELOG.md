@@ -1,5 +1,28 @@
 # Changelog
 
+## v1.9.13 (2026-12-16) — stabilna: tryb `invoice_date` z cross-zone FIFO i wygasaniem 12 m-cy
+
+- **Naprawa rozjazdu banku kWh w trybie `invoice_date` (Wiśniowa 9).**
+  `bank_from_invoice_date()` liczył L1/L2 osobnymi wzorami i obcinał każdą strefę
+  niezależnie do zera — ignorował nadwyżkę/niedobór drugiej strefy oraz
+  12-miesięczne wygasanie. Przez to 16.12.2026 główny sensor pokazywał L1
+  **687,33 kWh**, choć po globalnym FIFO (otwarcie 1358 + 3088,39×0,8 − 4208,9 =
+  **−380,19 kWh**) oba magazyny były już puste, a `magazyn_poziom` = 0,0 %.
+- **Poprawka:** tryb `invoice_date` korzysta teraz z tego samego
+  `cross_zone_ledger()` co FIFO 12 m-cy. Saldo początkowe z faktury (L1 i L2) to
+  loty z miesiąca faktury, ważne 12 miesięcy; najstarsze zużywane pierwsze,
+  przy remisie własna strefa, a nadwyżka strefy pokrywa niedobór drugiej 1:1.
+  Dodało to parametry `opening_balances`/`opening_month` do `cross_zone_ledger()`.
+- **Diagnostyka `bank_from_invoice_date`:** nowe pola `expired_kwh`,
+  `uncovered_kwh`, `billed_kwh`, `draw_kwh`, `cross_zone_transfer_kwh`;
+  zachowane dotychczasowe klucze i format encji.
+- **Efekt na Wiśniowej 9:** `bank_wirtualny_kwh = 0.0`, `bank_wirtualny_l1 =
+  0.0`, `bank_wirtualny_l2 = 0.0` (zgodnie z `magazyn_poziom = 0.0 %`);
+  przypadki bez niedoboru stref działają bez zmian (FES/00041, FES/00042).
+- **Testy:** **865 passed, 1 skipped**; nowe testy: cross-zone w trybie
+  `invoice_date`, Wiśniowa 9 — oba banki puste (billed L2 380,19 kWh), wygasanie
+  salda otwarcia po 12 miesiącach.
+
 ## v1.9.12 (2026-12-07) — stabilna: bilansowanie międzystrefowe net-meteringu (issue #14)
 
 Wydanie **stabilne**. Bez zmian schematu encji; aktualizacja z `v1.9.11` oraz

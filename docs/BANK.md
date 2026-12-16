@@ -121,6 +121,8 @@ W taryfach strefowych (G12, G12w, G12r) operator rozlicza wirtualny magazyn pros
 
 Lot energii zachowuje swoją strefę pochodzenia, ale nie jest już „zamknięty” w swojej strefie. Integracja sumuje portfele do `sensor.energa_<nr-licznika>_bank_wirtualny_kwh` i udostępnia `bank_kwh_l1` / `bank_kwh_l2`. Model odtwarza m.in. Wiśniowa FES/00038 (466 / 317 kWh) i gurszczak 10.2026 (2605 / 1627 kWh).
 
+**Tryb `invoice_date` (v1.9.13+)** używa tej samej kolejki globalnego FIFO: saldo początkowe L1/L2 z faktury jest traktowane jako loty z miesiąca faktury (ważne 12 miesięcy), a przepływy po dacie faktury przechodzą przez `cross_zone_ledger()`. Dzięki temu niedobór L2 zużywa nadwyżkę L1 zgodnie z OZE art. 4 ust. 5a–5c i nie powstaje fałszywe saldo L1 przy wyczerpanym banku.
+
 > Po `v0.2.10` możesz usunąć `packages/bank_energii.yaml` — bank jest natywny.
 
 ## Dalej — v0.2.11 autokalibracja rozliczeń (FIFO 12 m-cy)

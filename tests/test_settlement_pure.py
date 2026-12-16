@@ -209,6 +209,7 @@ class TestBankFromInvoiceDate:
             init_1=500.0,
             init_2=300.0,
             coeff=0.8,
+            today=date(2024, 7, 31),
         )
 
         assert total == 1084.0

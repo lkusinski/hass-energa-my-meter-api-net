@@ -10,7 +10,10 @@ from custom_components.energa_mobile.core.verification import (
     build_period_invoice,
     opening_bank_from_monthly_flows,
 )
-from custom_components.energa_mobile.settlement import fifo_dual_zone_kwh_bank
+from custom_components.energa_mobile.settlement import (
+    bank_from_invoice_date,
+    fifo_dual_zone_kwh_bank,
+)
 from custom_components.energa_mobile.tariff import G12W_DEFAULT_FEES
 
 TZ = ZoneInfo("Europe/Warsaw")
@@ -205,3 +208,85 @@ def test_gurszczak_archival_2026_04_partial_coverage():
     assert detail["bank_kwh_l2"] == 0.0
     assert detail["billed_kwh"] == {"L1": 0.0, "L2": 193.0}
     assert total == 0.0
+
+
+def test_bank_from_invoice_date_uses_cross_zone_surplus():
+    """Invoice-date mode must let a surplus zone cover the other zone."""
+    monthly = {
+        (2026, 7): {
+            "import_1": 0.0,
+            "export_1": 0.0,
+            "import_2": 300.0,
+            "export_2": 0.0,
+        }
+    }
+    total, detail = bank_from_invoice_date(
+        "2026-06-30",
+        monthly,
+        init_1=500.0,
+        init_2=100.0,
+        coeff=0.8,
+        today=date(2026, 7, 31),
+    )
+    assert detail["bank_kwh_l1"] == 300.0
+    assert detail["bank_kwh_l2"] == 0.0
+    assert total == 300.0
+    assert detail["cross_zone_transfer_kwh"] == 200.0
+
+
+def test_bank_from_invoice_date_wisniowa_both_banks_empty():
+    """Wiśniowa 9 (2026-12): opening 752/606 + flows -> both banks empty.
+
+    Raw balance: 1358 + (3088.39 * 0.8) - 4208.9 = -380.19 kWh. The old
+    per-zone clamp reported L1=687.33 despite the L2 deficit consuming L1.
+    """
+    monthly = {
+        (2026, 7): {
+            "import_1": 1000.0,
+            "export_1": 600.0,
+            "import_2": 1500.0,
+            "export_2": 1200.0,
+        },
+        (2026, 8): {
+            "import_1": 1000.0,
+            "export_1": 400.0,
+            "import_2": 708.9,
+            "export_2": 888.39,
+        },
+    }
+    total, detail = bank_from_invoice_date(
+        "2026-06-30",
+        monthly,
+        init_1=752.0,
+        init_2=606.0,
+        coeff=0.8,
+        today=date(2026, 12, 16),
+    )
+    assert total == 0.0
+    assert detail["bank_kwh_l1"] == 0.0
+    assert detail["bank_kwh_l2"] == 0.0
+    assert detail["bilans_kwh"] == -1738.19
+    assert detail["uncovered_kwh"] == 380.19
+    assert detail["billed_kwh"] == {"L1": 0.0, "L2": 380.19}
+
+
+def test_bank_from_invoice_date_opening_balance_expires_after_12_months():
+    """Opening invoice balance is a FIFO lot dated at the invoice month."""
+    monthly = {
+        (2025, 6): {
+            "import_1": 0.0,
+            "export_1": 0.0,
+            "import_2": 0.0,
+            "export_2": 0.0,
+        }
+    }
+    total, detail = bank_from_invoice_date(
+        "2025-05-31",
+        monthly,
+        init_1=100.0,
+        init_2=0.0,
+        coeff=0.8,
+        today=date(2026, 6, 30),
+    )
+    assert total == 0.0
+    assert detail["expired_kwh"] == 100.0
