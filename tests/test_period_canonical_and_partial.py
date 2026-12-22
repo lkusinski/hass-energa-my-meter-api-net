@@ -31,6 +31,7 @@ from custom_components.energa_mobile.core.verification import (
     OPENING_SOURCE_OVERRIDE,
     OPENING_SOURCE_RECORDER,
     canonical_opening_lot_id,
+    expected_hour_epochs,
     opening_deposit_from_monthly_flows,
     openings_from_canonical_lots,
 )
@@ -344,21 +345,21 @@ class TestCanonicalNetMetering:
         assert first.get("kwh_source") != "canonical"
         assert second.get("cached") is True
 
-        # Backfill fills the canonical store for every day of the period.
+        # Backfill fills every hour of every day of the period.
         storage.insert_readings_idempotent(
             [
                 IntervalReading(
                     ppe_id="PPE_TEST",
                     meter_id="10000009",
                     register="import",
-                    interval_start_utc=datetime(2026, 8, day, 12, tzinfo=timezone.utc),
+                    interval_start_utc=datetime.fromtimestamp(epoch, tz=timezone.utc),
                     resolution="1h",
                     import_kwh=Decimal("1.0"),
                     export_kwh=Decimal("0.0"),
                     quality="ok",
                     source="energa",
                 )
-                for day in range(1, 32)
+                for epoch in expected_hour_epochs(date(2026, 8, 1), date(2026, 9, 1))
             ]
         )
 

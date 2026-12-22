@@ -575,6 +575,50 @@ class TestRealInvoiceOctober2026:
         assert b["excise_night"] == 21.0
 
 
+class TestRealInvoiceNovember2026:
+    """Regression: real net-billing invoice Agrestowa 3253905811/FES/00048 (11.2026).
+
+    Hourly salda from invoice: plus L1 165 / L2 244 = 409 kWh; salda ujemne
+    L1 36 / L2 36 = 72 kWh; overlap (excise) L1 0.008 MWh / L2 0.013 MWh;
+    RCEm XI 0.75906; abonament 0.00. Invoice: netto 347.30, VAT 79.88,
+    brutto 427.18, deposit 67.22, payable 359.96.
+    """
+
+    def test_november_invoice_to_the_grosz(self):
+        fees = fees_from_options(
+            {"tariff_product": "G12W_URZEDOWA", "tariff_abonament": 0.0}, "G12W"
+        )
+        assert fees["abonament"] == 0.0
+        res = compute_bill(
+            import_day=165.0,
+            import_night=244.0,
+            export_kwh=72.0,
+            rcem=0.75906,
+            fees=fees,
+            excise_day=8.0,
+            excise_night=13.0,
+            add_excise=True,
+        )
+        assert res["sale_energy_day"] == 100.77
+        assert res["excise_day"] == 0.04
+        assert res["sale_energy_night"] == 97.36
+        assert res["excise_night"] == 0.07
+        assert res["distr_var_day"] == 66.28
+        assert res["distr_var_night"] == 20.76
+        assert res["distr_quality"] == 13.58
+        assert res["distr_oze"] == 2.99
+        assert res["distr_cogen"] == 1.23
+        assert res["distr_abonament"] == 0.0
+        assert res["distr_grid_fixed"] == 20.17
+        assert res["distr_capacity"] == 24.05
+        assert res["netto"] == 347.30
+        assert res["vat"] == 79.88
+        assert res["brutto"] == 427.18
+        assert res["deposit"] == 67.22
+        assert res["deposit_applied"] == 67.22
+        assert res["do_zaplaty"] == 359.96
+
+
 class TestHourlySaldo:
     def test_per_hour_netting_two_zones(self):
         hourly = {

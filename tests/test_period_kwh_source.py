@@ -43,10 +43,12 @@ from custom_components.energa_mobile.core.verification import (
     KWH_SOURCE_API,
     KWH_SOURCE_CANONICAL,
     KWH_SOURCE_RECORDER,
+    canonical_missing_hours,
     canonical_series_covers_period,
     canonical_series_has_zones,
     deposit_rcem_from_table,
     deposit_rcem_month,
+    expected_hour_epochs,
     kwh_source_for_period_source,
 )
 from custom_components.energa_mobile.services import async_verify_period_data
@@ -192,25 +194,30 @@ def _canonical_from_abstract(hourly: dict, start: date, end: date, meter_id: str
                     source="energa",
                 )
             )
-    # Zero filler for every (zone, day) so coverage holds.
-    filler = 12
+    # Zero filler for every (zone, hour) so full hourly coverage holds.
+    existing = {(r.register, r.interval_start_utc) for r in readings}
     day = start
     while day < end:
-        moment = datetime.combine(day, time(hour=filler), tzinfo=TZ)
-        for zone in zones:
-            readings.append(
-                IntervalReading(
-                    ppe_id="PPE_TEST",
-                    meter_id=meter_id,
-                    register=zone,
-                    interval_start_utc=moment.astimezone(timezone.utc),
-                    resolution="1h",
-                    import_kwh=Decimal("0.0"),
-                    export_kwh=Decimal("0.0"),
-                    quality="ok",
-                    source="energa",
-                )
-            )
+        start_local = datetime.combine(day, time.min, tzinfo=TZ).astimezone(timezone.utc)
+        end_local = datetime.combine(day + timedelta(days=1), time.min, tzinfo=TZ).astimezone(timezone.utc)
+        cursor = start_local
+        while cursor < end_local:
+            for zone in zones:
+                if (zone, cursor) not in existing:
+                    readings.append(
+                        IntervalReading(
+                            ppe_id="PPE_TEST",
+                            meter_id=meter_id,
+                            register=zone,
+                            interval_start_utc=cursor,
+                            resolution="1h",
+                            import_kwh=Decimal("0.0"),
+                            export_kwh=Decimal("0.0"),
+                            quality="ok",
+                            source="energa",
+                        )
+                    )
+            cursor += timedelta(hours=1)
         day += timedelta(days=1)
     return readings
 
@@ -234,19 +241,47 @@ class TestCanonicalSourceHelpers:
         assert canonical_series_has_zones({"import_1": {}, "import_2": {1: 1.0}}) is True
         assert canonical_series_has_zones({"import_1": {1: 1.0}}) is False
 
-    def test_coverage_requires_every_zone_and_day(self):
-        start, end = date(2026, 8, 1), date(2026, 8, 4)  # 3 days
-        # 3 days covered for both zones.
+    def test_coverage_requires_every_zone_and_hour(self):
+        start, end = date(2026, 8, 1), date(2026, 8, 4)  # 3 days / 72 hours
+        expected = expected_hour_epochs(start, end)
+        assert len(expected) == 72
         full = {
-            "import_1": {_hour_epoch(start + timedelta(days=i), 1): 1.0 for i in range(3)},
-            "export_1": {_hour_epoch(start + timedelta(days=i), 1): 1.0 for i in range(3)},
+            "import_1": {ts: 1.0 for ts in expected},
+            "export_1": {ts: 1.0 for ts in expected},
         }
         assert canonical_series_covers_period(full, ["import_1", "export_1"], start=start, end=end)
-        # Missing a day -> not covered.
-        partial = {"import_1": full["import_1"], "export_1": {next(iter(full["export_1"])): 1.0}}
-        assert not canonical_series_covers_period(partial, ["import_1", "export_1"], start=start, end=end)
+        # Missing a whole day -> not covered.
+        partial_day = {
+            "import_1": full["import_1"],
+            "export_1": {ts: 1.0 for ts in expected if ts >= next(iter(sorted(expected))) + 86400},
+        }
+        assert not canonical_series_covers_period(partial_day, ["import_1", "export_1"], start=start, end=end)
+        # Missing a single hour in the middle of a day -> not covered (issue #15).
+        missing_epoch = sorted(expected)[10]
+        missing_hour = {
+            "import_1": dict(full["import_1"]),
+            "export_1": {ts: 1.0 for ts in expected if ts != missing_epoch},
+        }
+        assert not canonical_series_covers_period(missing_hour, ["import_1", "export_1"], start=start, end=end)
+        assert canonical_missing_hours(missing_hour, ["import_1", "export_1"], start=start, end=end) == {
+            "export_1": [missing_epoch]
+        }
         # Missing a whole zone -> not covered.
         assert not canonical_series_covers_period(full, ["import_1", "import_2"], start=start, end=end)
+
+    def test_coverage_dst_days_have_23_and_25_hours(self):
+        spring_expected = expected_hour_epochs(date(2026, 3, 29), date(2026, 3, 30))
+        autumn_expected = expected_hour_epochs(date(2026, 10, 25), date(2026, 10, 26))
+        assert len(spring_expected) == 23
+        assert len(autumn_expected) == 25
+        for expected, start, end in (
+            (spring_expected, date(2026, 3, 29), date(2026, 3, 30)),
+            (autumn_expected, date(2026, 10, 25), date(2026, 10, 26)),
+        ):
+            full = {"import_1": {ts: 1.0 for ts in expected}}
+            assert canonical_series_covers_period(full, ["import_1"], start=start, end=end)
+            missing = {"import_1": {ts: 1.0 for ts in expected if ts != sorted(expected)[0]}}
+            assert not canonical_series_covers_period(missing, ["import_1"], start=start, end=end)
 
     def test_coverage_garbage_is_false(self):
         assert not canonical_series_covers_period({}, ["import_1"], start="x", end="y")
@@ -368,6 +403,44 @@ class TestCanonicalSourcePrecedence:
         start, end = date(2026, 8, 1), date(2026, 9, 1)
         # Only import_1 is stored; import_2/export zones absent -> no coverage.
         _seed_canonical(storage, {"import_1": {_hour_epoch(start, 1): 5.0}}, start, end)
+        with patch(_PATCH_HOURLY, new=AsyncMock(return_value=_agrestowa_hourly())), patch(
+            _PATCH_MONTHLY, new=AsyncMock(return_value={})
+        ):
+            res = await async_verify_period_data(
+                hass,
+                {"start": "2026-08-01", "end": "2026-08-31", "meter_id": "10000001",
+                 "rcem_pln": 0.29453},
+            )
+        assert res["kwh_source"] == KWH_SOURCE_RECORDER
+        assert any("nie pokrywa" in w for w in res["warnings"])
+
+    @pytest.mark.asyncio
+    async def test_missing_single_export_hour_falls_back_from_canonical(self):
+        """A day present in canonical but missing one export hour is not valid."""
+        hass, _, _, storage = _hass_with_meter(_agrestowa_meter(), _agrestowa_options())
+        start, end = date(2026, 8, 1), date(2026, 9, 1)
+        expected = expected_hour_epochs(start, end)
+        seed_hour = sorted(expected)[0]
+        readings = []
+        for zone in ("import_1", "import_2", "export_1", "export_2"):
+            for ts in expected:
+                if zone == "export_2" and ts == seed_hour:
+                    continue
+                moment = datetime.fromtimestamp(ts, tz=timezone.utc)
+                readings.append(
+                    IntervalReading(
+                        ppe_id="PPE_TEST",
+                        meter_id="10000001",
+                        register=zone,
+                        interval_start_utc=moment,
+                        resolution="1h",
+                        import_kwh=Decimal("1.0") if zone.startswith("import") else Decimal("0.0"),
+                        export_kwh=Decimal("1.0") if zone.startswith("export") else Decimal("0.0"),
+                        quality="ok",
+                        source="energa",
+                    )
+                )
+        storage.insert_readings_idempotent(readings)
         with patch(_PATCH_HOURLY, new=AsyncMock(return_value=_agrestowa_hourly())), patch(
             _PATCH_MONTHLY, new=AsyncMock(return_value={})
         ):
