@@ -154,6 +154,63 @@ def parse_rce_api_payload(
     return records
 
 
+def aggregate_rce_hourly(
+    records: list[MarketPriceRecord] | None,
+) -> dict[int, Decimal]:
+    """Aggregate RCE interval records to full-hour UTC prices [PLN/kWh].
+
+    PSE publishes 15-minute (or hourly) RCE intervals; Energa hourly readings
+    are aligned to UTC hour starts. Every interval is split on hour boundaries
+    and the price is weighted by its duration inside the hour. Only hours with
+    complete 3600-second coverage are returned so a partial hour can never
+    silently bias the deposit valuation (the caller falls back / warns).
+    Duplicate records for the same segment keep the latest record.
+    """
+    if not records:
+        return {}
+
+    # hour_start -> {segment_start: (duration_seconds, price)}
+    buckets: dict[int, dict[int, tuple[int, Decimal]]] = {}
+    for rec in records:
+        if rec is None or getattr(rec, "price_type", None) != "RCE":
+            continue
+        start = getattr(rec, "interval_start_utc", None)
+        end = getattr(rec, "interval_end_utc", None)
+        if start is None or end is None:
+            continue
+        try:
+            price = (
+                rec.price_kwh
+                if isinstance(rec.price_kwh, Decimal)
+                else Decimal(str(rec.price_kwh))
+            )
+            start_ts = int(start.timestamp())
+            end_ts = int(end.timestamp())
+        except (TypeError, ValueError, AttributeError):
+            continue
+        if end_ts <= start_ts or price <= 0:
+            continue
+        cursor = start_ts
+        while cursor < end_ts:
+            hour = (cursor // 3600) * 3600
+            seg_end = min(end_ts, hour + 3600)
+            duration = seg_end - cursor
+            buckets.setdefault(hour, {})[cursor] = (duration, price)
+            cursor = seg_end
+
+    out: dict[int, Decimal] = {}
+    for hour, segments in buckets.items():
+        total_duration = sum(dur for dur, _ in segments.values())
+        if total_duration != 3600:
+            continue
+        weighted = sum(
+            (price * Decimal(dur) for dur, price in segments.values()),
+            Decimal("0"),
+        )
+        out[hour] = weighted / Decimal(3600)
+    return dict(sorted(out.items()))
+
+
 async def async_fetch_rce_day(
     session: aiohttp.ClientSession,
     target_date: date,
