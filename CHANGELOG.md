@@ -1,5 +1,32 @@
 # Changelog
 
+## v1.9.14-beta.1 (2026-12-22) — testowe: kompletność godzinowa canonical i auto-naprawa luk (#15, #16)
+
+Wydanie **testowe** (pre-release). Bez zmian schematu encji; aktualizacja z
+`v1.9.13` jest bezpieczna. Zalecane potwierdzenie na najbliższej fakturze
+net-billing.
+
+- **`verify_period` odrzuca niekompletną serię canonical (issue #15).**
+  `canonical_series_covers_period()` sprawdza teraz **każdą godzinę** okresu
+  dla każdego wymaganego rejestru (UTC, z dniami 23/24/25 h przy zmianie
+  czasu), zamiast jednego punktu na dzień. Pojedyncza brakująca godzina
+  powoduje odrzucenie canonical, przejście na zapasowe źródło (recorder/API)
+  i ostrzeżenie z listą braków per rejestr — zamiast cichego zaniżenia lub
+  zawyżenia rachunku.
+- **Faktura net-billing 11.2026:** pełne dane dają **427,18 zł brutto /
+  67,22 zł depozytu / 359,96 zł do zapłaty** (wcześniej niepełna seria
+  canonical dawała 428,45 / 66,29 / 362,16 zł). Dodano test regresyjny faktury.
+- **Automatyczne wykrywanie i uzupełnianie luk godzinowych (issue #16).**
+  Nowy `core/canonical_repair.py` skanuje okno ostatnich 90 dni, znajduje
+  brakujące godziny per rejestr i dociąga wyłącznie dni z lukami przez
+  `async_get_history_hourly(..., include_timestamps=True)`, zapisując odczyty
+  idempotentnie (`insert_readings_idempotent()`). Coordinator uruchamia
+  naprawę raz dziennie w tle; zadanie jest anulowane przy unload/shutdown.
+- **Testy:** **873 passed, 1 skipped**; nowe testy: brak pojedynczej godziny
+  w środku dnia, dni DST 23/25 h, uzupełnienie luki i idempotencja (drugi
+  przebieg bez zapytań API), błąd API nieprzerywający naprawy, faktura
+  11.2026 co do grosza.
+
 ## v1.9.13 (2026-12-16) — stabilna: tryb `invoice_date` z cross-zone FIFO i wygasaniem 12 m-cy
 
 - **Naprawa rozjazdu banku kWh w trybie `invoice_date` (Wiśniowa 9).**
