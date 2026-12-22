@@ -11,6 +11,7 @@ from custom_components.energa_mobile.core.settlement.hourly_rce import (
     hourly_rce_sale_from_zones,
     hourly_rce_sale_value,
     invoice_deposit_credit,
+    rce_sale_value,
 )
 
 
@@ -75,6 +76,28 @@ def test_hourly_rce_no_export_is_covered_zero():
     assert res["deposit_generated_pln"] == 0.0
 
 
+def test_negative_rce_is_clamped_to_zero():
+    """Official net-billing rule: negative RCE counts as 0 PLN/kWh."""
+    res = hourly_rce_sale_value({0: 10.0, 3600: 5.0}, {0: "-0.50", 3600: "0.60"})
+    assert res["covered"] is True
+    assert res["raw_net_pln"] == 3.0
+    assert res["net_sale_pln"] == 3.0
+    assert res["deposit_generated_pln"] == 3.69
+    assert res["weighted_price_pln_kwh"] == pytest.approx(0.2, abs=1e-6)
+
+
+def test_rce_sale_value_15m_uses_each_period_price():
+    """15-minute export x 15-minute RCE (with negative clamped to zero)."""
+    # Each 15-min interval is its own key (epoch seconds).
+    export = {0: 1.0, 900: 1.0, 1800: 1.0, 2700: 1.0}
+    prices = {0: "0.40", 900: "-0.10", 1800: "0.60", 2700: "0.70"}
+    res = rce_sale_value(export, prices)
+    assert res["covered"] is True
+    assert res["raw_net_pln"] == 1.7
+    assert res["net_sale_pln"] == 1.7
+    assert res["deposit_generated_pln"] == 2.09
+
+
 def test_hourly_rce_from_zones_uses_hourly_export():
     hourly = {
         "import_1": {0: 0.5, 3600: 2.0},
@@ -108,7 +131,7 @@ def test_aggregate_rce_hourly_averages_15m_and_full_hour_only():
 
     base = datetime(2026, 9, 1, 0, 0, tzinfo=timezone.utc)
     records = []
-    for i, price in enumerate(("0.40", "0.50", "0.60", "0.70")):
+    for i, price in enumerate(("0.40", "-0.10", "0.60", "0.70")):
         start = base + timedelta(minutes=15 * i)
         end = start + timedelta(minutes=15)
         records.append(_rce(start, end, price))
@@ -118,7 +141,8 @@ def test_aggregate_rce_hourly_averages_15m_and_full_hour_only():
     result = aggregate_rce_hourly(records)
     hour0 = int(base.timestamp())
     assert list(result) == [hour0]
-    assert result[hour0] == Decimal("0.55")
+    # negative 15-min RCE clamped to 0 before averaging: (0.40+0+0.60+0.70)/4
+    assert result[hour0] == Decimal("0.425")
 
 
 def test_aggregate_rce_hourly_accepts_hourly_interval():

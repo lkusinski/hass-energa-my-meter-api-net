@@ -188,7 +188,7 @@ def aggregate_rce_hourly(
             end_ts = int(end.timestamp())
         except (TypeError, ValueError, AttributeError):
             continue
-        if end_ts <= start_ts or price <= 0:
+        if end_ts <= start_ts:
             continue
         cursor = start_ts
         while cursor < end_ts:
@@ -203,8 +203,14 @@ def aggregate_rce_hourly(
         total_duration = sum(dur for dur, _ in segments.values())
         if total_duration != 3600:
             continue
+        # Legal rule (OZE): a negative RCE is treated as 0 PLN/MWh for the
+        # prosumer in that imbalance settlement period. Clamp each interval
+        # before averaging so a mixed hour is weighted like the invoice.
         weighted = sum(
-            (price * Decimal(dur) for dur, price in segments.values()),
+            (
+                max(Decimal("0"), price) * Decimal(dur)
+                for dur, price in segments.values()
+            ),
             Decimal("0"),
         )
         out[hour] = weighted / Decimal(3600)

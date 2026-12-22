@@ -85,11 +85,7 @@ def hourly_export_from_zones(
             if excess > 0.0:
                 totals[ts] = totals.get(ts, 0.0) + excess
 
-    return {
-        ts: round(kwh, 6)
-        for ts, kwh in sorted(totals.items())
-        if kwh > 0.0
-    }
+    return {ts: round(kwh, 6) for ts, kwh in sorted(totals.items()) if kwh > 0.0}
 
 
 def invoice_deposit_credit(net_sale_pln) -> dict[str, float]:
@@ -110,30 +106,29 @@ def invoice_deposit_credit(net_sale_pln) -> dict[str, float]:
     }
 
 
-def hourly_rce_sale_value(
-    export_kwh_by_hour: Mapping[int, float] | None,
-    hourly_rce_pln_kwh: Mapping[int, float] | None,
+def rce_sale_value(
+    export_kwh_by_interval: Mapping[int, float] | None,
+    rce_pln_kwh_by_interval: Mapping[int, float] | None,
 ) -> dict:
-    """Value hourly exported energy against hourly RCE prices.
+    """Value exported energy against RCE prices on matching intervals.
 
-    Args:
-        export_kwh_by_hour: ``{epoch_hour_utc: kWh exported}`` — hourly
-            salda ujemne (see :func:`hourly_export_from_zones`).
-        hourly_rce_pln_kwh: ``{epoch_hour_utc: PLN/kWh netto}`` — hourly PSE
-            RCE prices (15-minute intervals averaged per UTC hour).
+    Keys are UTC epoch seconds of the interval start. With two 15-minute
+    series (PSE ``rce-pln`` and Energa's detailed settlement) this is the
+    exact invoice rule::
 
-    Every hour with positive export must have an RCE price. If any is
-    missing the result is marked ``covered=False`` with ``missing_hours`` and
-    ``deposit_generated_pln=None`` so the caller can safely fall back to the
-    monthly RCEm rule with a warning instead of billing a partial amount.
+        value = SUM_t export_kwh_t * max(0, RCE_t)
 
-    Returns a JSON-serialisable dict:
-        ``covered``, ``matched_kwh``, ``missing_hours``, ``raw_net_pln``,
-        ``net_sale_pln``, ``deposit_generated_pln``,
-        ``weighted_price_pln_kwh``.
+    Negative RCE is treated as 0 PLN/kWh for that settlement period (OZE
+    rule, confirmed in Energa invoice guides). Every interval with positive
+    export must have a price; otherwise ``covered=False`` and
+    ``deposit_generated_pln=None`` so the caller can fall back to monthly
+    RCEm instead of billing a partial amount.
+
+    ``net_sale_pln`` and ``deposit_generated_pln`` use Energa's credit-lot
+    rounding: net sale rounded to grosz first, then ×1.23 and rounded again.
     """
-    export = export_kwh_by_hour or {}
-    rce = hourly_rce_pln_kwh or {}
+    export = export_kwh_by_interval or {}
+    rce = rce_pln_kwh_by_interval or {}
 
     missing: list[int] = []
     matched_kwh = Decimal("0")
@@ -142,25 +137,26 @@ def hourly_rce_sale_value(
 
     for ts in sorted(export, key=lambda x: int(x)):
         try:
-            hour = int(ts)
+            key_int = int(ts)
             kwh = _to_decimal(export[ts]) or Decimal("0")
         except (TypeError, ValueError):
             continue
         if kwh <= 0:
             continue
         price = None
-        for key in (hour, str(hour)):
+        for key in (key_int, str(key_int)):
             if key in rce:
                 price = _to_decimal(rce.get(key))
                 if price is not None:
                     break
         if price is None:
-            if hour not in missing_set:
-                missing_set.add(hour)
-                missing.append(hour)
+            if key_int not in missing_set:
+                missing_set.add(key_int)
+                missing.append(key_int)
             continue
+        effective_price = max(Decimal("0"), price)
         matched_kwh += kwh
-        raw_net += kwh * price
+        raw_net += kwh * effective_price
 
     matched_kwh_r = matched_kwh.quantize(Decimal("0.000001"))
     raw_net_r = raw_net.quantize(Decimal("0.000001"))
@@ -177,11 +173,17 @@ def hourly_rce_sale_value(
         "missing_hours": missing,
         "raw_net_pln": float(raw_net_r),
         "net_sale_pln": credit["net_sale_pln"] if credit else None,
-        "deposit_generated_pln": (
-            credit["deposit_generated_pln"] if credit else None
-        ),
+        "deposit_generated_pln": (credit["deposit_generated_pln"] if credit else None),
         "weighted_price_pln_kwh": float(weighted),
     }
+
+
+def hourly_rce_sale_value(
+    export_kwh_by_hour: Mapping[int, float] | None,
+    hourly_rce_pln_kwh: Mapping[int, float] | None,
+) -> dict:
+    """Value hourly exports with hourly effective RCE (compat helper)."""
+    return rce_sale_value(export_kwh_by_hour, hourly_rce_pln_kwh)
 
 
 def hourly_rce_sale_from_zones(
@@ -199,4 +201,5 @@ __all__ = [
     "hourly_rce_sale_from_zones",
     "hourly_rce_sale_value",
     "invoice_deposit_credit",
+    "rce_sale_value",
 ]
