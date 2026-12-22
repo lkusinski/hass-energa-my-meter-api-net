@@ -618,6 +618,50 @@ class TestRealInvoiceNovember2026:
         assert res["deposit_applied"] == 67.22
         assert res["do_zaplaty"] == 359.96
 
+    def test_november_mtd_bases_reproduce_invoice(self):
+        """Raw hourly bases must round each component per zone.
+
+        Prod canonical hourly sums for 11.2026: L1 gross 173.252 / plus
+        165.489; L2 gross 256.906 / plus 244.408 (overlap 12.498). OSD
+        bills whole kWh per zone: 173-165=8, 257-244=13 kWh. Rounding the
+        fractional overlap gave 12 kWh and lost 0.01 zł on excise.
+        """
+        saldos = {
+            "saldo_plus_1": 165.489,
+            "saldo_plus_2": 244.408,
+            "saldo_minus_1": 36.116,
+            "saldo_minus_2": 36.110,
+            "gross_1": 173.252,
+            "gross_2": 256.906,
+            "overlap_1": 7.763,
+            "overlap_2": 12.498,
+        }
+        b = mtd_invoice_bases(saldos, has_zones=True, old_system=False)
+        assert b["import_day"] == 165.0
+        assert b["import_night"] == 244.0
+        assert b["export"] == 72.0
+        assert b["excise_day"] == 8.0
+        assert b["excise_night"] == 13.0
+        fees = fees_from_options(
+            {"tariff_product": "G12W_URZEDOWA", "tariff_abonament": 0.0}, "G12W"
+        )
+        res = compute_bill(
+            import_day=b["import_day"],
+            import_night=b["import_night"],
+            export_kwh=b["export"],
+            rcem=0.75906,
+            fees=fees,
+            excise_day=b["excise_day"],
+            excise_night=b["excise_night"],
+            add_excise=b["add_excise"],
+        )
+        assert res["excise_day"] == 0.04
+        assert res["excise_night"] == 0.07
+        assert res["netto"] == 347.30
+        assert res["brutto"] == 427.18
+        assert res["deposit"] == 67.22
+        assert res["do_zaplaty"] == 359.96
+
 
 class TestHourlySaldo:
     def test_per_hour_netting_two_zones(self):
@@ -669,7 +713,11 @@ class TestMtdInvoiceBases:
         assert b["export"] == 435
         assert b["add_excise"] is True
         assert b["excise_day"] == 38
-        assert b["excise_night"] == 23
+        # 331.726 -> 332 minus 308.293 -> 308 = 24 (whole kWh per component).
+        # The August invoice shows 23 because its saldo_plus_2 was 309 vs our
+        # API 308.293 (known ±1 kWh OSD data difference); the excise line is
+        # 0.12 zł either way.
+        assert b["excise_night"] == 24
         assert b["export_day"] == 238
         assert b["export_night"] == 197
 

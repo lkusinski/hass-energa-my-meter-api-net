@@ -163,13 +163,32 @@ def mtd_invoice_bases(mtd: dict, has_zones: bool, old_system: bool) -> dict:
         #   net-billing  -> "nakładka" (gross import - salda plus)
         #   net-metering -> gross import (Wiśniowa FES/00042: 0,120+0,372 MWh)
         is_prosumer = minus > 0.0
-        exc_d, exc_n = (gross_d, gross_n) if old_system else (over_d, over_n)
+        if old_system:
+            exc_d = float(round(gross_d))
+            exc_n = float(round(gross_n))
+        else:
+            # OSD bills each zone as whole kWh: "nakładka" is the difference
+            # of the rounded gross import and rounded salda dodatnie, not the
+            # rounded difference of their fractional hourly sums. The latter
+            # can lose 1 kWh when both components sit just below/above .5
+            # (FES/00048 11.2026 L2: 256.906 -> 257, 244.408 -> 244 => 13 kWh;
+            # round(12.498) = 12 gave 0.06 zł excise instead of 0.07 zł).
+            if "gross_1" in mtd:
+                exc_d = max(0.0, float(round(gross_d)) - float(round(plus_d)))
+            else:
+                exc_d = float(round(over_d))
+            if has_zones and "gross_2" in mtd:
+                exc_n = max(0.0, float(round(gross_n)) - float(round(plus_n)))
+            elif has_zones:
+                exc_n = float(round(over_n))
+            else:
+                exc_n = 0.0
         return {
             "import_day": float(round(plus_d)),
             "import_night": float(round(plus_n)),
             "export": minus_int,
-            "excise_day": float(round(exc_d)),
-            "excise_night": float(round(exc_n)),
+            "excise_day": exc_d,
+            "excise_night": exc_n,
             "add_excise": bool(is_prosumer),
             "export_day": exp_d_int if has_zones else 0.0,
             "export_night": exp_n_int if has_zones else 0.0,
