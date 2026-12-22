@@ -1,5 +1,31 @@
 # Changelog
 
+## v1.9.14-beta.3 (2026-12-22) — testowe: akcyza net-billing z różnicy zaokrąglonych kWh per strefa
+
+Wydanie **testowe** (pre-release). Zawiera poprawkę silnika względem
+`v1.9.14-beta.2`; bez zmian schematu encji. Aktualizacja z `v1.9.13`,
+`v1.9.14-beta.1` lub `v1.9.14-beta.2` jest bezpieczna.
+
+- **Akcyza net-billing (nakładka) — poprawka zaokrąglenia.**
+  OSD rozlicza ilości w całych kWh osobno per strefa, więc akcyza to różnica
+  zaokrąglonych wartości `pobór brutto − salda dodatnie`, a nie zaokrąglenie
+  różnicy ułamkowej. `tariff.mtd_invoice_bases()` liczył
+  `round(gross − plus)`: dla 11.2026 L2 `256,906 → 257` i `244,408 → 244`
+  daje 13 kWh, ale `round(12,498) = 12` kWh → akcyza 0,06 zł zamiast 0,07 zł.
+  Teraz liczy `max(0, round(gross) − round(plus))` per strefa (z fallbackiem
+  do `overlap_*`, gdy brak `gross_*`); net-metering nadal `round(gross)`.
+- **Efekt na fakturze 11.2026:** **347,30 netto / 79,88 VAT / 427,18 brutto /
+  67,22 depozytu / 359,96 do zapłaty** — co do grosza (beta.2 dawała
+  347,29 / 427,17 / 359,95).
+- **Audyt historycznych faktur:** Agrestowa VII–XI, Bursztynowa VI/VIII/X,
+  Wiśniowa V–VI i VII–VIII, Warzywna oraz faktury G11 z issue #12 — bez
+  regresji; jedyna zmiana kwotowa względem beta.2 to +0,01 zł na fakturze
+  11.2026.
+- **Testy:** **874 passed, 1 skipped**; nowy
+  `test_november_mtd_bases_reproduce_invoice`; zaktualizowane oczekiwanie
+  sierpniowe na surowych danych API (24 kWh zamiast 23; kwota akcyzy 0,12 zł
+  bez zmian).
+
 ## v1.9.14-beta.2 (2026-12-22) — testowe: nowa ikona brand/ (dom Home Assistant + wir energii)
 
 Wydanie **testowe** (pre-release). Bez zmian funkcjonalnych ani w kodzie

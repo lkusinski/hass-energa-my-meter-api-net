@@ -8,9 +8,9 @@
 [![HACS](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://github.com/hacs/integration)
 ![API](https://img.shields.io/badge/data_source-Native_REST_API-blue)
 ![Architecture](https://img.shields.io/badge/storage-SQLite_WAL_Canonical-green)
-![Tests](https://img.shields.io/badge/tests-873_passed-brightgreen)
+![Tests](https://img.shields.io/badge/tests-874_passed-brightgreen)
 
-**Najnowsze wydanie: [v1.9.14-beta.2](https://github.com/lkusinski/hass-energa-my-meter-api-net/releases/tag/v1.9.14-beta.2) (testowe)** — `verify_period` wymaga pełnych godzin canonical (per rejestr, DST-aware) i schodzi na recorder/API przy brakującej godzinie; codzienna auto-naprawa luk godzinowych w canonical (#15, #16) oraz nowa ikona integracji (dom Home Assistant + wir energii Energa). Stabilne pozostają: [v1.9.13](https://github.com/lkusinski/hass-energa-my-meter-api-net/releases/tag/v1.9.13), [v1.9.12](https://github.com/lkusinski/hass-energa-my-meter-api-net/releases/tag/v1.9.12), [v1.9.11](https://github.com/lkusinski/hass-energa-my-meter-api-net/releases/tag/v1.9.11) i [v1.9.7](https://github.com/lkusinski/hass-energa-my-meter-api-net/releases/tag/v1.9.7). Skąd ±0,66 zł vs faktura: [docs/ROZNICA_L2_OSD.md](docs/ROZNICA_L2_OSD.md). Migracja z ergo5: [docs/MIGRACJA_ergo5.md](docs/MIGRACJA_ergo5.md).
+**Najnowsze wydanie: [v1.9.14-beta.3](https://github.com/lkusinski/hass-energa-my-meter-api-net/releases/tag/v1.9.14-beta.3) (testowe)** — kompletność godzinowa canonical z auto-naprawą luk (#15, #16), nowa ikona integracji oraz poprawka akcyzy net-billing (różnica zaokrąglonych kWh per strefa — faktura 11.2026 co do grosza: 427,18 / 67,22 / 359,96 zł). Stabilne pozostają: [v1.9.13](https://github.com/lkusinski/hass-energa-my-meter-api-net/releases/tag/v1.9.13), [v1.9.12](https://github.com/lkusinski/hass-energa-my-meter-api-net/releases/tag/v1.9.12), [v1.9.11](https://github.com/lkusinski/hass-energa-my-meter-api-net/releases/tag/v1.9.11) i [v1.9.7](https://github.com/lkusinski/hass-energa-my-meter-api-net/releases/tag/v1.9.7). Skąd ±0,66 zł vs faktura: [docs/ROZNICA_L2_OSD.md](docs/ROZNICA_L2_OSD.md). Migracja z ergo5: [docs/MIGRACJA_ergo5.md](docs/MIGRACJA_ergo5.md).
 
 > [!TIP]
 > ### 📬 Masz fakturę Energi? Podziel się danymi — pomożesz rozwijać integrację
