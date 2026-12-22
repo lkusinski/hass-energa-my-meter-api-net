@@ -30,7 +30,7 @@ Faza 1 scope / deliberate limitations:
 
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from ..settlement import deposit_valid_until, fifo_kwh_bank
@@ -234,6 +234,66 @@ def kwh_source_for_period_source(period_source: str | None) -> str:
     return KWH_SOURCE_BY_PERIOD_SOURCE.get(period_source, KWH_SOURCE_RECORDER)
 
 
+def expected_hour_epochs(start, end, tz=None) -> set[int]:
+    """Return every UTC epoch-hour inside the local ``[start, end)`` window.
+
+    Epoch-hour keys are UTC hour starts. Walking from local midnight to local
+    midnight in UTC yields 23/24/25 slots across DST transitions, exactly like
+    the Energa hourly series. Invalid or empty bounds return an empty set.
+    """
+    start_date = parse_period_date(start)
+    end_date = parse_period_date(end)
+    if start_date is None or end_date is None or end_date <= start_date:
+        return set()
+    zone_info = tz
+    if zone_info is None:
+        from zoneinfo import ZoneInfo
+
+        zone_info = ZoneInfo("Europe/Warsaw")
+    start_utc = datetime.combine(start_date, time.min, tzinfo=zone_info).astimezone(timezone.utc)
+    end_utc = datetime.combine(end_date, time.min, tzinfo=zone_info).astimezone(timezone.utc)
+    hours: set[int] = set()
+    cursor = start_utc
+    while cursor < end_utc:
+        hours.add(int(cursor.timestamp()))
+        cursor += timedelta(hours=1)
+    return hours
+
+
+def canonical_missing_hours(
+    canonical_hourly: dict,
+    zones: list,
+    *,
+    start,
+    end,
+    tz=None,
+) -> dict[str, list[int]]:
+    """Return ``{register: sorted missing epoch-hours}`` for the period.
+
+    ``canonical_hourly`` is the ``{register: {epoch_hour: kWh}}`` shape read by
+    :func:`services._read_canonical_hourly`. An empty dict means every required
+    register has a reading in every expected UTC hour of the local period.
+    Unparseable bounds return an empty dict (callers check coverage first).
+    """
+    wanted = [str(zone) for zone in (zones or []) if zone]
+    expected = expected_hour_epochs(start, end, tz=tz)
+    if not wanted or not expected:
+        return {}
+    missing: dict[str, list[int]] = {}
+    for zone in wanted:
+        series = (canonical_hourly or {}).get(zone) or {}
+        present: set[int] = set()
+        for key in series:
+            try:
+                present.add(int(float(key)))
+            except (ValueError, TypeError):
+                continue
+        gaps = expected - present
+        if gaps:
+            missing[zone] = sorted(gaps)
+    return missing
+
+
 def canonical_series_covers_period(
     canonical_hourly: dict,
     zones: list,
@@ -242,19 +302,18 @@ def canonical_series_covers_period(
     end,
     tz=None,
 ) -> bool:
-    """True when canonical hourly readings cover the whole ``[start, end)``.
+    """True when canonical hourly readings cover every hour of ``[start, end)``.
 
     Bug A guard: the canonical SQLite ``interval_reading`` series is only a
     valid replacement for the recorder/API series when, for **every** required
-    zone, it has a reading in *each* day of the period. A partial series (or a
-    legacy period stored without per-zone rows) must fall back with a warning
-    rather than silently producing a short invoice.
+    zone, it has a reading for **every hour** of the period. Checking only one
+    reading per day missed hour-level gaps (e.g. 11 missing export hours in
+    11.2026), producing a wrong invoice from a partial canonical series.
 
     ``start``/``end`` may be ``date``/``datetime``/ISO strings; the window is
-    half-open (``end`` exclusive). Epoch-hour keys are bucketed by ``tz``
-    (default Europe/Warsaw) so a local calendar day is matched against the
-    local-day boundaries the invoice uses. Pure and defensive: anything
-    unparseable returns ``False`` so the caller falls back.
+    half-open (``end`` exclusive). Epoch-hour keys are UTC hour starts and DST
+    days contain 23/24/25 hours. Pure and defensive: anything unparseable
+    returns ``False`` so the caller falls back.
     """
     wanted = [str(zone) for zone in (zones or []) if zone]
     if not wanted:
@@ -263,32 +322,20 @@ def canonical_series_covers_period(
     end_date = parse_period_date(end)
     if start_date is None or end_date is None or end_date <= start_date:
         return False
-
-    zone_info = tz
-    if zone_info is None:
-        from zoneinfo import ZoneInfo
-
-        zone_info = ZoneInfo("Europe/Warsaw")
-
-    day_count = (end_date - start_date).days
-    per_zone_days: dict[str, set] = {zone: set() for zone in wanted}
-    pending = set(wanted)
-    for zone, series in (canonical_hourly or {}).items():
-        zone_name = str(zone)
-        if zone_name not in per_zone_days or not series:
-            continue
-        days = per_zone_days[zone_name]
-        for ts in series:
-            moment = _epoch_hour_date(ts, zone_info)
-            if moment is None:
+    expected = expected_hour_epochs(start_date, end_date, tz=tz)
+    if not expected:
+        return False
+    for zone in wanted:
+        series = (canonical_hourly or {}).get(zone) or {}
+        present: set[int] = set()
+        for key in series:
+            try:
+                present.add(int(float(key)))
+            except (ValueError, TypeError):
                 continue
-            if start_date <= moment < end_date:
-                days.add(moment)
-        if len(days) >= day_count:
-            pending.discard(zone_name)
-        if not pending:
-            return True
-    return not pending
+        if not expected.issubset(present):
+            return False
+    return True
 
 
 def _epoch_hour_date(value, tz=None):
@@ -1052,6 +1099,7 @@ __all__ = [
     "SOURCE_ENERGA_API",
     "SOURCE_RECORDER",
     "build_period_invoice",
+    "canonical_missing_hours",
     "canonical_opening_lot_id",
     "canonical_series_covers_period",
     "canonical_series_has_zones",
@@ -1059,6 +1107,7 @@ __all__ = [
     "deposit_ledger_close",
     "deposit_rcem_from_table",
     "deposit_rcem_month",
+    "expected_hour_epochs",
     "format_period_date",
     "has_two_zones",
     "kwh_source_for_period_source",

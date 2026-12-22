@@ -39,6 +39,9 @@ _LOGGER = logging.getLogger(__name__)
 
 TIMEZONE = ZoneInfo("Europe/Warsaw")
 _MAX_SMART_CATCHUP = timedelta(hours=48)
+# Lookback for the daily canonical hourly-gap repair (covers the current and
+# previous billing month even when a delayed export point appears weeks later).
+_CANONICAL_GAP_LOOKBACK_DAYS = 90
 # The official YEAR chart carries the current month as it grows. A one-off
 # startup snapshot froze the invoice-date bank until the next reload (issue
 # #13), so refresh the current year at most every 30 minutes.
@@ -93,6 +96,10 @@ class EnergaCoordinator(DataUpdateCoordinator):
         # pending task that HA reports as ``Setup ... cancelled`` with a
         # ``_async_update_profile_forecasts`` traceback on shutdown.
         self._profile_forecast_task: asyncio.Task | None = None
+        # Daily canonical hourly-gap repair (issue #16): track the last scan
+        # date and in-flight task so unload/reload cancels it cleanly.
+        self._canonical_repair_date = None
+        self._canonical_repair_task: asyncio.Task | None = None
 
     def async_request_synthetic_storage(self, meter_id: str) -> None:
         """Debounce and run synthetic storage recalculation after statistics import."""
@@ -172,6 +179,10 @@ class EnergaCoordinator(DataUpdateCoordinator):
                         "Failed to fetch hourly stats for %s: %s", meter_id, err
                     )
                     self._hourly_stats[meter_id] = {"import": [], "export": []}
+
+            # Dociągnij ewentualne luki godzinowe w canonical (issue #16),
+            # maksymalnie raz dziennie i w tle (nie blokuje update'u).
+            self._schedule_canonical_gap_repair(active_meters)
 
             # === RCE auto-fetch (net-billing, 24h cache) ===
             # v0.2.11: prefer official volume-weighted RCEm (as billed),
@@ -916,6 +927,70 @@ class EnergaCoordinator(DataUpdateCoordinator):
             if self._profile_forecast_task is task:
                 self._profile_forecast_task = None
 
+    def _schedule_canonical_gap_repair(self, active_meters: list[dict]) -> None:
+        """Schedule a once-per-day canonical hourly-gap repair in the background."""
+        if not active_meters or self.storage is None or self.api is None:
+            return
+        existing = getattr(self, "_canonical_repair_task", None)
+        if existing is not None and not existing.done():
+            return
+        now = datetime.now(TIMEZONE)
+        today = now.date()
+        if getattr(self, "_canonical_repair_date", None) == today:
+            return
+        self._canonical_repair_date = today
+        create_task = getattr(self.hass, "async_create_task", None)
+        if create_task is None:
+            return
+        self._canonical_repair_task = create_task(
+            self._async_repair_canonical_gaps(active_meters, today)
+        )
+
+    async def _async_repair_canonical_gaps(self, active_meters: list[dict], today) -> None:
+        """Detect missing canonical hours in the lookback window and refill them."""
+        from .core.canonical_repair import async_repair_canonical_gaps
+        from .core.identity import canonical_meter_id, canonical_ppe_id
+        from .settlement import is_export_prosumer
+
+        start_date = today - timedelta(days=_CANONICAL_GAP_LOOKBACK_DAYS)
+        for meter in active_meters or []:
+            try:
+                has_zones = int(meter.get("zone_count", 1) or 1) > 1
+                prosumer = bool(is_export_prosumer(meter))
+                ppe_id = canonical_ppe_id(getattr(self.entry, "data", None), meter)
+                meter_point_id = str(meter.get("meter_point_id", ""))
+                meter_id = canonical_meter_id(meter, fallback=meter_point_id)
+                summary = await async_repair_canonical_gaps(
+                    self.storage,
+                    self.api,
+                    ppe_id=ppe_id,
+                    meter_id=meter_id,
+                    meter_point_id=meter_point_id,
+                    has_zones=has_zones,
+                    prosumer=prosumer,
+                    start_date=start_date,
+                    end_date=today,
+                    tz=TIMEZONE,
+                )
+                if summary.get("repaired_days") or summary.get("errors"):
+                    _LOGGER.info(
+                        "Canonical gap repair %s: missing=%s hours on %s days, "
+                        "inserted=%s, errors=%s",
+                        meter_id,
+                        summary.get("missing_hours"),
+                        len(summary.get("missing_days") or []),
+                        summary.get("repaired_readings"),
+                        summary.get("errors"),
+                    )
+            except asyncio.CancelledError:
+                raise
+            except Exception as err:  # noqa: BLE001 - repair must never break updates
+                _LOGGER.debug(
+                    "Canonical gap repair skipped for %s: %s",
+                    meter.get("meter_point_id"),
+                    err,
+                )
+
     async def async_shutdown(self) -> None:
         """Cancel in-flight background tasks (unload/reload/shutdown).
 
@@ -948,6 +1023,10 @@ class EnergaCoordinator(DataUpdateCoordinator):
         self._profile_forecast_task = None
         if profile is not None and not profile.done():
             pending.append(profile)
+        repair_task = getattr(self, "_canonical_repair_task", None)
+        self._canonical_repair_task = None
+        if repair_task is not None and not repair_task.done():
+            pending.append(repair_task)
         if not pending:
             return
         for task in pending:

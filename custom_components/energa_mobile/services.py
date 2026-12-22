@@ -74,6 +74,7 @@ from .core.verification import (
     SOURCE_ENERGA_API,
     SOURCE_RECORDER,
     build_period_invoice,
+    canonical_missing_hours,
     canonical_opening_lot_id,
     canonical_series_covers_period,
     choose_period_source,
@@ -1932,10 +1933,19 @@ async def async_verify_period_data(
             kwh_source = KWH_SOURCE_CANONICAL
         else:
             if canonical_hourly and canonical_registers:
+                missing = canonical_missing_hours(
+                    canonical_hourly, canonical_registers,
+                    start=start_dt, end=end_dt, tz=TIMEZONE,
+                )
+                detail = ", ".join(
+                    f"{register}: {len(hours)} h"
+                    for register, hours in sorted(missing.items())
+                )
                 kwh_warnings.append(
                     "Kanoniczna baza odczytów godzinowych nie pokrywa całego "
                     "okresu (per strefa, godzinowo) — użyto zapasowego źródła "
                     "(recorder/API)."
+                    + (f" Braki: {detail}." if detail else "")
                 )
             hourly = await _collect_meter_hourly(hass, meter, start_dt, end_dt)
             recorder_points = sum(len(zone) for zone in hourly.values())
