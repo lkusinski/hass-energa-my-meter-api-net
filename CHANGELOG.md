@@ -1,5 +1,21 @@
 # Changelog
 
+## v1.9.14-beta.2 (2026-12-22) — testowe: nowa ikona brand/ (dom Home Assistant + wir energii)
+
+Wydanie **testowe** (pre-release). Bez zmian funkcjonalnych ani w kodzie
+względem `v1.9.14-beta.1`; aktualizacja z `v1.9.13` lub `v1.9.14-beta.1` jest
+bezpieczna.
+
+- **Nowa ikona integracji:** `custom_components/energa_mobile/brand/icon.png`
+  (256 px) i `icon@2x.png` (512 px) — cyan dom w stylu Home Assistant z białą
+  siecią węzłów, a w środku czerwono-pomarańczowy wir energii inspirowany
+  Energą. Źródło: `brand_assets/icon_source.jpg`; zaktualizowane też
+  `brand_assets/icon*.png` i root `icon.png`. Gładkie narożniki (supersampling
+  8×) i przezroczyste tło poza kaflem.
+- **HACS validation:** zielona — repo zawiera `brand/icon.png`, więc nie
+  zgłasza już braku brand assets.
+- **Testy:** bez zmian względem beta.1 — **873 passed, 1 skipped**.
+
 ## v1.9.14-beta.1 (2026-12-22) — testowe: kompletność godzinowa canonical i auto-naprawa luk (#15, #16)
 
 Wydanie **testowe** (pre-release). Bez zmian schematu encji; aktualizacja z

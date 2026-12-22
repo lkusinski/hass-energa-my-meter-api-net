@@ -5,7 +5,7 @@
 ---
 
 ## 📑 Spis Treści
-1. [Status Obecny (Wersja v1.9.14-beta.1)](#1-status-obecny)
+1. [Status Obecny (Wersja v1.9.14-beta.2)](#1-status-obecny)
 2. [Obszar 1: Wizualizacja i Nowoczesny UX Lovelace](#2-obszar-1-wizualizacja-i-nowoczesny-ux-lovelace)
 3. [Obszar 2: Sensory Decyzyjne i Gotowe Automatyzacje (Blueprints)](#3-obszar-2-sensory-decyzyjne-i-gotowe-automatyzacje-blueprints)
 4. [Obszar 3: Dynamiczne Ceny PSE, BESS i Arbitraż Energetyczny](#4-obszar-3-dynamiczne-ceny-pse-bess-i-arbitraż-energetyczny)
@@ -44,9 +44,10 @@ Integracja posiada w pełni przetestowany i zweryfikowany na 5 środowiskach pro
   * Bank kWh i `verify_period` odtwarzają fakturę gurszczak 10.2026: 2605 / 1627 kWh.
 * [x] **Tryb `invoice_date` banku kWh z cross-zone FIFO (v1.9.13):**
   * `bank_from_invoice_date()` korzysta z `cross_zone_ledger()` (saldo z faktury jako loty z miesiąca faktury, 12-miesięczne wygasanie); koniec z fałszywym L1=687,33 kWh przy realnie pustym banku (Wiśniowa 9, 16.12.2026).
-* [x] **Kompletność godzinowa canonical i auto-naprawa luk (v1.9.14-beta.1, issue #15/#16):**
+* [x] **Kompletność godzinowa canonical i auto-naprawa luk (v1.9.14-beta.2, issue #15/#16):**
   * `canonical_series_covers_period()` wymaga każdej godziny per rejestr (DST-aware); brak godziny → fallback recorder/API z ostrzeżeniem.
   * Codzienny skan 90 dni w `core/canonical_repair.py` dociąga tylko dni z lukami i zapisuje idempotentnie; task anulowany przy unload/shutdown.
+  * Ikona `brand/icon.png` (dom Home Assistant + wir energii Energa) — HACS validation zielona.
 
 ---
 
