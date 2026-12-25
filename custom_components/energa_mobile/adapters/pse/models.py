@@ -16,23 +16,24 @@ from decimal import Decimal
 class MarketPriceRecord:
     """An official market price record published by PSE (OIRE)."""
 
-    price_type: str                         # "RCEM" or "RCE"
+    price_type: str  # "RCEM" or "RCE"
     applicable_year: int
     applicable_month: int
     publication_date: date
     revision: int = 1
     price_mwh: Decimal = Decimal("0.0")
     price_kwh: Decimal = Decimal("0.0")
-    source_url: str = "https://www.pse.pl/oire/rcem-rynkowa-miesieczna-cena-energii-elektrycznej"
+    source_url: str = (
+        "https://www.pse.pl/oire/rcem-rynkowa-miesieczna-cena-energii-elektrycznej"
+    )
     is_correction: bool = False
     raw_snippet: str = ""
     interval_start_utc: datetime | None = None
     interval_end_utc: datetime | None = None
-    resolution: str = "1M"                  # "1M", "1H", or "15M"
+    resolution: str = "1M"  # "1M", "1H", or "15M"
     business_date: date | None = None
 
     @property
     def price_with_vat_multiplier(self) -> Decimal:
         """Standard 1.23 multiplier for net-billing valuation."""
         return round(self.price_kwh * Decimal("1.23"), 5)
-

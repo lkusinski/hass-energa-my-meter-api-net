@@ -54,7 +54,8 @@ def run_fifo_net_metering(
 
     Args:
         ppe_id: Logical delivery point ID.
-        monthly_flows: List of dicts with keys {"year": int, "month": int, "import_kwh": Decimal, "export_kwh": Decimal}.
+        monthly_flows: List of dicts with keys {"year": int, "month": int,
+            "import_kwh": Decimal, "export_kwh": Decimal}.
         coefficient: Prosumer discount factor (e.g. 0.8 for <=10kW, 0.7 for >10kW).
         today: Evaluation reference date.
         zone: Register / tariff zone ("total", "day", "night").
@@ -89,7 +90,9 @@ def run_fifo_net_metering(
             unit="kWh",
             zone=zone,
             original_amount=_dec(lot["credited_kwh"]),
-            remaining_amount=Decimal("0.0") if expired else _dec(max(0.0, lot["remaining_kwh"])),
+            remaining_amount=Decimal("0.0")
+            if expired
+            else _dec(max(0.0, lot["remaining_kwh"])),
             created_at_utc=datetime.now(timezone.utc),
             assigned_at=_month_end(y, m),
             expires_at=_month_end(exp_y, exp_m),
@@ -159,5 +162,7 @@ def run_dual_zone_fifo_net_metering(
     summary_2 = run_fifo_net_metering(
         ppe_id, monthly_flows_l2, coefficient=coefficient, today=today, zone="night"
     )
-    total_active = round(summary_1.total_active_balance + summary_2.total_active_balance, 2)
+    total_active = round(
+        summary_1.total_active_balance + summary_2.total_active_balance, 2
+    )
     return summary_1, summary_2, total_active

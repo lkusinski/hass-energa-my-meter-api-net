@@ -226,7 +226,9 @@ class TestApiHourlyRange:
 
         async def fake_api_get(path, params=None):
             ts = int(params["mainChartDate"])
-            zones = [1.0, 2.0, None] if params["meterObject"] == plus else [0.1, 0.2, None]
+            zones = (
+                [1.0, 2.0, None] if params["meterObject"] == plus else [0.1, 0.2, None]
+            )
             return {
                 "response": {
                     "mainChart": [
@@ -238,9 +240,7 @@ class TestApiHourlyRange:
 
         api._api_get = fake_api_get
         day1 = int(datetime(2026, 8, 1, tzinfo=TZ).timestamp())
-        out = await api.async_get_hourly_range(
-            "m1", date(2026, 8, 1), date(2026, 8, 2)
-        )
+        out = await api.async_get_hourly_range("m1", date(2026, 8, 1), date(2026, 8, 2))
 
         assert out["import_1"][day1] == pytest.approx(1.0)
         assert out["import_2"][day1] == pytest.approx(2.0)
@@ -310,9 +310,7 @@ class TestApiHourlyRange:
 
         api.async_get_data = AsyncMock(side_effect=refresh)
         api._fetch_chart = fake_chart
-        out = await api.async_get_hourly_range(
-            "m1", date(2026, 8, 1), date(2026, 8, 2)
-        )
+        out = await api.async_get_hourly_range("m1", date(2026, 8, 1), date(2026, 8, 2))
 
         api.async_get_data.assert_awaited_once()
         assert sum(out["import_1"].values()) > 0
@@ -331,7 +329,10 @@ class TestApiHourlyRange:
 
     @pytest.mark.asyncio
     async def test_bad_window_returns_empty(self, api):
-        assert await api.async_get_hourly_range("m1", date(2026, 8, 2), date(2026, 8, 1)) == {}
+        assert (
+            await api.async_get_hourly_range("m1", date(2026, 8, 2), date(2026, 8, 1))
+            == {}
+        )
 
     @pytest.mark.asyncio
     async def test_reports_day_by_day_progress_callback(self, api):
@@ -467,9 +468,7 @@ class TestServiceSourceSelection:
             ),
             patch(
                 "custom_components.energa_mobile.services._resolve_period_rcem",
-                new=AsyncMock(
-                    return_value=(None, {}, "pse_table", ["Brak RCEm PSE"])
-                ),
+                new=AsyncMock(return_value=(None, {}, "pse_table", ["Brak RCEm PSE"])),
             ),
         ):
             res = await async_verify_period_data(
@@ -597,8 +596,7 @@ class TestPeriodDateEntity:
         called = entity.hass.config_entries.async_update_entry
         assert called.called
         assert (
-            called.call_args.kwargs["options"][CONF_VERIFY_PERIOD_START]
-            == "2026-09-01"
+            called.call_args.kwargs["options"][CONF_VERIFY_PERIOD_START] == "2026-09-01"
         )
 
     @pytest.mark.asyncio
@@ -627,7 +625,8 @@ class TestVerifyPeriodButton:
                 "period_end": options.get(CONF_VERIFY_PERIOD_END),
             }
         coordinator = SimpleNamespace(
-            _verify_result={}, _period_completeness=store,
+            _verify_result={},
+            _period_completeness=store,
             async_update_listeners=MagicMock(),
         )
         hass.data = {DOMAIN: {"entry_1": {"coordinator": coordinator}}}
@@ -970,7 +969,9 @@ class TestVerifyPeriodButton:
                 CONF_VERIFY_PERIOD_END: "2026-08-31",
             }
         )
-        coordinator = SimpleNamespace(_verify_result={}, async_update_listeners=MagicMock())
+        coordinator = SimpleNamespace(
+            _verify_result={}, async_update_listeners=MagicMock()
+        )
         button.hass.data = {DOMAIN: {"entry_1": {"coordinator": coordinator}}}
         result = {
             "empty": True,
@@ -984,8 +985,12 @@ class TestVerifyPeriodButton:
             new=AsyncMock(return_value=result),
         ):
             await button._run_verification(
-                {"start": "2026-08-01", "end": "2026-08-31",
-                 "entry_id": "entry_1", "meter_id": "10000001"}
+                {
+                    "start": "2026-08-01",
+                    "end": "2026-08-31",
+                    "entry_id": "entry_1",
+                    "meter_id": "10000001",
+                }
             )
         assert coordinator._verify_result["10000001"]["status"] == "empty"
         assert button._verify_running is False
@@ -998,15 +1003,21 @@ class TestVerifyPeriodButton:
                 CONF_VERIFY_PERIOD_END: "2026-08-31",
             }
         )
-        coordinator = SimpleNamespace(_verify_result={}, async_update_listeners=MagicMock())
+        coordinator = SimpleNamespace(
+            _verify_result={}, async_update_listeners=MagicMock()
+        )
         button.hass.data = {DOMAIN: {"entry_1": {"coordinator": coordinator}}}
         with patch(
             "custom_components.energa_mobile.services.async_verify_period_data",
             new=AsyncMock(side_effect=RuntimeError("boom")),
         ):
             await button._run_verification(
-                {"start": "2026-08-01", "end": "2026-08-31",
-                 "entry_id": "entry_1", "meter_id": "10000001"}
+                {
+                    "start": "2026-08-01",
+                    "end": "2026-08-31",
+                    "entry_id": "entry_1",
+                    "meter_id": "10000001",
+                }
             )
         assert coordinator._verify_result["10000001"]["status"] == "error"
         assert coordinator._verify_result["10000001"]["empty"] is True
@@ -1019,7 +1030,9 @@ class TestVerificationSensor:
             EnergaPeriodVerificationSensor,
         )
 
-        coordinator = SimpleNamespace(_verify_result={"10000001": result} if result else {})
+        coordinator = SimpleNamespace(
+            _verify_result={"10000001": result} if result else {}
+        )
         sensor = EnergaPeriodVerificationSensor(
             coordinator=coordinator,
             meter_id="10000001",
@@ -1152,7 +1165,9 @@ class TestOnlyPeriodDatesChanged:
         assert _only_period_dates_changed(old, new) is False
 
     def test_missing_snapshot_requires_reload(self):
-        assert _only_period_dates_changed(None, {CONF_VERIFY_PERIOD_START: "x"}) is False
+        assert (
+            _only_period_dates_changed(None, {CONF_VERIFY_PERIOD_START: "x"}) is False
+        )
 
 
 class TestOptionsUpdatedListener:
@@ -1266,11 +1281,11 @@ class TestPeriodRcemPerMonth:
         monkeypatch.setattr(
             svc,
             "_stat_row_moment",
-            lambda ts: datetime(
-                *mapping[int(ts)], 12, tzinfo=TZ
-            )
-            if int(ts) in mapping
-            else None,
+            lambda ts: (
+                datetime(*mapping[int(ts)], 12, tzinfo=TZ)
+                if int(ts) in mapping
+                else None
+            ),
         )
         hourly = {"export_1": {self._ts(2026, 7): 100.0, self._ts(2026, 8): 300.0}}
         prices = {(2026, 7): 0.20, (2026, 8): 0.40}

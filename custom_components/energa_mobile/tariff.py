@@ -219,6 +219,7 @@ def mtd_invoice_bases(mtd: dict, has_zones: bool, old_system: bool) -> dict:
         "source": "gross_meter",
     }
 
+
 # URE 2026 capacity-fee brackets for households (ryczałt, netto PLN/month).
 # Source: Informacja Prezesa URE Nr 58/2025 (30.10.2025) — by ANNUAL
 # consumption, not contracted power: <500 kWh -> 4.29; 500-1200 -> 10.31;
@@ -249,6 +250,7 @@ def capacity_for_annual_use(annual_kwh: float | None) -> float:
         if annual < limit:
             return fee
     return G12W_DEFAULT_FEES["capacity"]
+
 
 # Option keys (mirrored in const.py as CONF_TARIFF_*). Kept as plain
 # strings here so this module stays importable without Home Assistant.
@@ -516,9 +518,7 @@ def product_option_values(product: str | None) -> dict:
     table = PRODUCT_FEE_TABLES.get(product)
     if not table:
         return {}
-    return {
-        _OPTION_KEY_MAP[fee]: float(value) for fee, value in table.items()
-    }
+    return {_OPTION_KEY_MAP[fee]: float(value) for fee, value in table.items()}
 
 
 def compute_bill(
@@ -618,13 +618,20 @@ def compute_bill(
     # Fixed monthly lines, each rounded to grosze (the invoice prints them
     # separately: abonament / sieciowa stała / mocowa). ``distr_fixed`` is
     # kept as their sum for backward compatibility.
-    abonament_count = max(0, int(abonament_months)) if abonament_months is not None else months
+    abonament_count = (
+        max(0, int(abonament_months)) if abonament_months is not None else months
+    )
     line_abonament = _r2(f["abonament"] * abonament_count)
     line_grid_fixed = _r2(f["grid_fixed"] * months)
     line_capacity = _r2(f["capacity"] * months)
     line_fixed = _r2(line_abonament + line_grid_fixed + line_capacity)
     distr_total = _r2(
-        line_var_day + line_var_night + line_quality + line_oze + line_cogen + line_fixed
+        line_var_day
+        + line_var_night
+        + line_quality
+        + line_oze
+        + line_cogen
+        + line_fixed
     )
 
     netto = _r2(sale_total + distr_total)
@@ -644,7 +651,9 @@ def compute_bill(
     deposit = _r2(max(0.0, float(deposit_pln)))
     # Opening balance = total available minus what this period generated.
     deposit_open = _r2(max(0.0, deposit - deposit_generated))
-    cap_gross = _r2((line_energy_day + line_energy_night + excise_net) * (1.0 + VAT_RATE))
+    cap_gross = _r2(
+        (line_energy_day + line_energy_night + excise_net) * (1.0 + VAT_RATE)
+    )
     applied = _r2(min(deposit, cap_gross))
     deposit_close = _r2(max(0.0, deposit - applied))
     do_zaplaty = _r2(brutto - applied)
@@ -663,7 +672,9 @@ def compute_bill(
         ),
         "trade_fee": trade,
         "sale_total": sale_total,
-        "sale_gross": _r2((line_energy_day + line_energy_night + excise_net) * (1.0 + VAT_RATE)),
+        "sale_gross": _r2(
+            (line_energy_day + line_energy_night + excise_net) * (1.0 + VAT_RATE)
+        ),
         "distr_var_day": line_var_day,
         "distr_var_night": line_var_night,
         "distr_quality": line_quality,
@@ -751,8 +762,10 @@ def fees_from_options(
     # into every account on first open. A G11 meter whose overrides are
     # all identical to the G12W table was never meaningfully customized
     # — use the invoice-verified G11 table instead of stale G12W numbers.
-    if product is None and tariff_family(tariff) == "G11" and _options_match_table(
-        opts, G12W_DEFAULT_FEES
+    if (
+        product is None
+        and tariff_family(tariff) == "G11"
+        and _options_match_table(opts, G12W_DEFAULT_FEES)
     ):
         return dict(G11_DEFAULT_FEES)
     for fee, opt_key in _OPTION_KEY_MAP.items():
@@ -853,7 +866,9 @@ def fee_warnings(
     return out
 
 
-def split_cover(total_cover: float, import_day: float, import_night: float) -> tuple[float, float]:
+def split_cover(
+    total_cover: float, import_day: float, import_night: float
+) -> tuple[float, float]:
     """Split warehouse coverage across day/night proportionally to import.
 
     Old net-metering only: covered kWh are exempt from the energy charge

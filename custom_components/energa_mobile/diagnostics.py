@@ -1,7 +1,8 @@
 """Diagnostics support for Energa My Meter integration.
 
 Reference: Energa HA Skorygowana Architektura Docelowa (04.09.2026), Rozdział 10 & 14.
-Provides sanitized diagnostics with strict PII masking (redacting passwords, tokens, PESEL, addresses).
+Provides sanitized diagnostics with strict PII masking (redacting passwords, tokens,
+PESEL, addresses).
 """
 
 from __future__ import annotations
@@ -92,37 +93,53 @@ async def async_get_config_entry_diagnostics(
             "options": redact_sensitive_data(dict(entry.options)),
         },
         "coordinator": {
-            "last_update_success": coordinator.last_update_success if coordinator else None,
+            "last_update_success": coordinator.last_update_success
+            if coordinator
+            else None,
             "has_data": bool(coordinator and coordinator.data),
-            "meters_count": len(coordinator.data) if coordinator and coordinator.data else 0,
+            "meters_count": len(coordinator.data)
+            if coordinator and coordinator.data
+            else 0,
         },
         "storage": None,
         "alerts": [],
     }
 
     if storage:
+
         def _get_storage_stats() -> dict[str, Any]:
             stats: dict[str, Any] = {
                 "schema_version": storage.get_schema_version(),
                 "readings_count": storage.get_readings_count(),
-                "db_size_bytes": os.path.getsize(storage.db_path) if os.path.exists(storage.db_path) else 0,
+                "db_size_bytes": os.path.getsize(storage.db_path)
+                if os.path.exists(storage.db_path)
+                else 0,
             }
             try:
                 with storage._connection() as conn:
                     # Reading date bounds
                     bounds = conn.execute(
-                        "SELECT MIN(interval_start_utc), MAX(interval_start_utc) FROM interval_reading"
+                        "SELECT MIN(interval_start_utc), MAX(interval_start_utc) "
+                        "FROM interval_reading"
                     ).fetchone()
                     stats["earliest_reading_utc"] = bounds[0] if bounds else None
                     stats["latest_reading_utc"] = bounds[1] if bounds else None
 
                     # Table counts
-                    stats["market_prices_count"] = conn.execute("SELECT count(*) FROM market_price").fetchone()[0]
-                    stats["settlement_lots_count"] = conn.execute("SELECT count(*) FROM settlement_lot").fetchone()[0]
-                    stats["reconciliations_count"] = conn.execute("SELECT count(*) FROM invoice_reconciliation").fetchone()[0]
+                    stats["market_prices_count"] = conn.execute(
+                        "SELECT count(*) FROM market_price"
+                    ).fetchone()[0]
+                    stats["settlement_lots_count"] = conn.execute(
+                        "SELECT count(*) FROM settlement_lot"
+                    ).fetchone()[0]
+                    stats["reconciliations_count"] = conn.execute(
+                        "SELECT count(*) FROM invoice_reconciliation"
+                    ).fetchone()[0]
                     # Checkpoint table is ``job_checkpoint`` (``import_checkpoint``
                     # never existed, so this count always raised before).
-                    stats["checkpoints_count"] = conn.execute("SELECT count(*) FROM job_checkpoint").fetchone()[0]
+                    stats["checkpoints_count"] = conn.execute(
+                        "SELECT count(*) FROM job_checkpoint"
+                    ).fetchone()[0]
             except Exception as err:
                 stats["error"] = str(err)
 

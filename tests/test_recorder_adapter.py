@@ -17,7 +17,7 @@ from custom_components.energa_mobile.ha.recorder_adapter import (
 
 
 def test_validate_and_clean_statistics_monotonic():
-    """Verify that declining sums are clamped to ensure strictly non-decreasing series."""
+    """Verify declining sums are clamped to ensure non-decreasing series."""
     t0 = datetime(2026, 9, 1, 10, 0, tzinfo=timezone.utc)
     raw = [
         {"start": t0, "state": 1.5, "sum": 10.0},
@@ -37,9 +37,9 @@ def test_validate_and_clean_statistics_spike_and_negative():
     """Verify spike guard (> MAX_HOURLY_KWH) and negative states are rejected."""
     t0 = datetime(2026, 9, 1, 10, 0, tzinfo=timezone.utc)
     raw = [
-        {"start": t0, "state": -5.0},                     # Negative -> skip
+        {"start": t0, "state": -5.0},  # Negative -> skip
         {"start": t0 + timedelta(hours=1), "state": 1.2},  # OK
-        {"start": t0 + timedelta(hours=2), "state": 75.0}, # Spike > 50.0 -> skip
+        {"start": t0 + timedelta(hours=2), "state": 75.0},  # Spike > 50.0 -> skip
         {"start": t0 + timedelta(hours=3), "state": 0.8},  # OK
     ]
 
@@ -115,4 +115,3 @@ def test_recorder_adapter_dict_metadata():
     stats = [{"start": t0, "state": 1.5}]
     count = adapter.import_statistics(dict_meta, stats, last_known_sum=10.0)
     assert count == 1
-

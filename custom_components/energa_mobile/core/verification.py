@@ -250,8 +250,12 @@ def expected_hour_epochs(start, end, tz=None) -> set[int]:
         from zoneinfo import ZoneInfo
 
         zone_info = ZoneInfo("Europe/Warsaw")
-    start_utc = datetime.combine(start_date, time.min, tzinfo=zone_info).astimezone(timezone.utc)
-    end_utc = datetime.combine(end_date, time.min, tzinfo=zone_info).astimezone(timezone.utc)
+    start_utc = datetime.combine(start_date, time.min, tzinfo=zone_info).astimezone(
+        timezone.utc
+    )
+    end_utc = datetime.combine(end_date, time.min, tzinfo=zone_info).astimezone(
+        timezone.utc
+    )
     hours: set[int] = set()
     cursor = start_utc
     while cursor < end_utc:
@@ -552,9 +556,10 @@ def build_period_invoice(
     bank_known = bank_open_1 is not None or bank_open_2 is not None
     bank_1 = max(0.0, float(bank_open_1)) if bank_open_1 is not None else 0.0
     bank_2 = max(0.0, float(bank_open_2)) if bank_open_2 is not None else 0.0
-    explicit_cover = max(0.0, float(cover_day or 0.0)) > 0.0 or max(
-        0.0, float(cover_night or 0.0)
-    ) > 0.0
+    explicit_cover = (
+        max(0.0, float(cover_day or 0.0)) > 0.0
+        or max(0.0, float(cover_night or 0.0)) > 0.0
+    )
 
     export_credit_1 = 0.0
     export_credit_2 = 0.0
@@ -580,9 +585,7 @@ def build_period_invoice(
             try:
                 period_monthly = _monthly_flows_from_hourly(hourly)
                 all_ts = [
-                    float(ts)
-                    for series in hourly.values()
-                    for ts in (series or {})
+                    float(ts) for series in hourly.values() for ts in (series or {})
                 ]
                 if all_ts:
                     first_dt = datetime.fromtimestamp(min(all_ts), tz=_TZ_WARSAW)
@@ -603,10 +606,16 @@ def build_period_invoice(
                                 imp = row.get(f"import_{suffix}")
                                 exp = row.get(f"export_{suffix}")
                                 if imp is None:
-                                    imp = row.get("import", 0.0) if zone == "L1" else 0.0
+                                    imp = (
+                                        row.get("import", 0.0) if zone == "L1" else 0.0
+                                    )
                                 if exp is None:
-                                    exp = row.get("export", 0.0) if zone == "L1" else 0.0
-                                rows.append((y, m, float(imp or 0.0), float(exp or 0.0)))
+                                    exp = (
+                                        row.get("export", 0.0) if zone == "L1" else 0.0
+                                    )
+                                rows.append(
+                                    (y, m, float(imp or 0.0), float(exp or 0.0))
+                                )
                             return rows
 
                         ledger = cross_zone_ledger(
@@ -712,12 +721,28 @@ def build_period_invoice(
         kwh["bank_open_1"] = bank_1 if bank_known else None
         kwh["bank_open_2"] = bank_2 if bank_known else None
         kwh["bank_close_1"] = (
-            round(max(0.0, bank_close_override_1 if bank_close_override_1 is not None else bank_1 + export_credit_1 - cover_day), 3)
+            round(
+                max(
+                    0.0,
+                    bank_close_override_1
+                    if bank_close_override_1 is not None
+                    else bank_1 + export_credit_1 - cover_day,
+                ),
+                3,
+            )
             if bank_known
             else None
         )
         kwh["bank_close_2"] = (
-            round(max(0.0, bank_close_override_2 if bank_close_override_2 is not None else bank_2 + export_credit_2 - cover_night), 3)
+            round(
+                max(
+                    0.0,
+                    bank_close_override_2
+                    if bank_close_override_2 is not None
+                    else bank_2 + export_credit_2 - cover_night,
+                ),
+                3,
+            )
             if bank_known
             else None
         )
@@ -827,9 +852,7 @@ def opening_bank_from_monthly_flows(
         flows_1 = _zone_flows("import", "export")
         flows_2 = []
 
-    has_data = any(
-        imp > 0 or exp > 0 for _y, _m, imp, exp in (flows_1 + flows_2)
-    )
+    has_data = any(imp > 0 or exp > 0 for _y, _m, imp, exp in (flows_1 + flows_2))
     if not has_data:
         return (None, None, {"months_used": 0, "has_data": False})
 
@@ -839,9 +862,7 @@ def opening_bank_from_monthly_flows(
         coeff = DEFAULT_COEFFICIENT
 
     if has_zones:
-        ledger = cross_zone_ledger(
-            {"L1": flows_1, "L2": flows_2}, coeff, today=ref
-        )
+        ledger = cross_zone_ledger({"L1": flows_1, "L2": flows_2}, coeff, today=ref)
         bank_1 = ledger["bank_kwh_l1"]
         bank_2 = ledger["bank_kwh_l2"]
         months_used = ledger["months_used"]
@@ -963,8 +984,7 @@ def opening_deposit_from_monthly_flows(
     rows.sort(key=lambda r: (r[0], r[1]))
 
     has_data = any(
-        imp1 or imp2 or exp1 or exp2
-        for (_y, _m, imp1, imp2, exp1, exp2) in rows
+        imp1 or imp2 or exp1 or exp2 for (_y, _m, imp1, imp2, exp1, exp2) in rows
     )
     if not has_data:
         return (
@@ -1018,13 +1038,22 @@ def opening_deposit_from_monthly_flows(
                     missing.append(f"{year:04d}-{month:02d}")
             if generated > 0.0:
                 lots.append(
-                    {"expires": deposit_valid_until(year, month), "remaining": generated}
+                    {
+                        "expires": deposit_valid_until(year, month),
+                        "remaining": generated,
+                    }
                 )
                 generated_total += generated
 
         # 3. Draw down by this month's eligible energy charge (gross).
-        cap = _round2(((imp1 * energy_day) + (imp2 * energy_night)
-                       + ((imp1 + imp2) * excise_rate)) * 1.23)
+        cap = _round2(
+            (
+                (imp1 * energy_day)
+                + (imp2 * energy_night)
+                + ((imp1 + imp2) * excise_rate)
+            )
+            * 1.23
+        )
         remaining_cap = cap
         for lot in lots:
             if remaining_cap <= 0.0:

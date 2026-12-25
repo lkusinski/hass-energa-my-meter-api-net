@@ -1,19 +1,19 @@
 """Tests for v0.2.14 tariff math (hidden fees), v0.3.0 G11 table.
 
- Fee tables: G12W_DEFAULT_FEES, G11_DEFAULT_FEES (exact values from G11
- consumer invoice (G11, 02-04.2026, 2159 kWh, no PV):
- sale 1352.37 + distribution 919.37 = netto 2271.74 -> brutto 2794.24).
- Reference numbers come from real invoices:
- - G12W-nowe 07.2026: sale 195.06 (100.15+0.20+94.56+0.15), distribution
-   148.45, netto 343.51, brutto 422.52, deposit 147.44, payable 275.16.
- - G12W-stare 05-06.2026 (2 months, fully covered by the warehouse):
-   sale 34.18 (0+0.55+0+1.27 + handlowa 2x16.18), distribution 92.92
-   (variable + quality rows 0.00 when covered), netto 127.10,
-   brutto 156.33.
- - v0.3.0: excise (5 PLN/MWh) is INFORMATIONAL — already inside the
-   energy price (G11 invoice matches to the grosz only without adding
-   it). compute_bill still reports it under "excise" but excludes it
-   from sale_total/netto.
+Fee tables: G12W_DEFAULT_FEES, G11_DEFAULT_FEES (exact values from G11
+consumer invoice (G11, 02-04.2026, 2159 kWh, no PV):
+sale 1352.37 + distribution 919.37 = netto 2271.74 -> brutto 2794.24).
+Reference numbers come from real invoices:
+- G12W-nowe 07.2026: sale 195.06 (100.15+0.20+94.56+0.15), distribution
+  148.45, netto 343.51, brutto 422.52, deposit 147.44, payable 275.16.
+- G12W-stare 05-06.2026 (2 months, fully covered by the warehouse):
+  sale 34.18 (0+0.55+0+1.27 + handlowa 2x16.18), distribution 92.92
+  (variable + quality rows 0.00 when covered), netto 127.10,
+  brutto 156.33.
+- v0.3.0: excise (5 PLN/MWh) is INFORMATIONAL — already inside the
+  energy price (G11 invoice matches to the grosz only without adding
+  it). compute_bill still reports it under "excise" but excludes it
+  from sale_total/netto.
 """
 
 import importlib.util
@@ -40,7 +40,9 @@ class TestNewSystemJuly:
     def test_matches_invoice_within_one_percent(self):
         # Hourly-netted sums as the statistics-based sensor sees them.
         res = compute_bill(
-            import_day=164.0, import_night=237.0, export_kwh=456.0,
+            import_day=164.0,
+            import_night=237.0,
+            export_kwh=456.0,
             rcem=0.26288,
         )
         assert res["sale_energy_day"] == 100.15
@@ -60,7 +62,9 @@ class TestNewSystemJuly:
         # eligible energy sale gross (sale_gross). Distribution and fixed fees
         # must always be paid.
         res = compute_bill(
-            import_day=1.0, import_night=0.0, export_kwh=10000.0,
+            import_day=1.0,
+            import_night=0.0,
+            export_kwh=10000.0,
             rcem=0.26288,
         )
         assert res["deposit"] > 3000.0
@@ -68,16 +72,22 @@ class TestNewSystemJuly:
         assert res["deposit_applied"] < 1.0  # only 1 kWh day energy (~0.75 zł gross)
         assert res["do_zaplaty"] > 0.0
         assert res["do_zaplaty"] == round(res["brutto"] - res["sale_gross"], 2)
-        assert abs(res["do_zaplaty"] - res["distr_gross"]) <= 0.02  # covers all distribution
+        assert (
+            abs(res["do_zaplaty"] - res["distr_gross"]) <= 0.02
+        )  # covers all distribution
 
 
 class TestOldSystemCovered:
     def test_fully_covered_two_months(self):
         res = compute_bill(
-            import_day=77.0, import_night=222.0, export_kwh=0.0,
-            rcem=0.0, months=2,
+            import_day=77.0,
+            import_night=222.0,
+            export_kwh=0.0,
+            rcem=0.0,
+            months=2,
             fees={"trade_fee": 16.18, "abonament": 0.70},
-            cover_day=77.0, cover_night=222.0,
+            cover_day=77.0,
+            cover_night=222.0,
         )
         assert res["sale_energy_day"] == 0.0
         assert res["sale_energy_night"] == 0.0
@@ -103,8 +113,11 @@ class TestOldSystemCovered:
 
     def test_partial_cover_pays_rest(self):
         res = compute_bill(
-            import_day=100.0, import_night=0.0, export_kwh=0.0,
-            rcem=0.0, cover_day=40.0,
+            import_day=100.0,
+            import_night=0.0,
+            export_kwh=0.0,
+            rcem=0.0,
+            cover_day=40.0,
         )
         assert res["sale_energy_day"] == round(60.0 * 0.6107, 2)
         # Distribution variable follows the uncovered part:
@@ -175,8 +188,9 @@ class TestBillSensorWiring:
     def test_old_system_covered_by_warehouse(self):
         fees = fees_from_options({"tariff_trade_fee": 16.18, "tariff_abonament": 0.70})
         day, night = split_cover(9999.0, 77.0, 222.0)
-        res = compute_bill(77.0, 222.0, 0.0, 0.0, fees, months=2,
-                           cover_day=day, cover_night=night)
+        res = compute_bill(
+            77.0, 222.0, 0.0, 0.0, fees, months=2, cover_day=day, cover_night=night
+        )
         assert res["sale_energy_day"] == 0.0
         assert res["sale_energy_night"] == 0.0
         # Fully-covered reconstruction vs invoice with a small uncovered
@@ -188,9 +202,16 @@ class TestBillSensorWiring:
         # coverage only (deposit_pln=0.0, as the sensor passes).
         fees = fees_from_options({})
         day, night = split_cover(500.0, 100.0, 200.0)
-        res = compute_bill(100.0, 200.0, 500.0, 0.26288, fees,
-                           cover_day=day, cover_night=night,
-                           deposit_pln=0.0)
+        res = compute_bill(
+            100.0,
+            200.0,
+            500.0,
+            0.26288,
+            fees,
+            cover_day=day,
+            cover_night=night,
+            deposit_pln=0.0,
+        )
         assert res["deposit"] == 0.0
         assert res["do_zaplaty"] == res["brutto"]
 
@@ -239,8 +260,7 @@ class TestG11Invoice:
 
     def test_exact_lines(self):
         fees = fees_from_options({}, "G11")
-        res = compute_bill(2159.0, 0.0, 0.0, 0.0, fees, months=2,
-                           deposit_pln=0.0)
+        res = compute_bill(2159.0, 0.0, 0.0, 0.0, fees, months=2, deposit_pln=0.0)
         assert res["sale_energy_day"] == 1320.01
         assert res["sale_energy_night"] == 0.0
         assert res["trade_fee"] == 32.36
@@ -261,8 +281,7 @@ class TestG11Invoice:
         # 2159 kWh x 5 PLN/MWh = 10.795 -> 10.80 (ROUND_HALF_UP, as the
         # invoice prints), NOT added to the total.
         fees = fees_from_options({}, "G11")
-        res = compute_bill(2159.0, 0.0, 0.0, 0.0, fees, months=2,
-                           deposit_pln=0.0)
+        res = compute_bill(2159.0, 0.0, 0.0, 0.0, fees, months=2, deposit_pln=0.0)
         assert res["excise"] == 10.80
         assert res["sale_total"] == round(1320.01 + 32.36, 2)
 
@@ -277,8 +296,7 @@ class TestG11Invoice:
         # Invoice annual use 7312 kWh -> top bracket 24.05 (2 x 24.05).
         assert capacity_for_annual_use(7312.0) == 24.05
         fees = fees_from_options({}, "G11")
-        res = compute_bill(2159.0, 0.0, 0.0, 0.0, fees, months=2,
-                           deposit_pln=0.0)
+        res = compute_bill(2159.0, 0.0, 0.0, 0.0, fees, months=2, deposit_pln=0.0)
         assert res["distr_fixed"] == round(2 * (0.70 + 11.77 + 24.05), 2)
 
 
@@ -305,13 +323,23 @@ class TestTariffFamily:
     def test_g11_migration_untouched_g12w_defaults(self):
         # Options form used to bake G12W defaults everywhere: a G11
         # meter with all-G12W tariff_* values gets the G11 table.
-        stale = {f"tariff_{k}": v for k, v in {
-            "energy_day": 0.6107, "energy_night": 0.3990,
-            "excise_mwh": 5.00, "trade_fee": 0.0, "abonament": 0.74,
-            "grid_fixed": 20.17, "grid_var_day": 0.4017,
-            "grid_var_night": 0.0851, "quality": 0.0332, "oze": 0.0073,
-            "cogen": 0.0030, "capacity": 24.05,
-        }.items()}
+        stale = {
+            f"tariff_{k}": v
+            for k, v in {
+                "energy_day": 0.6107,
+                "energy_night": 0.3990,
+                "excise_mwh": 5.00,
+                "trade_fee": 0.0,
+                "abonament": 0.74,
+                "grid_fixed": 20.17,
+                "grid_var_day": 0.4017,
+                "grid_var_night": 0.0851,
+                "quality": 0.0332,
+                "oze": 0.0073,
+                "cogen": 0.0030,
+                "capacity": 24.05,
+            }.items()
+        }
         assert fees_from_options(stale, "G11") == G11_DEFAULT_FEES
 
     def test_g11_migration_customized_value_respected(self):
@@ -337,9 +365,10 @@ class TestTariffFamily:
             "meter_S_tariff_trade_fee": 1.0,
             "meter_M_tariff_trade_fee": 2.0,
         }
-        assert fees_from_options(
-            both, "G12W", serial="S", meter_id="M"
-        )["trade_fee"] == 1.0
+        assert (
+            fees_from_options(both, "G12W", serial="S", meter_id="M")["trade_fee"]
+            == 1.0
+        )
 
     def test_per_meter_override_works_with_product_table(self):
         opts = {
@@ -349,18 +378,27 @@ class TestTariffFamily:
         fees = fees_from_options(opts, "G12W", serial="ABC")
         assert fees["trade_fee"] == 1.23
         assert (
-            fees["energy_day"]
-            == _mod.PRODUCT_FEE_TABLES["G12W_URZEDOWA"]["energy_day"]
+            fees["energy_day"] == _mod.PRODUCT_FEE_TABLES["G12W_URZEDOWA"]["energy_day"]
         )
 
     def test_g12w_never_migrates(self):
-        stale_g11 = {f"tariff_{k}": v for k, v in {
-            "energy_day": 0.6114, "energy_night": 0.0,
-            "excise_mwh": 5.00, "trade_fee": 16.18, "abonament": 0.70,
-            "grid_fixed": 11.77, "grid_var_day": 0.3485,
-            "grid_var_night": 0.0, "quality": 0.0332, "oze": 0.0073,
-            "cogen": 0.0030, "capacity": 24.05,
-        }.items()}
+        stale_g11 = {
+            f"tariff_{k}": v
+            for k, v in {
+                "energy_day": 0.6114,
+                "energy_night": 0.0,
+                "excise_mwh": 5.00,
+                "trade_fee": 16.18,
+                "abonament": 0.70,
+                "grid_fixed": 11.77,
+                "grid_var_day": 0.3485,
+                "grid_var_night": 0.0,
+                "quality": 0.0332,
+                "oze": 0.0073,
+                "cogen": 0.0030,
+                "capacity": 24.05,
+            }.items()
+        }
         assert fees_from_options(stale_g11, "G12W")["trade_fee"] == 16.18
 
     def test_golden_bursztynowa_g11_net_billing_invoice(self):
@@ -431,10 +469,17 @@ class TestRealInvoiceWisniowaNetMetering:
 
     def test_matches_to_the_grosz(self):
         res = compute_bill(
-            import_day=83.0, import_night=342.0, export_kwh=1904.0,
-            rcem=0.0, fees=self.FEES, months=2,
-            cover_day=83.0, cover_night=342.0,
-            excise_day=120.0, excise_night=372.0, add_excise=True,
+            import_day=83.0,
+            import_night=342.0,
+            export_kwh=1904.0,
+            rcem=0.0,
+            fees=self.FEES,
+            months=2,
+            cover_day=83.0,
+            cover_night=342.0,
+            excise_day=120.0,
+            excise_night=372.0,
+            add_excise=True,
             deposit_pln=0.0,
         )
         assert res["sale_energy_day"] == 0.0
@@ -463,8 +508,13 @@ class TestRealInvoiceAugust2026:
 
     def test_full_invoice_to_the_grosz(self):
         res = compute_bill(
-            import_day=398.0, import_night=309.0, export_kwh=435.0,
-            rcem=0.29453, excise_day=38.0, excise_night=23.0, add_excise=True,
+            import_day=398.0,
+            import_night=309.0,
+            export_kwh=435.0,
+            rcem=0.29453,
+            excise_day=38.0,
+            excise_night=23.0,
+            add_excise=True,
         )
         assert res["sale_energy_day"] == 243.06
         assert res["excise_day"] == 0.19
@@ -484,18 +534,27 @@ class TestRealInvoiceAugust2026:
         assert res["do_zaplaty"] == 615.53
 
     def test_excise_is_a_real_netto_line_for_net_billing(self):
-        common = dict(import_day=398.0, import_night=309.0, export_kwh=435.0, rcem=0.29453)
+        common = dict(
+            import_day=398.0, import_night=309.0, export_kwh=435.0, rcem=0.29453
+        )
         info = compute_bill(**common)
         assert info["excise_added"] is False
         assert info["netto"] == 628.24  # without the 0.31 excise
-        real = compute_bill(**common, excise_day=38.0, excise_night=23.0, add_excise=True)
+        real = compute_bill(
+            **common, excise_day=38.0, excise_night=23.0, add_excise=True
+        )
         assert real["excise"] == 0.31
         assert real["netto"] == round(info["netto"] + 0.31, 2)
 
     def test_july_with_excise_matches_net_and_gross(self):
         res = compute_bill(
-            import_day=164.0, import_night=237.0, export_kwh=456.0,
-            rcem=0.26288, excise_day=40.0, excise_night=29.0, add_excise=True,
+            import_day=164.0,
+            import_night=237.0,
+            export_kwh=456.0,
+            rcem=0.26288,
+            excise_day=40.0,
+            excise_night=29.0,
+            add_excise=True,
         )
         assert res["netto"] == 343.51
         assert res["vat"] == 79.01
@@ -504,11 +563,25 @@ class TestRealInvoiceAugust2026:
 
     def test_half_up_excise_rounding(self):
         # 0,023 MWh x 5,00 = 0,115 -> 0,12 and 0,029 MWh x 5,00 = 0,145 -> 0,15
-        aug = compute_bill(import_day=309.0, import_night=0.0, export_kwh=0.0,
-                           rcem=0.0, excise_day=0.0, excise_night=23.0, add_excise=True)
+        aug = compute_bill(
+            import_day=309.0,
+            import_night=0.0,
+            export_kwh=0.0,
+            rcem=0.0,
+            excise_day=0.0,
+            excise_night=23.0,
+            add_excise=True,
+        )
         assert aug["excise_night"] == 0.12
-        jul = compute_bill(import_day=237.0, import_night=0.0, export_kwh=0.0,
-                           rcem=0.0, excise_day=0.0, excise_night=29.0, add_excise=True)
+        jul = compute_bill(
+            import_day=237.0,
+            import_night=0.0,
+            export_kwh=0.0,
+            rcem=0.0,
+            excise_day=0.0,
+            excise_night=29.0,
+            add_excise=True,
+        )
         assert jul["excise_night"] == 0.15
 
 
@@ -529,8 +602,14 @@ class TestRealInvoiceOctober2026:
         )
         assert fees["abonament"] == 0.0
         res = compute_bill(
-            import_day=408.0, import_night=411.0, export_kwh=192.0,
-            rcem=0.43978, fees=fees, excise_day=27.0, excise_night=22.0, add_excise=True,
+            import_day=408.0,
+            import_night=411.0,
+            export_kwh=192.0,
+            rcem=0.43978,
+            fees=fees,
+            excise_day=27.0,
+            excise_night=22.0,
+            add_excise=True,
         )
         assert res["sale_energy_day"] == 249.17
         assert res["excise_day"] == 0.14
@@ -672,12 +751,12 @@ class TestHourlySaldo:
             "export_2": {0: 1.0, 1: 0.0},
         }
         s = bill_saldos(hourly)
-        assert s["saldo_plus_1"] == 1.0     # +1.0
-        assert s["saldo_minus_1"] == 0.5    # -0.5 (hour 1)
+        assert s["saldo_plus_1"] == 1.0  # +1.0
+        assert s["saldo_minus_1"] == 0.5  # -0.5 (hour 1)
         assert s["gross_1"] == 1.5
-        assert s["overlap_1"] == 0.5        # 1.5 - 1.0
-        assert s["saldo_plus_2"] == 2.0     # hour 1
-        assert s["saldo_minus_2"] == 1.0    # hour 0
+        assert s["overlap_1"] == 0.5  # 1.5 - 1.0
+        assert s["saldo_plus_2"] == 2.0  # hour 1
+        assert s["saldo_minus_2"] == 1.0  # hour 0
         assert s["overlap_2"] == 0.0
         assert s["total_plus"] == 3.0
 
@@ -696,12 +775,18 @@ class TestMtdInvoiceBases:
     """tariff.mtd_invoice_bases — salda vs gross selection (v1.9.0)."""
 
     SALDA = {
-        "import_1": 436.083, "import_2": 331.726,
-        "export_1": 275.365, "export_2": 220.356,
-        "gross_1": 436.083, "gross_2": 331.726,
-        "saldo_plus_1": 398.46, "saldo_plus_2": 308.293,
-        "saldo_minus_1": 237.739, "saldo_minus_2": 197.154,
-        "overlap_1": 37.623, "overlap_2": 23.433,
+        "import_1": 436.083,
+        "import_2": 331.726,
+        "export_1": 275.365,
+        "export_2": 220.356,
+        "gross_1": 436.083,
+        "gross_2": 331.726,
+        "saldo_plus_1": 398.46,
+        "saldo_plus_2": 308.293,
+        "saldo_minus_1": 237.739,
+        "saldo_minus_2": 197.154,
+        "overlap_1": 37.623,
+        "overlap_2": 23.433,
     }
 
     def test_net_billing_prefers_hourly_salda(self):
@@ -727,8 +812,12 @@ class TestMtdInvoiceBases:
         mtd = dict(self.SALDA, saldo_plus_2=309.0, overlap_2=23.0)
         b = mtd_invoice_bases(mtd, has_zones=True, old_system=False)
         res = compute_bill(
-            b["import_day"], b["import_night"], b["export"], 0.29453,
-            excise_day=b["excise_day"], excise_night=b["excise_night"],
+            b["import_day"],
+            b["import_night"],
+            b["export"],
+            0.29453,
+            excise_day=b["excise_day"],
+            excise_night=b["excise_night"],
             add_excise=b["add_excise"],
         )
         assert res["netto"] == 628.55
@@ -752,10 +841,14 @@ class TestMtdInvoiceBases:
         # No export -> not a prosumer -> excise stays inside the energy price
         # (Warzywna FES/00017: "naliczono akcyzę 10,80 zł" is informational).
         mtd = {
-            "saldo_plus_1": 100.0, "saldo_plus_2": 50.0,
-            "saldo_minus_1": 0.0, "saldo_minus_2": 0.0,
-            "overlap_1": 0.0, "overlap_2": 0.0,
-            "gross_1": 100.0, "gross_2": 50.0,
+            "saldo_plus_1": 100.0,
+            "saldo_plus_2": 50.0,
+            "saldo_minus_1": 0.0,
+            "saldo_minus_2": 0.0,
+            "overlap_1": 0.0,
+            "overlap_2": 0.0,
+            "gross_1": 100.0,
+            "gross_2": 50.0,
         }
         b = mtd_invoice_bases(mtd, has_zones=True, old_system=False)
         assert b["add_excise"] is False

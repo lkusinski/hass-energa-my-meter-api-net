@@ -1,6 +1,7 @@
 """Binary sensor platform for Energa My Meter — BESS & Dynamic Tariff Arbitrage.
 
-Reference: Energa HA Skorygowana Architektura Docelowa (04.09.2026), Rozdzial 10 & 11 (Etap 5).
+Reference: Energa HA Skorygowana Architektura Docelowa (04.09.2026), Rozdzial 10 &
+11 (Etap 5).
 Provides decision binary sensors for Home Assistant automations:
 - BESS charge window (optimal lowest-price hours)
 - BESS peak discharge window (highest-price hours)
@@ -55,7 +56,8 @@ async def async_setup_entry(
     meters = meters or []
 
     active_meters = [
-        m for m in meters
+        m
+        for m in meters
         if m.get("meter_point_id")
         and (
             float(m.get("total_plus", 0) or 0) > 0
@@ -72,29 +74,38 @@ async def async_setup_entry(
         tariff = str(meter.get("tariff") or "G11")
         meter_name = str(meter.get("name") or "")
 
-        entities.extend([
-            EnergaTaniaStrefaBinarySensor(
-                coordinator, entry, mid, serial, tariff, meter_name
-            ),
-            EnergaBessChargeWindowBinarySensor(
-                coordinator, entry, mid, serial, meter_name
-            ),
-            EnergaBessDischargeWindowBinarySensor(
-                coordinator, entry, mid, serial, meter_name
-            ),
-            EnergaRceNegativePriceBinarySensor(
-                coordinator, entry, mid, serial, meter_name
-            ),
-        ])
+        entities.extend(
+            [
+                EnergaTaniaStrefaBinarySensor(
+                    coordinator, entry, mid, serial, tariff, meter_name
+                ),
+                EnergaBessChargeWindowBinarySensor(
+                    coordinator, entry, mid, serial, meter_name
+                ),
+                EnergaBessDischargeWindowBinarySensor(
+                    coordinator, entry, mid, serial, meter_name
+                ),
+                EnergaRceNegativePriceBinarySensor(
+                    coordinator, entry, mid, serial, meter_name
+                ),
+            ]
+        )
 
-    _LOGGER.info("Energa binary_sensor: created %d entities for %d active meters", len(entities), len(active_meters))
+    _LOGGER.info(
+        "Energa binary_sensor: created %d entities for %d active meters",
+        len(entities),
+        len(active_meters),
+    )
     if entities:
         async_add_entities(entities, update_before_add=False)
-        _LOGGER.info("Energa binary_sensor: added %d entities successfully", len(entities))
+        _LOGGER.info(
+            "Energa binary_sensor: added %d entities successfully", len(entities)
+        )
 
 
 class EnergaBessChargeWindowBinarySensor(CoordinatorEntity, BinarySensorEntity):
-    """Binary sensor indicating whether the current hour is within the optimal BESS charge window."""
+    """Binary sensor indicating whether the current hour is within the optimal BESS
+    charge window."""
 
     _attr_has_entity_name = True
 
@@ -162,7 +173,8 @@ class EnergaBessChargeWindowBinarySensor(CoordinatorEntity, BinarySensorEntity):
 
 
 class EnergaBessDischargeWindowBinarySensor(CoordinatorEntity, BinarySensorEntity):
-    """Binary sensor indicating whether the current hour is within the peak BESS discharge window."""
+    """Binary sensor indicating whether the current hour is within the peak BESS
+    discharge window."""
 
     _attr_has_entity_name = True
 
@@ -229,7 +241,8 @@ class EnergaBessDischargeWindowBinarySensor(CoordinatorEntity, BinarySensorEntit
 
 
 class EnergaRceNegativePriceBinarySensor(CoordinatorEntity, BinarySensorEntity):
-    """Binary sensor alerting when current or upcoming RCE price is negative (< 0 PLN/kWh)."""
+    """Binary sensor alerting when current or upcoming RCE price is negative (< 0
+    PLN/kWh)."""
 
     _attr_has_entity_name = True
     _attr_device_class = BinarySensorDeviceClass.PROBLEM
@@ -285,8 +298,12 @@ class EnergaRceNegativePriceBinarySensor(CoordinatorEntity, BinarySensorEntity):
         if plan and plan.negative_intervals:
             attrs["negative_intervals"] = [
                 {
-                    "start": r.interval_start_utc.isoformat() if r.interval_start_utc else None,
-                    "end": r.interval_end_utc.isoformat() if r.interval_end_utc else None,
+                    "start": r.interval_start_utc.isoformat()
+                    if r.interval_start_utc
+                    else None,
+                    "end": r.interval_end_utc.isoformat()
+                    if r.interval_end_utc
+                    else None,
                     "price_pln_kwh": float(r.price_kwh),
                 }
                 for r in plan.negative_intervals
@@ -329,9 +346,7 @@ class EnergaTaniaStrefaBinarySensor(CoordinatorEntity, BinarySensorEntity):
                 self.async_write_ha_state()
 
             self.async_on_remove(
-                async_track_time_change(
-                    self.hass, _hourly_update, minute=0, second=0
-                )
+                async_track_time_change(self.hass, _hourly_update, minute=0, second=0)
             )
         except Exception as err:  # noqa: BLE001 - must not break entity setup
             # v1.9.2 (P1.5): log instead of a silent pass — a failed hourly
@@ -414,7 +429,5 @@ class EnergaTaniaStrefaBinarySensor(CoordinatorEntity, BinarySensorEntity):
             "next_zone_change": next_change_iso,
             "hours_until_next_zone": hours_until_change,
             "active_price_pln_kwh": active_price,
-            "is_weekend_or_holiday": get_day_type(now_local.date())
-            == DayType.WEEKEND,
+            "is_weekend_or_holiday": get_day_type(now_local.date()) == DayType.WEEKEND,
         }
-

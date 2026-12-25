@@ -161,7 +161,9 @@ def _hour_epoch(day: date, hour: int, tz=TZ) -> int:
     return int(moment.timestamp())
 
 
-def _canonical_from_abstract(hourly: dict, start: date, end: date, meter_id: str) -> list:
+def _canonical_from_abstract(
+    hourly: dict, start: date, end: date, meter_id: str
+) -> list:
     """Real-epoch IntervalReadings covering the period, values from ``hourly``.
 
     ``hourly`` is the abstract recorder shape (epoch-hour buckets 0/3600). The
@@ -188,8 +190,12 @@ def _canonical_from_abstract(hourly: dict, start: date, end: date, meter_id: str
                     register=zone,
                     interval_start_utc=moment.astimezone(timezone.utc),
                     resolution="1h",
-                    import_kwh=Decimal(str(kwh)) if zone.startswith("import") else Decimal("0.0"),
-                    export_kwh=Decimal(str(kwh)) if zone.startswith("export") else Decimal("0.0"),
+                    import_kwh=Decimal(str(kwh))
+                    if zone.startswith("import")
+                    else Decimal("0.0"),
+                    export_kwh=Decimal(str(kwh))
+                    if zone.startswith("export")
+                    else Decimal("0.0"),
                     quality="ok",
                     source="energa",
                 )
@@ -198,8 +204,12 @@ def _canonical_from_abstract(hourly: dict, start: date, end: date, meter_id: str
     existing = {(r.register, r.interval_start_utc) for r in readings}
     day = start
     while day < end:
-        start_local = datetime.combine(day, time.min, tzinfo=TZ).astimezone(timezone.utc)
-        end_local = datetime.combine(day + timedelta(days=1), time.min, tzinfo=TZ).astimezone(timezone.utc)
+        start_local = datetime.combine(day, time.min, tzinfo=TZ).astimezone(
+            timezone.utc
+        )
+        end_local = datetime.combine(
+            day + timedelta(days=1), time.min, tzinfo=TZ
+        ).astimezone(timezone.utc)
         cursor = start_local
         while cursor < end_local:
             for zone in zones:
@@ -222,7 +232,15 @@ def _canonical_from_abstract(hourly: dict, start: date, end: date, meter_id: str
     return readings
 
 
-def _seed_canonical(storage, hourly: dict, start: date, end: date, *, ppe_id="PPE_TEST", meter_id="10000001"):
+def _seed_canonical(
+    storage,
+    hourly: dict,
+    start: date,
+    end: date,
+    *,
+    ppe_id="PPE_TEST",
+    meter_id="10000001",
+):
     """Store a period-covering canonical series built from ``hourly``."""
     storage.insert_readings_idempotent(
         _canonical_from_abstract(hourly, start, end, meter_id)
@@ -238,7 +256,9 @@ class TestCanonicalSourceHelpers:
         assert kwh_source_for_period_source(None) == KWH_SOURCE_RECORDER
 
     def test_canonical_series_has_zones(self):
-        assert canonical_series_has_zones({"import_1": {}, "import_2": {1: 1.0}}) is True
+        assert (
+            canonical_series_has_zones({"import_1": {}, "import_2": {1: 1.0}}) is True
+        )
         assert canonical_series_has_zones({"import_1": {1: 1.0}}) is False
 
     def test_coverage_requires_every_zone_and_hour(self):
@@ -249,25 +269,35 @@ class TestCanonicalSourceHelpers:
             "import_1": {ts: 1.0 for ts in expected},
             "export_1": {ts: 1.0 for ts in expected},
         }
-        assert canonical_series_covers_period(full, ["import_1", "export_1"], start=start, end=end)
+        assert canonical_series_covers_period(
+            full, ["import_1", "export_1"], start=start, end=end
+        )
         # Missing a whole day -> not covered.
         partial_day = {
             "import_1": full["import_1"],
-            "export_1": {ts: 1.0 for ts in expected if ts >= next(iter(sorted(expected))) + 86400},
+            "export_1": {
+                ts: 1.0 for ts in expected if ts >= next(iter(sorted(expected))) + 86400
+            },
         }
-        assert not canonical_series_covers_period(partial_day, ["import_1", "export_1"], start=start, end=end)
+        assert not canonical_series_covers_period(
+            partial_day, ["import_1", "export_1"], start=start, end=end
+        )
         # Missing a single hour in the middle of a day -> not covered (issue #15).
         missing_epoch = sorted(expected)[10]
         missing_hour = {
             "import_1": dict(full["import_1"]),
             "export_1": {ts: 1.0 for ts in expected if ts != missing_epoch},
         }
-        assert not canonical_series_covers_period(missing_hour, ["import_1", "export_1"], start=start, end=end)
-        assert canonical_missing_hours(missing_hour, ["import_1", "export_1"], start=start, end=end) == {
-            "export_1": [missing_epoch]
-        }
+        assert not canonical_series_covers_period(
+            missing_hour, ["import_1", "export_1"], start=start, end=end
+        )
+        assert canonical_missing_hours(
+            missing_hour, ["import_1", "export_1"], start=start, end=end
+        ) == {"export_1": [missing_epoch]}
         # Missing a whole zone -> not covered.
-        assert not canonical_series_covers_period(full, ["import_1", "import_2"], start=start, end=end)
+        assert not canonical_series_covers_period(
+            full, ["import_1", "import_2"], start=start, end=end
+        )
 
     def test_coverage_dst_days_have_23_and_25_hours(self):
         spring_expected = expected_hour_epochs(date(2026, 3, 29), date(2026, 3, 30))
@@ -279,13 +309,21 @@ class TestCanonicalSourceHelpers:
             (autumn_expected, date(2026, 10, 25), date(2026, 10, 26)),
         ):
             full = {"import_1": {ts: 1.0 for ts in expected}}
-            assert canonical_series_covers_period(full, ["import_1"], start=start, end=end)
-            missing = {"import_1": {ts: 1.0 for ts in expected if ts != sorted(expected)[0]}}
-            assert not canonical_series_covers_period(missing, ["import_1"], start=start, end=end)
+            assert canonical_series_covers_period(
+                full, ["import_1"], start=start, end=end
+            )
+            missing = {
+                "import_1": {ts: 1.0 for ts in expected if ts != sorted(expected)[0]}
+            }
+            assert not canonical_series_covers_period(
+                missing, ["import_1"], start=start, end=end
+            )
 
     def test_coverage_garbage_is_false(self):
         assert not canonical_series_covers_period({}, ["import_1"], start="x", end="y")
-        assert not canonical_series_covers_period({"import_1": {}}, [], start=date(2026, 8, 1), end=date(2026, 8, 2))
+        assert not canonical_series_covers_period(
+            {"import_1": {}}, [], start=date(2026, 8, 1), end=date(2026, 8, 2)
+        )
 
     def test_deposit_rcem_month_and_m_minus_one(self):
         assert deposit_rcem_month(2026, 8) == (2026, 7)
@@ -312,13 +350,18 @@ class TestCanonicalSourcePrecedence:
         start, end = date(2026, 8, 1), date(2026, 9, 1)
         _seed_canonical(storage, _agrestowa_hourly(), start, end)
         recorder_mock = AsyncMock(return_value=_agrestowa_hourly())
-        with patch(_PATCH_HOURLY, new=recorder_mock), patch(
-            _PATCH_MONTHLY, new=AsyncMock(return_value={})
+        with (
+            patch(_PATCH_HOURLY, new=recorder_mock),
+            patch(_PATCH_MONTHLY, new=AsyncMock(return_value={})),
         ):
             res = await async_verify_period_data(
                 hass,
-                {"start": "2026-08-01", "end": "2026-08-31", "meter_id": "10000001",
-                 "rcem_pln": 0.29453},
+                {
+                    "start": "2026-08-01",
+                    "end": "2026-08-31",
+                    "meter_id": "10000001",
+                    "rcem_pln": 0.29453,
+                },
             )
         recorder_mock.assert_not_awaited()
         assert res["kwh_source"] == KWH_SOURCE_CANONICAL
@@ -335,16 +378,22 @@ class TestCanonicalSourcePrecedence:
             "rcem_pln": 0.29453,
         }
         # Canonical run.
-        hass_c, _, _, storage = _hass_with_meter(_agrestowa_meter(), _agrestowa_options())
-        _seed_canonical(storage, _agrestowa_hourly(), date(2026, 8, 1), date(2026, 9, 1))
-        with patch(_PATCH_HOURLY, new=AsyncMock(return_value=_agrestowa_hourly())), patch(
-            _PATCH_MONTHLY, new=AsyncMock(return_value={})
+        hass_c, _, _, storage = _hass_with_meter(
+            _agrestowa_meter(), _agrestowa_options()
+        )
+        _seed_canonical(
+            storage, _agrestowa_hourly(), date(2026, 8, 1), date(2026, 9, 1)
+        )
+        with (
+            patch(_PATCH_HOURLY, new=AsyncMock(return_value=_agrestowa_hourly())),
+            patch(_PATCH_MONTHLY, new=AsyncMock(return_value={})),
         ):
             canonical = await async_verify_period_data(hass_c, payload)
         # Recorder run (no canonical history).
         hass_r, _, _, _ = _hass_with_meter(_agrestowa_meter(), _agrestowa_options())
-        with patch(_PATCH_HOURLY, new=AsyncMock(return_value=_agrestowa_hourly())), patch(
-            _PATCH_MONTHLY, new=AsyncMock(return_value={})
+        with (
+            patch(_PATCH_HOURLY, new=AsyncMock(return_value=_agrestowa_hourly())),
+            patch(_PATCH_MONTHLY, new=AsyncMock(return_value={})),
         ):
             recorder = await async_verify_period_data(hass_r, payload)
         assert canonical["kwh_source"] == KWH_SOURCE_CANONICAL
@@ -359,9 +408,7 @@ class TestCanonicalSourcePrecedence:
 
     @pytest.mark.asyncio
     async def test_fallback_when_canonical_incomplete_with_warning(self):
-        hass, _, _, storage = _hass_with_meter(
-            _agrestowa_meter(), _agrestowa_options()
-        )
+        hass, _, _, storage = _hass_with_meter(_agrestowa_meter(), _agrestowa_options())
         # Only one day present -> canonical does not cover the period.
         start, end = date(2026, 8, 1), date(2026, 9, 1)
         _seed_canonical(storage, {"import_1": {_hour_epoch(start, 1): 5.0}}, start, end)
@@ -385,13 +432,18 @@ class TestCanonicalSourcePrecedence:
                 )
             ]
         )
-        with patch(_PATCH_HOURLY, new=AsyncMock(return_value=_agrestowa_hourly())), patch(
-            _PATCH_MONTHLY, new=AsyncMock(return_value={})
+        with (
+            patch(_PATCH_HOURLY, new=AsyncMock(return_value=_agrestowa_hourly())),
+            patch(_PATCH_MONTHLY, new=AsyncMock(return_value={})),
         ):
             res = await async_verify_period_data(
                 hass2,
-                {"start": "2026-08-01", "end": "2026-08-31", "meter_id": "10000001",
-                 "rcem_pln": 0.29453},
+                {
+                    "start": "2026-08-01",
+                    "end": "2026-08-31",
+                    "meter_id": "10000001",
+                    "rcem_pln": 0.29453,
+                },
             )
         assert res["kwh_source"] == KWH_SOURCE_RECORDER
         assert any("nie pokrywa całego okresu" in w for w in res["warnings"])
@@ -403,13 +455,18 @@ class TestCanonicalSourcePrecedence:
         start, end = date(2026, 8, 1), date(2026, 9, 1)
         # Only import_1 is stored; import_2/export zones absent -> no coverage.
         _seed_canonical(storage, {"import_1": {_hour_epoch(start, 1): 5.0}}, start, end)
-        with patch(_PATCH_HOURLY, new=AsyncMock(return_value=_agrestowa_hourly())), patch(
-            _PATCH_MONTHLY, new=AsyncMock(return_value={})
+        with (
+            patch(_PATCH_HOURLY, new=AsyncMock(return_value=_agrestowa_hourly())),
+            patch(_PATCH_MONTHLY, new=AsyncMock(return_value={})),
         ):
             res = await async_verify_period_data(
                 hass,
-                {"start": "2026-08-01", "end": "2026-08-31", "meter_id": "10000001",
-                 "rcem_pln": 0.29453},
+                {
+                    "start": "2026-08-01",
+                    "end": "2026-08-31",
+                    "meter_id": "10000001",
+                    "rcem_pln": 0.29453,
+                },
             )
         assert res["kwh_source"] == KWH_SOURCE_RECORDER
         assert any("nie pokrywa" in w for w in res["warnings"])
@@ -434,20 +491,29 @@ class TestCanonicalSourcePrecedence:
                         register=zone,
                         interval_start_utc=moment,
                         resolution="1h",
-                        import_kwh=Decimal("1.0") if zone.startswith("import") else Decimal("0.0"),
-                        export_kwh=Decimal("1.0") if zone.startswith("export") else Decimal("0.0"),
+                        import_kwh=Decimal("1.0")
+                        if zone.startswith("import")
+                        else Decimal("0.0"),
+                        export_kwh=Decimal("1.0")
+                        if zone.startswith("export")
+                        else Decimal("0.0"),
                         quality="ok",
                         source="energa",
                     )
                 )
         storage.insert_readings_idempotent(readings)
-        with patch(_PATCH_HOURLY, new=AsyncMock(return_value=_agrestowa_hourly())), patch(
-            _PATCH_MONTHLY, new=AsyncMock(return_value={})
+        with (
+            patch(_PATCH_HOURLY, new=AsyncMock(return_value=_agrestowa_hourly())),
+            patch(_PATCH_MONTHLY, new=AsyncMock(return_value={})),
         ):
             res = await async_verify_period_data(
                 hass,
-                {"start": "2026-08-01", "end": "2026-08-31", "meter_id": "10000001",
-                 "rcem_pln": 0.29453},
+                {
+                    "start": "2026-08-01",
+                    "end": "2026-08-31",
+                    "meter_id": "10000001",
+                    "rcem_pln": 0.29453,
+                },
             )
         assert res["kwh_source"] == KWH_SOURCE_RECORDER
         assert any("nie pokrywa" in w for w in res["warnings"])
@@ -455,17 +521,21 @@ class TestCanonicalSourcePrecedence:
     @pytest.mark.asyncio
     async def test_api_fallback_kwh_source_is_api(self):
         """No canonical, no recorder -> the Energa API series is reported."""
-        hass, _, _, _ = _hass_with_meter(
-            _agrestowa_meter(), _agrestowa_options()
-        )
+        hass, _, _, _ = _hass_with_meter(_agrestowa_meter(), _agrestowa_options())
         api_hourly = _agrestowa_hourly()
-        with patch(_PATCH_HOURLY, new=AsyncMock(return_value={})), patch(
-            _PATCH_API, new=AsyncMock(return_value=api_hourly)
-        ), patch(_PATCH_MONTHLY, new=AsyncMock(return_value={})):
+        with (
+            patch(_PATCH_HOURLY, new=AsyncMock(return_value={})),
+            patch(_PATCH_API, new=AsyncMock(return_value=api_hourly)),
+            patch(_PATCH_MONTHLY, new=AsyncMock(return_value={})),
+        ):
             res = await async_verify_period_data(
                 hass,
-                {"start": "2026-08-01", "end": "2026-08-31", "meter_id": "10000001",
-                 "rcem_pln": 0.29453},
+                {
+                    "start": "2026-08-01",
+                    "end": "2026-08-31",
+                    "meter_id": "10000001",
+                    "rcem_pln": 0.29453,
+                },
             )
         assert res["kwh_source"] == KWH_SOURCE_API
         assert res["source"] == "energa_api"
@@ -490,16 +560,24 @@ class TestCanonicalPressureWisniowaAndBursztynowa:
             "bank_open_2": 500.0,
         }
         # Canonical run.
-        hass_c, _, _, storage = _hass_with_meter(_wisniowa_meter(), {CONF_PROSUMER_COEFFICIENT: 0.8})
-        _seed_canonical(storage, hourly, date(2026, 7, 1), date(2026, 9, 1), ppe_id="PPE_TEST")
-        with patch(_PATCH_HOURLY, new=AsyncMock(return_value=hourly)), patch(
-            _PATCH_MONTHLY, new=AsyncMock(return_value={})
+        hass_c, _, _, storage = _hass_with_meter(
+            _wisniowa_meter(), {CONF_PROSUMER_COEFFICIENT: 0.8}
+        )
+        _seed_canonical(
+            storage, hourly, date(2026, 7, 1), date(2026, 9, 1), ppe_id="PPE_TEST"
+        )
+        with (
+            patch(_PATCH_HOURLY, new=AsyncMock(return_value=hourly)),
+            patch(_PATCH_MONTHLY, new=AsyncMock(return_value={})),
         ):
             canonical = await async_verify_period_data(hass_c, payload)
         # Recorder run.
-        hass_r, _, _, _ = _hass_with_meter(_wisniowa_meter(), {CONF_PROSUMER_COEFFICIENT: 0.8})
-        with patch(_PATCH_HOURLY, new=AsyncMock(return_value=hourly)), patch(
-            _PATCH_MONTHLY, new=AsyncMock(return_value={})
+        hass_r, _, _, _ = _hass_with_meter(
+            _wisniowa_meter(), {CONF_PROSUMER_COEFFICIENT: 0.8}
+        )
+        with (
+            patch(_PATCH_HOURLY, new=AsyncMock(return_value=hourly)),
+            patch(_PATCH_MONTHLY, new=AsyncMock(return_value={})),
         ):
             recorder = await async_verify_period_data(hass_r, payload)
         assert canonical["kwh_source"] == KWH_SOURCE_CANONICAL

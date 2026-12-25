@@ -18,8 +18,8 @@ class SettlementLot:
 
     lot_id: str
     ppe_id: str
-    unit: str                               # "kWh" or "PLN"
-    zone: str                               # "total", "day", "night"
+    unit: str  # "kWh" or "PLN"
+    zone: str  # "total", "day", "night"
     original_amount: Decimal
     remaining_amount: Decimal
     created_at_utc: datetime
@@ -31,7 +31,8 @@ class SettlementLot:
     def __post_init__(self) -> None:
         if self.unit not in ("kWh", "PLN"):
             raise ValueError(
-                f"Ledger invariant violation: Invalid unit '{self.unit}', expected 'kWh' or 'PLN'"
+                "Ledger invariant violation: Invalid unit "
+                f"'{self.unit}', expected 'kWh' or 'PLN'"
             )
 
     @property
@@ -57,7 +58,8 @@ class LotAllocation:
 
 @dataclass
 class SettlementSummary:
-    """Summary of settlement state derived deterministically from lots and allocations."""
+    """Summary of settlement state derived deterministically from lots and
+    allocations."""
 
     unit: str
     total_active_balance: Decimal = Decimal("0.0")
@@ -71,6 +73,6 @@ class SettlementSummary:
     def __post_init__(self) -> None:
         if self.unit not in ("kWh", "PLN"):
             raise ValueError(
-                f"Ledger invariant violation: Invalid summary unit '{self.unit}', expected 'kWh' or 'PLN'"
+                "Ledger invariant violation: Invalid summary unit "
+                f"'{self.unit}', expected 'kWh' or 'PLN'"
             )
-

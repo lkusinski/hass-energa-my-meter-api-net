@@ -57,31 +57,44 @@ class EnergaCoordinator(DataUpdateCoordinator):
             hass,
             _LOGGER,
             name="Energa My Meter",
-            update_interval=timedelta(minutes=15),  # 15-minute polling for fresh metering data
+            update_interval=timedelta(
+                minutes=15
+            ),  # 15-minute polling for fresh metering data
         )
         self.api = api
         self.entry = entry
         self.storage = storage
         from .projections.arbitrage import ArbitrageEngine
+
         self._arbitrage_engine = ArbitrageEngine(
-            battery_efficiency=Decimal(str(entry.options.get("bess_efficiency", "0.88"))),
+            battery_efficiency=Decimal(
+                str(entry.options.get("bess_efficiency", "0.88"))
+            ),
             charge_hours=int(entry.options.get("bess_charge_hours", 3)),
             discharge_hours=int(entry.options.get("bess_discharge_hours", 3)),
         )
         self._rce_interval_records: list = []
         self._arbitrage_plan = None
         self._rce_current_record = None
-        self._hourly_stats: dict = {}  # {meter_id: {"import_1": [...], "import_2": [...], ...}}
-        self._pre_fetched_stats: dict = {}  # {entity_id: {"sum": x, "start": dt}}
-        self._last_register_stats: dict = {}  # {meter_id: {suffix: {"sum": x, "start": dt}}}
-        self._meter_totals: dict = {}  # {meter_id: {"import_1": x, "import_2": y, ...}}
+        # {meter_id: {"import_1": [...], "import_2": [...], ...}}
+        self._hourly_stats: dict = {}
+        # {entity_id: {"sum": x, "start": dt}}
+        self._pre_fetched_stats: dict = {}
+        # {meter_id: {suffix: {"sum": x, "start": dt}}}
+        self._last_register_stats: dict = {}
+        # {meter_id: {"import_1": x, "import_2": y, ...}}
+        self._meter_totals: dict = {}
         self._rce_cache: float | None = None
         self._rce_last_fetch = None
         self._rce_fetch_lock = False
         self._rce_source: str | None = None  # v0.2.11: where cached RCE comes from
-        self._rolling_365: dict = {}  # v0.2.11: {meter_id: {suffix: kWh, "_coverage_days": n}}
-        self._monthly: dict = {}  # v0.2.20: {meter_id: {(y, m): {suffix: kWh}}} for FIFO bank
-        self._monthly_api_fetched_at: dict[str, datetime] = {}  # issue #13: current-month refresh TTL
+        # v0.2.11: {meter_id: {suffix: kWh, "_coverage_days": n}}
+        self._rolling_365: dict = {}
+        # v0.2.20: {meter_id: {(y, m): {suffix: kWh}}} for FIFO bank
+        self._monthly: dict = {}
+        self._monthly_api_fetched_at: dict[
+            str, datetime
+        ] = {}  # issue #13: current-month refresh TTL
         self._mtd: dict = {}  # v0.2.11: month-to-date sums, same shape
         self._autoconsumption_summary: dict = {}
         self._profile_forecast_cache: dict = {}  # {meter_id: HourlyProfileResult}
@@ -115,13 +128,21 @@ class EnergaCoordinator(DataUpdateCoordinator):
                 from .synthetic_storage import async_synthesize_storage_from_recorder
 
                 meter = next(
-                    (m for m in (self.data or []) if m.get("meter_point_id") == meter_id),
+                    (
+                        m
+                        for m in (self.data or [])
+                        if m.get("meter_point_id") == meter_id
+                    ),
                     None,
                 )
                 if meter:
-                    await async_synthesize_storage_from_recorder(self.hass, self.entry, meter)
+                    await async_synthesize_storage_from_recorder(
+                        self.hass, self.entry, meter
+                    )
             except Exception as err:
-                _LOGGER.debug("Deferred synthetic storage update failed for %s: %s", meter_id, err)
+                _LOGGER.debug(
+                    "Deferred synthetic storage update failed for %s: %s", meter_id, err
+                )
 
         if not hasattr(self, "_synth_tasks"):
             self._synth_tasks = {}
@@ -192,12 +213,17 @@ class EnergaCoordinator(DataUpdateCoordinator):
                 from datetime import datetime as _dt
 
                 from .settlement import target_rcem_month
+
                 opts = self.entry.options
                 if opts.get("rce_auto_fetch"):
                     need_fetch = False
                     if self._rce_cache is None:
                         need_fetch = True
-                    elif self._rce_last_fetch and (_dt.now() - self._rce_last_fetch).total_seconds() > 22 * 3600:
+                    elif (
+                        self._rce_last_fetch
+                        and (_dt.now() - self._rce_last_fetch).total_seconds()
+                        > 22 * 3600
+                    ):
                         need_fetch = True
                     if need_fetch and not self._rce_fetch_lock:
                         self._rce_fetch_lock = True
@@ -212,7 +238,11 @@ class EnergaCoordinator(DataUpdateCoordinator):
                                 self._rce_cache = rcem
                                 self._rce_last_fetch = _dt.now()
                                 self._rce_source = source
-                                _LOGGER.info("Coordinator RCE auto-fetched: %.5f PLN/kWh (%s)", rcem, source)
+                                _LOGGER.info(
+                                    "Coordinator RCE auto-fetched: %.5f PLN/kWh (%s)",
+                                    rcem,
+                                    source,
+                                )
                         finally:
                             self._rce_fetch_lock = False
             except Exception as rce_err:
@@ -224,6 +254,7 @@ class EnergaCoordinator(DataUpdateCoordinator):
                 from datetime import datetime as _dt
 
                 from .adapters.pse.rce_client import async_fetch_rce_day
+
                 today = _date.today()
                 now_local = _dt.now()
                 sess = getattr(self.api, "_session", None)
@@ -231,11 +262,17 @@ class EnergaCoordinator(DataUpdateCoordinator):
                     sess = self.api._create_session_fn()
 
                 need_rce_fetch = False
-                if not self._rce_interval_records or self._rce_records_last_fetch is None:
+                if (
+                    not self._rce_interval_records
+                    or self._rce_records_last_fetch is None
+                ):
                     need_rce_fetch = True
                 elif (now_local - self._rce_records_last_fetch).total_seconds() > 7200:
                     need_rce_fetch = True
-                elif now_local.hour >= 14 and not any(getattr(r, "business_date", None) == today + timedelta(days=1) for r in self._rce_interval_records):
+                elif now_local.hour >= 14 and not any(
+                    getattr(r, "business_date", None) == today + timedelta(days=1)
+                    for r in self._rce_interval_records
+                ):
                     need_rce_fetch = True
 
                 if need_rce_fetch:
@@ -255,11 +292,23 @@ class EnergaCoordinator(DataUpdateCoordinator):
                 if self._rce_interval_records:
                     now_utc = _dt.now(timezone.utc)
                     curr = next(
-                        (r for r in self._rce_interval_records if r.interval_start_utc and r.interval_end_utc and r.interval_start_utc <= now_utc < r.interval_end_utc),
-                        None
+                        (
+                            r
+                            for r in self._rce_interval_records
+                            if r.interval_start_utc
+                            and r.interval_end_utc
+                            and r.interval_start_utc <= now_utc < r.interval_end_utc
+                        ),
+                        None,
                     )
-                    self._rce_current_record = curr or (self._rce_interval_records[-1] if self._rce_interval_records else None)
-                    self._arbitrage_plan = self._arbitrage_engine.plan_day(self._rce_interval_records, target_date=today)
+                    self._rce_current_record = curr or (
+                        self._rce_interval_records[-1]
+                        if self._rce_interval_records
+                        else None
+                    )
+                    self._arbitrage_plan = self._arbitrage_engine.plan_day(
+                        self._rce_interval_records, target_date=today
+                    )
             except Exception as rce_dyn_err:
                 _LOGGER.debug("Dynamic RCE auto-fetch skipped: %s", rce_dyn_err)
 
@@ -365,19 +414,24 @@ class EnergaCoordinator(DataUpdateCoordinator):
         )
 
         for entity in list(registry.entities.values()):
-            if (
-                entity.unique_id == target_unique_id
-                and entity.platform == DOMAIN
-            ):
+            if entity.unique_id == target_unique_id and entity.platform == DOMAIN:
                 entity_id = entity.entity_id
                 break
 
         if not entity_id:
             # Fall back to checking candidate statistic ID directly in recorder
-            candidate_id = f"sensor.energa_{meter_id}_{'panel_energia_strefa_1' if has_zones else 'panel_energia_zuzycie'}"
+            candidate_id = (
+                f"sensor.energa_{meter_id}_panel_energia_"
+                f"{'strefa_1' if has_zones else 'zuzycie'}"
+            )
             try:
                 last_stats = await get_instance(self.hass).async_add_executor_job(
-                    get_last_statistics, self.hass, 1, candidate_id, True, {"sum", "start"}
+                    get_last_statistics,
+                    self.hass,
+                    1,
+                    candidate_id,
+                    True,
+                    {"sum", "start"},
                 )
                 if candidate_id in last_stats and last_stats[candidate_id]:
                     last_ts = last_stats[candidate_id][0].get("start")
@@ -395,10 +449,13 @@ class EnergaCoordinator(DataUpdateCoordinator):
                         )
                         return start_date
             except Exception as err:
-                _LOGGER.debug("Candidate stats lookup failed for %s: %s", candidate_id, err)
+                _LOGGER.debug(
+                    "Candidate stats lookup failed for %s: %s", candidate_id, err
+                )
 
             _LOGGER.debug(
-                "No entity or statistics found for meter %s, using initial fallback (%s)",
+                "No entity or statistics found for meter %s, using initial "
+                "fallback (%s)",
                 meter_id,
                 default_start.date(),
             )
@@ -482,7 +539,9 @@ class EnergaCoordinator(DataUpdateCoordinator):
                 candidates.append(f"sensor.energa_{meter_id}_{energy_name}")
                 for m in getattr(self.api, "_meters_data", []):
                     if m.get("meter_point_id") == meter_id and m.get("meter_serial"):
-                        candidates.append(f"sensor.energa_{m['meter_serial']}_{energy_name}")
+                        candidates.append(
+                            f"sensor.energa_{m['meter_serial']}_{energy_name}"
+                        )
 
             for entity_id in set(candidates):
                 try:
@@ -497,7 +556,9 @@ class EnergaCoordinator(DataUpdateCoordinator):
 
                     if entity_id in last_stats and last_stats[entity_id]:
                         self._pre_fetched_stats[entity_id] = last_stats[entity_id][0]
-                        self._last_register_stats[meter_id][suffix] = last_stats[entity_id][0]
+                        self._last_register_stats[meter_id][suffix] = last_stats[
+                            entity_id
+                        ][0]
                         _LOGGER.debug(
                             "Pre-fetched stats for %s: sum=%.3f",
                             entity_id,
@@ -511,7 +572,8 @@ class EnergaCoordinator(DataUpdateCoordinator):
                     )
 
     async def async_refresh_settlement(self, notify: bool = True) -> None:
-        """Recompute settlement calibration (rolling 365d + MTD sums) locally without hitting API."""
+        """Recompute settlement calibration (rolling 365d + MTD sums) locally
+        without hitting API."""
         try:
             from datetime import datetime as _dt2
 
@@ -524,13 +586,17 @@ class EnergaCoordinator(DataUpdateCoordinator):
                     )
                     if _rolling:
                         self._rolling_365 = _rolling
-                _month_start = _now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+                _month_start = _now.replace(
+                    day=1, hour=0, minute=0, second=0, microsecond=0
+                )
                 _mtd = await self._async_compute_period_sums(_month_start, _now)
                 if _mtd:
                     self._mtd = _mtd
                 try:
                     _coeff_now = float(
-                        _opts.get(CONF_PROSUMER_COEFFICIENT, DEFAULT_PROSUMER_COEFFICIENT)
+                        _opts.get(
+                            CONF_PROSUMER_COEFFICIENT, DEFAULT_PROSUMER_COEFFICIENT
+                        )
                     )
                 except (ValueError, TypeError):
                     _coeff_now = DEFAULT_PROSUMER_COEFFICIENT
@@ -570,20 +636,51 @@ class EnergaCoordinator(DataUpdateCoordinator):
                                                 new_val = float(value)
                                             except (TypeError, ValueError):
                                                 continue
-                                            old_val = float(existing.get(key, 0.0) or 0.0)
+                                            old_val = float(
+                                                existing.get(key, 0.0) or 0.0
+                                            )
                                             if new_val >= old_val - 0.5:
                                                 existing[key] = value
                                     else:
-                                        ex_imp = float(existing.get("import", existing.get("import_1", 0) + existing.get("import_2", 0)))
-                                        ex_exp = float(existing.get("export", existing.get("export_1", 0) + existing.get("export_2", 0)))
-                                        rec_imp = float(vals.get("import", vals.get("import_1", 0) + vals.get("import_2", 0)))
-                                        rec_exp = float(vals.get("export", vals.get("export_1", 0) + vals.get("export_2", 0)))
-                                        # Only update if recorder has more complete or equal data (avoid regression from truncated DB)
-                                        if (rec_imp >= ex_imp - 0.5) and (rec_exp >= ex_exp - 0.5):
+                                        ex_imp = float(
+                                            existing.get(
+                                                "import",
+                                                existing.get("import_1", 0)
+                                                + existing.get("import_2", 0),
+                                            )
+                                        )
+                                        ex_exp = float(
+                                            existing.get(
+                                                "export",
+                                                existing.get("export_1", 0)
+                                                + existing.get("export_2", 0),
+                                            )
+                                        )
+                                        rec_imp = float(
+                                            vals.get(
+                                                "import",
+                                                vals.get("import_1", 0)
+                                                + vals.get("import_2", 0),
+                                            )
+                                        )
+                                        rec_exp = float(
+                                            vals.get(
+                                                "export",
+                                                vals.get("export_1", 0)
+                                                + vals.get("export_2", 0),
+                                            )
+                                        )
+                                        # Only update if recorder has more complete
+                                        # or equal data (avoid regression from
+                                        # truncated DB)
+                                        if (rec_imp >= ex_imp - 0.5) and (
+                                            rec_exp >= ex_exp - 0.5
+                                        ):
                                             self._monthly[mid_str][ym_key].update(vals)
 
-                # Ensure _mtd is complete: if local recorder coverage is less than current day of month,
-                # hydrate from official API monthly history so dashboard MTD never displays truncated days
+                # Ensure _mtd is complete: if local recorder coverage is less
+                # than current day of month, hydrate from official API monthly
+                # history so dashboard MTD never displays truncated days
                 cur_key = (_now.year, _now.month)
                 for mid_str in meter_ids_to_fetch:
                     if not mid_str:
@@ -591,19 +688,50 @@ class EnergaCoordinator(DataUpdateCoordinator):
                     m_dict = self._monthly.get(mid_str, {})
                     if cur_key in m_dict:
                         cur_m = m_dict[cur_key]
-                        api_imp = float(cur_m.get("import", cur_m.get("import_1", 0) + cur_m.get("import_2", 0)))
-                        api_exp = float(cur_m.get("export", cur_m.get("export_1", 0) + cur_m.get("export_2", 0)))
+                        api_imp = float(
+                            cur_m.get(
+                                "import",
+                                cur_m.get("import_1", 0) + cur_m.get("import_2", 0),
+                            )
+                        )
+                        api_exp = float(
+                            cur_m.get(
+                                "export",
+                                cur_m.get("export_1", 0) + cur_m.get("export_2", 0),
+                            )
+                        )
 
                         mtd_rec = self._mtd.get(mid_str, {})
-                        rec_imp = float(mtd_rec.get("import", mtd_rec.get("import_1", 0) + mtd_rec.get("import_2", 0)))
-                        rec_exp = float(mtd_rec.get("export", mtd_rec.get("export_1", 0) + mtd_rec.get("export_2", 0)))
+                        rec_imp = float(
+                            mtd_rec.get(
+                                "import",
+                                mtd_rec.get("import_1", 0) + mtd_rec.get("import_2", 0),
+                            )
+                        )
+                        rec_exp = float(
+                            mtd_rec.get(
+                                "export",
+                                mtd_rec.get("export_1", 0) + mtd_rec.get("export_2", 0),
+                            )
+                        )
 
-                        # If API monthly has more complete totals than the recorder (e.g. recorder truncated or fresh start),
+                        # If API monthly has more complete totals than the
+                        # recorder (e.g. recorder truncated or fresh start),
                         # or if recorder is empty, adopt the official API values:
-                        if (api_imp > rec_imp + 0.5) or (api_exp > rec_exp + 0.5) or not mtd_rec:
+                        if (
+                            (api_imp > rec_imp + 0.5)
+                            or (api_exp > rec_exp + 0.5)
+                            or not mtd_rec
+                        ):
                             _LOGGER.info(
-                                "Energa: Hydrating MTD for meter %s from official API (API imp=%.2f exp=%.2f > Rec imp=%.2f exp=%.2f)",
-                                mid_str, api_imp, api_exp, rec_imp, rec_exp,
+                                "Energa: Hydrating MTD for meter %s from official "
+                                "API (API imp=%.2f exp=%.2f > Rec imp=%.2f "
+                                "exp=%.2f)",
+                                mid_str,
+                                api_imp,
+                                api_exp,
+                                rec_imp,
+                                rec_exp,
                             )
                             hydrated_data = {
                                 "import": api_imp,
@@ -619,8 +747,12 @@ class EnergaCoordinator(DataUpdateCoordinator):
                             # Also map to meter serial if known
                             if self.api._meters_data:
                                 for m in self.api._meters_data:
-                                    if str(m.get("meter_point_id")) == mid_str and m.get("meter_serial"):
-                                        self._mtd[str(m["meter_serial"])] = hydrated_data
+                                    if str(
+                                        m.get("meter_point_id")
+                                    ) == mid_str and m.get("meter_serial"):
+                                        self._mtd[str(m["meter_serial"])] = (
+                                            hydrated_data
+                                        )
 
                 # v1.9.0: hourly-netted salda (OSD "BP") — the base the seller
                 # actually invoices. Attached AFTER hydration so both recorder
@@ -631,14 +763,20 @@ class EnergaCoordinator(DataUpdateCoordinator):
                     self._mtd.setdefault(mid_str, {}).update(_s)
                     if self.api._meters_data:
                         for _m in self.api._meters_data:
-                            if str(_m.get("meter_point_id")) == mid_str and _m.get("meter_serial"):
-                                self._mtd.setdefault(str(_m["meter_serial"]), {}).update(_s)
+                            if str(_m.get("meter_point_id")) == mid_str and _m.get(
+                                "meter_serial"
+                            ):
+                                self._mtd.setdefault(
+                                    str(_m["meter_serial"]), {}
+                                ).update(_s)
                 if notify:
                     self.async_update_listeners()
         except Exception as cal_err:
             _LOGGER.debug("Settlement refresh skipped: %s", cal_err)
 
-    async def _async_refresh_monthly_from_api(self, meter_id: str, now: datetime) -> None:
+    async def _async_refresh_monthly_from_api(
+        self, meter_id: str, now: datetime
+    ) -> None:
         """Refresh the monthly-flow cache from the official YEAR chart.
 
         The current month is still growing; a startup-only snapshot made the
@@ -676,7 +814,8 @@ class EnergaCoordinator(DataUpdateCoordinator):
             self._monthly[mid] = api_monthly
             _LOGGER.info(
                 "Energa: Loaded %d monthly flows directly from API for meter %s",
-                len(api_monthly), mid,
+                len(api_monthly),
+                mid,
             )
         else:
             self._merge_monthly_snapshot(
@@ -684,7 +823,8 @@ class EnergaCoordinator(DataUpdateCoordinator):
             )
             _LOGGER.debug(
                 "Energa: Refreshed %d monthly flows from API for meter %s",
-                len(api_monthly), mid,
+                len(api_monthly),
+                mid,
             )
         self._monthly_api_fetched_at[mid] = now
 
@@ -700,6 +840,7 @@ class EnergaCoordinator(DataUpdateCoordinator):
         API value, which finalizes the month that was current at the previous
         refresh. Empty/garbled snapshots are ignored instead of wiping data.
         """
+
         def _num(value):
             try:
                 return float(value)
@@ -717,7 +858,11 @@ class EnergaCoordinator(DataUpdateCoordinator):
             if ym < current_ym:
                 # Closed month: official value wins, but never replace a known
                 # month with an empty/zero-only snapshot.
-                if any((_num(v) or 0.0) > 0.0 for v in vals.values() if not str(v).startswith("_")):
+                if any(
+                    (_num(v) or 0.0) > 0.0
+                    for v in vals.values()
+                    if not str(v).startswith("_")
+                ):
                     cache[ym] = dict(vals)
                 continue
 
@@ -753,7 +898,11 @@ class EnergaCoordinator(DataUpdateCoordinator):
                 inverter_entity, start_month, now
             )
         except Exception as err:
-            _LOGGER.warning("Failed to fetch inverter hourly statistics for %s: %s", inverter_entity, err)
+            _LOGGER.warning(
+                "Failed to fetch inverter hourly statistics for %s: %s",
+                inverter_entity,
+                err,
+            )
             pv_hourly = {}
 
         if not pv_hourly:
@@ -780,7 +929,9 @@ class EnergaCoordinator(DataUpdateCoordinator):
                         )
                     )
                 except Exception as err:
-                    _LOGGER.debug("Error getting readings from storage for %s: %s", meter_id, err)
+                    _LOGGER.debug(
+                        "Error getting readings from storage for %s: %s", meter_id, err
+                    )
 
             # Fallback to coordinator's _hourly_stats if storage yielded no readings
             if not readings and meter_id in self._hourly_stats:
@@ -820,7 +971,11 @@ class EnergaCoordinator(DataUpdateCoordinator):
                 for dt_pt in all_times:
                     imp_val = imp_tot.get(dt_pt, 0.0)
                     exp_val = exp_tot.get(dt_pt, 0.0)
-                    utc_dt = dt_pt if dt_pt.tzinfo is not None else dt_pt.replace(tzinfo=timezone.utc)
+                    utc_dt = (
+                        dt_pt
+                        if dt_pt.tzinfo is not None
+                        else dt_pt.replace(tzinfo=timezone.utc)
+                    )
                     readings.append(
                         IntervalReading(
                             ppe_id=ppe_id,
@@ -845,7 +1000,8 @@ class EnergaCoordinator(DataUpdateCoordinator):
                 )
                 self._autoconsumption_summary[meter_id] = summary
                 _LOGGER.info(
-                    "Autoconsumption updated for meter %s: today=%.2f kWh, MTD=%.2f kWh (ratio: %.1f%%, saved: %.2f PLN)",
+                    "Autoconsumption updated for meter %s: today=%.2f kWh, "
+                    "MTD=%.2f kWh (ratio: %.1f%%, saved: %.2f PLN)",
                     meter_id,
                     summary.today_kwh,
                     summary.mtd_kwh,
@@ -946,7 +1102,9 @@ class EnergaCoordinator(DataUpdateCoordinator):
             self._async_repair_canonical_gaps(active_meters, today)
         )
 
-    async def _async_repair_canonical_gaps(self, active_meters: list[dict], today) -> None:
+    async def _async_repair_canonical_gaps(
+        self, active_meters: list[dict], today
+    ) -> None:
         """Detect missing canonical hours in the lookback window and refill them."""
         from .core.canonical_repair import async_repair_canonical_gaps
         from .core.identity import canonical_meter_id, canonical_ppe_id
@@ -1039,12 +1197,14 @@ class EnergaCoordinator(DataUpdateCoordinator):
                 _LOGGER.debug("Energa: task shutdown failed: %s", err)
 
     async def _async_update_profile_forecasts(self, active_meters: list[dict]) -> None:
-        """Compute HourlyProfileForecaster projections in executor worker thread to keep MainThread unblocked."""
+        """Compute HourlyProfileForecaster projections in executor worker thread
+        to keep MainThread unblocked."""
         if not self.storage:
             return
 
         from datetime import date as _date
         from datetime import timezone
+
         today = _date.today()
         opts = self.entry.options
 
@@ -1052,22 +1212,45 @@ class EnergaCoordinator(DataUpdateCoordinator):
             mid_str = str(meter_dict.get("meter_point_id", ""))
             serial_str = str(meter_dict.get("meter_serial", mid_str))
             tariff_code = meter_dict.get("tariff")
-            old_system = float(opts.get(CONF_PROSUMER_COEFFICIENT, DEFAULT_PROSUMER_COEFFICIENT)) >= 0.7
+            old_system = (
+                float(opts.get(CONF_PROSUMER_COEFFICIENT, DEFAULT_PROSUMER_COEFFICIENT))
+                >= 0.7
+            )
             coord_rce = self._rce_cache
-            rce = float(coord_rce) if opts.get(CONF_RCE_AUTO_FETCH) and coord_rce is not None else float(opts.get(CONF_BANK_RCE_PRICE, DEFAULT_BANK_RCE_PRICE))
+            rce = (
+                float(coord_rce)
+                if opts.get(CONF_RCE_AUTO_FETCH) and coord_rce is not None
+                else float(opts.get(CONF_BANK_RCE_PRICE, DEFAULT_BANK_RCE_PRICE))
+            )
 
             wh_cover = 0.0
             if old_system:
                 totals = self._meter_totals.get(mid_str)
                 if totals:
                     try:
-                        bi = float(opts.get(CONF_BALANCE_BASELINE_IMPORT, DEFAULT_BALANCE_BASELINE))
-                        be = float(opts.get(CONF_BALANCE_BASELINE_EXPORT, DEFAULT_BALANCE_BASELINE))
-                        coeff = float(opts.get(CONF_PROSUMER_COEFFICIENT, DEFAULT_PROSUMER_COEFFICIENT))
-                        initial = float(opts.get(CONF_BANK_INITIAL_KWH, DEFAULT_BANK_INITIAL_KWH))
+                        bi = float(
+                            opts.get(
+                                CONF_BALANCE_BASELINE_IMPORT, DEFAULT_BALANCE_BASELINE
+                            )
+                        )
+                        be = float(
+                            opts.get(
+                                CONF_BALANCE_BASELINE_EXPORT, DEFAULT_BALANCE_BASELINE
+                            )
+                        )
+                        coeff = float(
+                            opts.get(
+                                CONF_PROSUMER_COEFFICIENT, DEFAULT_PROSUMER_COEFFICIENT
+                            )
+                        )
+                        initial = float(
+                            opts.get(CONF_BANK_INITIAL_KWH, DEFAULT_BANK_INITIAL_KWH)
+                        )
                         net_imp = float(totals.get("import", 0)) - bi
                         net_exp = float(totals.get("export", 0)) - be
-                        wh_cover = max(0.0, net_exp * coeff - net_imp) + max(0.0, initial)
+                        wh_cover = max(0.0, net_exp * coeff - net_imp) + max(
+                            0.0, initial
+                        )
                     except (ValueError, TypeError):
                         wh_cover = 0.0
 
@@ -1097,9 +1280,12 @@ class EnergaCoordinator(DataUpdateCoordinator):
                 if forecaster.history_days_count < 7:
                     return mid_str, None
 
-                month_start_utc = datetime(today.year, today.month, 1, 0, 0, tzinfo=timezone.utc)
+                month_start_utc = datetime(
+                    today.year, today.month, 1, 0, 0, tzinfo=timezone.utc
+                )
                 mtd_readings = [
-                    r for r in canonical_readings
+                    r
+                    for r in canonical_readings
                     if r.interval_start_utc >= month_start_utc
                 ]
                 profile_res = forecaster.forecast_month(
@@ -1112,19 +1298,24 @@ class EnergaCoordinator(DataUpdateCoordinator):
                 )
                 return mid_str, profile_res
             except Exception as ex:
-                _LOGGER.debug("Worker profile calculation failed for %s: %s", mid_str, ex)
+                _LOGGER.debug(
+                    "Worker profile calculation failed for %s: %s", mid_str, ex
+                )
                 return mid_str, None
 
         for m in active_meters:
             try:
-                mid_str, res = await self.hass.async_add_executor_job(_calc_profile_in_worker, m)
+                mid_str, res = await self.hass.async_add_executor_job(
+                    _calc_profile_in_worker, m
+                )
                 if res is not None:
                     self._profile_forecast_cache[mid_str] = res
             except Exception as err:
                 _LOGGER.debug("Async profile forecast failed for meter: %s", err)
 
     def _compute_period_sums_from_memory(self, start, end) -> dict:
-        """Fallback: compute period sums directly from coordinator._hourly_stats in memory."""
+        """Fallback: compute period sums directly from coordinator._hourly_stats
+        in memory."""
         out: dict = {}
         tz = TIMEZONE
         start_dt = start if start.tzinfo is not None else start.replace(tzinfo=tz)
@@ -1149,6 +1340,7 @@ class EnergaCoordinator(DataUpdateCoordinator):
                     if isinstance(p_start, str):
                         try:
                             from datetime import datetime as _dt
+
                             p_start = _dt.fromisoformat(p_start)
                         except Exception as err:  # noqa: BLE001 - skip bad point
                             _LOGGER.debug(
@@ -1173,12 +1365,16 @@ class EnergaCoordinator(DataUpdateCoordinator):
             if "import_1" in meter_sums or "import_2" in meter_sums:
                 if "import" not in meter_sums:
                     meter_sums["import"] = round(
-                        meter_sums.get("import_1", 0.0) + meter_sums.get("import_2", 0.0), 3
+                        meter_sums.get("import_1", 0.0)
+                        + meter_sums.get("import_2", 0.0),
+                        3,
                     )
             if "export_1" in meter_sums or "export_2" in meter_sums:
                 if "export" not in meter_sums:
                     meter_sums["export"] = round(
-                        meter_sums.get("export_1", 0.0) + meter_sums.get("export_2", 0.0), 3
+                        meter_sums.get("export_1", 0.0)
+                        + meter_sums.get("export_2", 0.0),
+                        3,
                     )
 
             if meter_sums:
@@ -1211,8 +1407,12 @@ class EnergaCoordinator(DataUpdateCoordinator):
             wanted: dict = {}  # entity_id -> (meter_id, suffix)
             for mid in list(self._meter_totals.keys()):
                 for suffix in (
-                    "import_1", "import_2", "export_1", "export_2",
-                    "import", "export",
+                    "import_1",
+                    "import_2",
+                    "export_1",
+                    "export_2",
+                    "import",
+                    "export",
                 ):
                     uid = f"energa_{mid}_{suffix}_stats"
                     for entity in list(registry.entities.values()):
@@ -1223,7 +1423,13 @@ class EnergaCoordinator(DataUpdateCoordinator):
                 stats = await get_instance(self.hass).async_add_executor_job(
                     functools.partial(
                         statistics_during_period,
-                        self.hass, start, end, list(wanted.keys()), "day", None, {"sum"},
+                        self.hass,
+                        start,
+                        end,
+                        list(wanted.keys()),
+                        "day",
+                        None,
+                        {"sum"},
                     )
                 )
                 for stat_id, points in (stats or {}).items():
@@ -1236,7 +1442,8 @@ class EnergaCoordinator(DataUpdateCoordinator):
                     if len(sums) >= 2:
                         delta = reset_aware_delta(sums)
                     else:
-                        # Single daily point available (e.g. 1st day of month or fresh start)
+                        # Single daily point available (e.g. 1st day of month
+                        # or fresh start)
                         pt = points[0]
                         delta = pt.get("change") or pt.get("state") or 0.0
                         try:
@@ -1334,10 +1541,13 @@ class EnergaCoordinator(DataUpdateCoordinator):
                     m = 12
                     y -= 1
             bounds.reverse()
-            for (by, bm) in bounds:
+            for by, bm in bounds:
                 # Caching: past closed months never change retroactively (v1.6.9).
-                # If all meters already have this past month in memory, reuse it directly without querying recorder.
-                is_past_closed_month = (by < end.year) or (by == end.year and bm < end.month)
+                # If all meters already have this past month in memory, reuse it
+                # directly without querying recorder.
+                is_past_closed_month = (by < end.year) or (
+                    by == end.year and bm < end.month
+                )
                 all_cached = (
                     is_past_closed_month
                     and bool(self._monthly)
@@ -1354,7 +1564,11 @@ class EnergaCoordinator(DataUpdateCoordinator):
                     continue
 
                 ms = _dt(by, bm, 1, tzinfo=end.tzinfo)
-                me = _dt(by + 1, 1, 1, tzinfo=end.tzinfo) if bm == 12 else _dt(by, bm + 1, 1, tzinfo=end.tzinfo)
+                me = (
+                    _dt(by + 1, 1, 1, tzinfo=end.tzinfo)
+                    if bm == 12
+                    else _dt(by, bm + 1, 1, tzinfo=end.tzinfo)
+                )
                 if me > end:
                     me = end
                 if ms >= me:

@@ -1,11 +1,13 @@
 """Official PSE OIRE RCE (Rynkowa Cena Energii) dynamic price API client and parser.
 
-Reference: Energa HA Skorygowana Architektura Docelowa (04.09.2026), Rozdzial 6 & 11 (Etap 5).
+Reference: Energa HA Skorygowana Architektura Docelowa (04.09.2026), Rozdzial 6 &
+11 (Etap 5).
 Features:
 - Pure parser for PSE api/rce-pln 15-minute / 1-hour interval payloads.
 - Decimal precision for MWh and kWh market prices.
 - UTC interval start and end tracking.
-- Asynchronous fetching for target business dates (including D-1 day-ahead prices published at ~14:00).
+- Asynchronous fetching for target business dates (including D-1 day-ahead prices
+  published at ~14:00).
 """
 
 from __future__ import annotations
@@ -89,7 +91,8 @@ def parse_rce_api_payload(
                 end_naive = datetime.fromisoformat(dtime_utc_str.strip())
                 end_utc = end_naive.replace(tzinfo=timezone.utc)
 
-                # Determine duration from period_utc if available (e.g. "22:00 - 22:15" -> 15 min)
+                # Determine duration from period_utc if available
+                # (e.g. "22:00 - 22:15" -> 15 min)
                 if "-" in period_utc:
                     p_start, p_end = [p.strip() for p in period_utc.split("-")]
                     # Compute minute delta
@@ -112,13 +115,19 @@ def parse_rce_api_payload(
         pub_ts_str = item.get("publication_ts_utc") or item.get("publication_ts")
         if pub_ts_str:
             try:
-                pub_date = datetime.fromisoformat(pub_ts_str.split(".")[0].strip()).date()
+                pub_date = datetime.fromisoformat(
+                    pub_ts_str.split(".")[0].strip()
+                ).date()
             except ValueError:
                 pub_date = b_date
         else:
             pub_date = b_date
 
-        resolution = "15M" if start_utc and (end_utc - start_utc) <= timedelta(minutes=15) else "1H"
+        resolution = (
+            "15M"
+            if start_utc and (end_utc - start_utc) <= timedelta(minutes=15)
+            else "1H"
+        )
 
         record = MarketPriceRecord(
             price_type="RCE",
@@ -140,9 +149,7 @@ def parse_rce_api_payload(
 
     # Sort chronologically by interval start UTC
     records.sort(
-        key=lambda r: (
-            r.interval_start_utc or datetime.min.replace(tzinfo=timezone.utc)
-        )
+        key=lambda r: r.interval_start_utc or datetime.min.replace(tzinfo=timezone.utc)
     )
     return records
 
@@ -157,9 +164,13 @@ async def async_fetch_rce_day(
     url = f"{source_url}?$filter=business_date eq '{target_str}'"
 
     try:
-        async with session.get(url, timeout=aiohttp.ClientTimeout(total=8, connect=4)) as resp:
+        async with session.get(
+            url, timeout=aiohttp.ClientTimeout(total=8, connect=4)
+        ) as resp:
             if resp.status != 200:
-                _LOGGER.debug("PSE RCE API returned HTTP %d for %s", resp.status, target_str)
+                _LOGGER.debug(
+                    "PSE RCE API returned HTTP %d for %s", resp.status, target_str
+                )
                 return []
             data = await resp.json()
             records = parse_rce_api_payload(data, source_url=url)

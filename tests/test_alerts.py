@@ -93,9 +93,7 @@ def test_alert_expiring_lots():
     # Regression: the real CanonicalStorage signature is ``active_only``; the
     # old ``include_exhausted`` kwarg raised a TypeError that was swallowed,
     # leaving expiring-lot alerts dead.
-    storage_mock.get_settlement_lots.assert_called_once_with(
-        "PL_001", active_only=True
-    )
+    storage_mock.get_settlement_lots.assert_called_once_with("PL_001", active_only=True)
 
     # Check first alert (5 days)
     assert alerts[0].severity == "critical"

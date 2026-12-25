@@ -98,7 +98,10 @@ _SYSTEM_CHOICE_LABELS: dict[str, dict[str, str]] = {
     },
     "en": {
         "nowe": "New rules (net-billing, monthly settlement in PLN)",
-        "stare": "Old rules (net-metering, 0.8 kWh storage, installations before 03.2022)",
+        "stare": (
+            "Old rules (net-metering, 0.8 kWh storage, "
+            "installations before 03.2022)"
+        ),
         "brak": "Consumer only — no PV installation",
         "brak_detected": "Consumer only — no PV (detected)",
     },
@@ -181,11 +184,7 @@ def _tariff_fee_schema(
 
     choices = {
         PRODUCT_AUTO: labels[PRODUCT_AUTO],
-        **{
-            key: labels[key]
-            for key, fam in PRODUCT_FAMILIES.items()
-            if fam == family
-        },
+        **{key: labels[key] for key, fam in PRODUCT_FAMILIES.items() if fam == family},
     }
     schema: dict = {
         vol.Optional(CONF_TARIFF_PRODUCT, default=current_product): vol.In(choices)
@@ -289,9 +288,7 @@ def _onboarding_product_field(language: str = "pl") -> dict:
     choices = {PRODUCT_AUTO: labels[PRODUCT_AUTO]}
     for key in PRODUCT_FAMILIES:
         choices[key] = labels[key]
-    return {
-        vol.Optional(CONF_TARIFF_PRODUCT, default=PRODUCT_AUTO): vol.In(choices)
-    }
+    return {vol.Optional(CONF_TARIFF_PRODUCT, default=PRODUCT_AUTO): vol.In(choices)}
 
 
 class EnergaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -339,7 +336,8 @@ class EnergaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             return False
 
     async def _async_create_entry_with_ergo5_check(self, title, data, options):
-        """Create the entry, unless a a copy of the base ergo5 integration must be acknowledged."""
+        """Create the entry, unless a copy of the base ergo5 integration
+        must be acknowledged."""
         if not getattr(self, "_ergo5_acknowledged", False):
             hits = await self._async_scan_ergo5()
             if hits:
@@ -388,7 +386,11 @@ class EnergaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             session = async_get_clientsession(self.hass)
             device_token = secrets.token_hex(32)
             # Try original first, fallback to lowercase on invalid_auth
-            for attempt_username in [original_username, normalized_username] if original_username != normalized_username else [original_username]:
+            for attempt_username in (
+                [original_username, normalized_username]
+                if original_username != normalized_username
+                else [original_username]
+            ):
                 api = EnergaAPI(
                     attempt_username,
                     user_input[CONF_PASSWORD],
@@ -406,8 +408,8 @@ class EnergaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     from homeassistant.util import dt as dt_util
 
                     window_start = (
-                        dt_util.now() - timedelta(days=730)
-                    ).date().isoformat()
+                        (dt_util.now() - timedelta(days=730)).date().isoformat()
+                    )
                     entry_data = {
                         **user_input,
                         CONF_USERNAME: attempt_username,
@@ -426,12 +428,11 @@ class EnergaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     try:
                         async with asyncio.timeout(20):
                             _meters = await api._fetch_all_meters()
-                        _prosumer = any(
-                            is_export_prosumer(m) for m in (_meters or [])
-                        )
+                        _prosumer = any(is_export_prosumer(m) for m in (_meters or []))
                     except Exception as ex:
                         _LOGGER.warning(
-                            "Could not auto-detect prosumer status from Energa API (%s), presenting fallback step",
+                            "Could not auto-detect prosumer status from "
+                            "Energa API (%s), presenting fallback step",
                             ex,
                         )
                         _fetch_failed = True
@@ -564,9 +565,9 @@ class EnergaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             step_id="system_fallback",
             data_schema=vol.Schema(
                 {
-                    vol.Required(
-                        "system", default="nowe"
-                    ): vol.In(self._system_choice_labels(False)),
+                    vol.Required("system", default="nowe"): vol.In(
+                        self._system_choice_labels(False)
+                    ),
                     vol.Optional(
                         CONF_CREATE_SETTLEMENT_DASHBOARD,
                         default=DEFAULT_CREATE_SETTLEMENT_DASHBOARD,
@@ -618,16 +619,30 @@ class EnergaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         CONF_PROSUMER_POWER_GROUP, default=DEFAULT_PROSUMER_POWER_GROUP
                     ): vol.In(
                         {
-                            POWER_GROUP_LE_10KW: "Moc do 10 kW (współczynnik 0.8 - odbierasz 80%, operator pobiera 20%)",
-                            POWER_GROUP_GT_10KW: "Moc powyżej 10 kW (współczynnik 0.7 - odbierasz 70%, operator pobiera 30%)",
+                            POWER_GROUP_LE_10KW: (
+                                "Moc do 10 kW (współczynnik 0.8 - odbierasz "
+                                "80%, operator pobiera 20%)"
+                            ),
+                            POWER_GROUP_GT_10KW: (
+                                "Moc powyżej 10 kW (współczynnik 0.7 - "
+                                "odbierasz 70%, operator pobiera 30%)"
+                            ),
                         }
                     ),
                     vol.Required(
-                        CONF_ENERGY_DASHBOARD_MODE, default=DEFAULT_ENERGY_DASHBOARD_MODE
+                        CONF_ENERGY_DASHBOARD_MODE,
+                        default=DEFAULT_ENERGY_DASHBOARD_MODE,
                     ): vol.In(
                         {
-                            ENERGY_MODE_VIRTUAL_STORAGE: "Wirtualny Magazyn Energii (Rekomendowany) — magazyn w Panelu Energia, prowizja 20% jako oddanie bezpłatne, pobór za 0 zł",
-                            ENERGY_MODE_PHYSICAL_GRID: "Model Tradycyjny — surowy licznik fizyczny (całość importu i eksportu w sekcji Sieć)",
+                            ENERGY_MODE_VIRTUAL_STORAGE: (
+                                "Wirtualny Magazyn Energii (Rekomendowany) — "
+                                "magazyn w Panelu Energia, prowizja 20% jako "
+                                "oddanie bezpłatne, pobór za 0 zł"
+                            ),
+                            ENERGY_MODE_PHYSICAL_GRID: (
+                                "Model Tradycyjny — surowy licznik fizyczny "
+                                "(całość importu i eksportu w sekcji Sieć)"
+                            ),
                         }
                     ),
                     vol.Optional(
@@ -771,17 +786,17 @@ class EnergaOptionsFlow(config_entries.OptionsFlow):
             step_id="energy_dashboard",
             data_schema=vol.Schema(
                 {
-                    vol.Required(
-                        CONF_ENERGY_DASHBOARD_MODE, default=curr_mode
-                    ): vol.In(
+                    vol.Required(CONF_ENERGY_DASHBOARD_MODE, default=curr_mode): vol.In(
                         {
-                            ENERGY_MODE_VIRTUAL_STORAGE: "Wirtualny Magazyn Energii (Rekomendowany)",
-                            ENERGY_MODE_PHYSICAL_GRID: "Model Tradycyjny (Fizyczny licznik)",
+                            ENERGY_MODE_VIRTUAL_STORAGE: (
+                                "Wirtualny Magazyn Energii (Rekomendowany)"
+                            ),
+                            ENERGY_MODE_PHYSICAL_GRID: (
+                                "Model Tradycyjny (Fizyczny licznik)"
+                            ),
                         }
                     ),
-                    vol.Required(
-                        CONF_PROSUMER_POWER_GROUP, default=curr_power
-                    ): vol.In(
+                    vol.Required(CONF_PROSUMER_POWER_GROUP, default=curr_power): vol.In(
                         {
                             POWER_GROUP_LE_10KW: "Moc do 10 kW (współczynnik 0.8)",
                             POWER_GROUP_GT_10KW: "Moc powyżej 10 kW (współczynnik 0.7)",
@@ -810,7 +825,11 @@ class EnergaOptionsFlow(config_entries.OptionsFlow):
             device_token = self._config_entry.data.get(
                 CONF_DEVICE_TOKEN
             ) or secrets.token_hex(32)
-            for attempt_username in [original_username, normalized_username] if original_username != normalized_username else [original_username]:
+            for attempt_username in (
+                [original_username, normalized_username]
+                if original_username != normalized_username
+                else [original_username]
+            ):
                 api = EnergaAPI(
                     attempt_username,
                     user_input[CONF_PASSWORD],
@@ -829,8 +848,12 @@ class EnergaOptionsFlow(config_entries.OptionsFlow):
                         self._config_entry,
                         data=entry_data,
                     )
-                    await self.hass.config_entries.async_reload(self._config_entry.entry_id)
-                    return self.async_create_entry(title="", data=dict(self._config_entry.options))
+                    await self.hass.config_entries.async_reload(
+                        self._config_entry.entry_id
+                    )
+                    return self.async_create_entry(
+                        title="", data=dict(self._config_entry.options)
+                    )
                 except EnergaAuthError:
                     if attempt_username == normalized_username:
                         errors["base"] = "invalid_auth"
@@ -876,9 +899,7 @@ class EnergaOptionsFlow(config_entries.OptionsFlow):
             return True
 
         # 3. Live API data
-        entry_data = self.hass.data.get(DOMAIN, {}).get(
-            self._config_entry.entry_id, {}
-        )
+        entry_data = self.hass.data.get(DOMAIN, {}).get(self._config_entry.entry_id, {})
         api = entry_data.get("api") if isinstance(entry_data, dict) else None
         if api and hasattr(api, "has_multi_zone_meters"):
             return api.has_multi_zone_meters()
@@ -887,13 +908,12 @@ class EnergaOptionsFlow(config_entries.OptionsFlow):
 
     def _get_active_meters(self) -> list:
         """Get list of active meters from API."""
-        entry_data = self.hass.data.get(DOMAIN, {}).get(
-            self._config_entry.entry_id, {}
-        )
+        entry_data = self.hass.data.get(DOMAIN, {}).get(self._config_entry.entry_id, {})
         api = entry_data.get("api") if isinstance(entry_data, dict) else None
         if api and api._meters_data:
             return [
-                m for m in api._meters_data
+                m
+                for m in api._meters_data
                 if m.get("total_plus") and float(m.get("total_plus", 0)) > 0
             ]
         return []
@@ -933,7 +953,11 @@ class EnergaOptionsFlow(config_entries.OptionsFlow):
             init_l2 = float(user_input.get(CONF_BANK_INITIAL_KWH_L2, 0.0) or 0.0)
             if init_l1 > 0 or init_l2 > 0:
                 cur_total = float(user_input.get(CONF_BANK_INITIAL_KWH, 0.0) or 0.0)
-                old_total = float(self._config_entry.options.get(CONF_BANK_INITIAL_KWH, DEFAULT_BANK_INITIAL_KWH))
+                old_total = float(
+                    self._config_entry.options.get(
+                        CONF_BANK_INITIAL_KWH, DEFAULT_BANK_INITIAL_KWH
+                    )
+                )
                 if cur_total == 0.0 or cur_total == old_total:
                     user_input[CONF_BANK_INITIAL_KWH] = round(init_l1 + init_l2, 2)
 
@@ -949,7 +973,9 @@ class EnergaOptionsFlow(config_entries.OptionsFlow):
                     c_val = float(user_input[CONF_PROSUMER_COEFFICIENT])
                     if c_val < 0.7:
                         new_options[CONF_ENABLE_SYNTHETIC_STORAGE] = False
-                        new_options[CONF_ENERGY_DASHBOARD_MODE] = ENERGY_MODE_PHYSICAL_GRID
+                        new_options[CONF_ENERGY_DASHBOARD_MODE] = (
+                            ENERGY_MODE_PHYSICAL_GRID
+                        )
                 except (ValueError, TypeError):
                     pass
 
@@ -963,39 +989,79 @@ class EnergaOptionsFlow(config_entries.OptionsFlow):
 
             # Persist multi-zone hint so options form shows correct fields
             # even if API is not loaded on next entry (fix for issue #34)
-            has_zones_now = any(
-                m.get("zone_count", 1) > 1 for m in meters
-            ) if meters else False
+            has_zones_now = (
+                any(m.get("zone_count", 1) > 1 for m in meters) if meters else False
+            )
             if has_zones_now or CONF_IMPORT_PRICE_1 in user_input:
                 new_options["has_multi_zone"] = True
 
-            _LOGGER.debug("Saving options with %d keys: %s", len(new_options), list(new_options.keys()))
+            _LOGGER.debug(
+                "Saving options with %d keys: %s",
+                len(new_options),
+                list(new_options.keys()),
+            )
             return self.async_create_entry(title="", data=new_options)
 
         has_zones = self._has_multi_zone_meters()
 
         # Get current values from options
-        current_export = self._config_entry.options.get(CONF_EXPORT_PRICE, DEFAULT_EXPORT_PRICE)
-        current_coeff = self._config_entry.options.get(CONF_PROSUMER_COEFFICIENT, DEFAULT_PROSUMER_COEFFICIENT)
-        current_bl_import = self._config_entry.options.get(CONF_BALANCE_BASELINE_IMPORT, DEFAULT_BALANCE_BASELINE)
-        current_bl_export = self._config_entry.options.get(CONF_BALANCE_BASELINE_EXPORT, DEFAULT_BALANCE_BASELINE)
+        current_export = self._config_entry.options.get(
+            CONF_EXPORT_PRICE, DEFAULT_EXPORT_PRICE
+        )
+        current_coeff = self._config_entry.options.get(
+            CONF_PROSUMER_COEFFICIENT, DEFAULT_PROSUMER_COEFFICIENT
+        )
+        current_bl_import = self._config_entry.options.get(
+            CONF_BALANCE_BASELINE_IMPORT, DEFAULT_BALANCE_BASELINE
+        )
+        current_bl_export = self._config_entry.options.get(
+            CONF_BALANCE_BASELINE_EXPORT, DEFAULT_BALANCE_BASELINE
+        )
 
         if has_zones:
             # G12w: show zone-specific prices
-            current_price_1 = self._config_entry.options.get(CONF_IMPORT_PRICE_1, DEFAULT_IMPORT_PRICE_1)
-            current_price_2 = self._config_entry.options.get(CONF_IMPORT_PRICE_2, DEFAULT_IMPORT_PRICE_2)
-            current_rce = self._config_entry.options.get(CONF_BANK_RCE_PRICE, DEFAULT_BANK_RCE_PRICE)
-            current_initial_kwh = self._config_entry.options.get(CONF_BANK_INITIAL_KWH, DEFAULT_BANK_INITIAL_KWH)
-            current_initial_kwh_1 = self._config_entry.options.get(CONF_BANK_INITIAL_KWH_L1, DEFAULT_BANK_INITIAL_KWH_L1)
-            current_initial_kwh_2 = self._config_entry.options.get(CONF_BANK_INITIAL_KWH_L2, DEFAULT_BANK_INITIAL_KWH_L2)
-            current_initial_pln = self._config_entry.options.get(CONF_BANK_INITIAL_PLN, DEFAULT_BANK_INITIAL_PLN)
-            current_deposit_open = self._config_entry.options.get(CONF_DEPOSIT_OPEN_PLN, 0.0)
-            current_rcem_deposit = self._config_entry.options.get(CONF_RCEM_DEPOSIT, 0.0)
-            current_rce_auto = self._config_entry.options.get(CONF_RCE_AUTO_FETCH, DEFAULT_RCE_AUTO_FETCH)
-            current_settlement = self._config_entry.options.get(CONF_SETTLEMENT_DATE, DEFAULT_SETTLEMENT_DATE)
-            current_auto_settle = self._config_entry.options.get(CONF_ENABLE_AUTO_SETTLEMENT, DEFAULT_ENABLE_AUTO_SETTLEMENT)
-            current_rolling = self._config_entry.options.get(CONF_USE_ROLLING_365D, DEFAULT_USE_ROLLING_365D)
-            current_inverter = self._config_entry.options.get(CONF_INVERTER_ENERGY_ENTITY, DEFAULT_INVERTER_ENERGY_ENTITY)
+            current_price_1 = self._config_entry.options.get(
+                CONF_IMPORT_PRICE_1, DEFAULT_IMPORT_PRICE_1
+            )
+            current_price_2 = self._config_entry.options.get(
+                CONF_IMPORT_PRICE_2, DEFAULT_IMPORT_PRICE_2
+            )
+            current_rce = self._config_entry.options.get(
+                CONF_BANK_RCE_PRICE, DEFAULT_BANK_RCE_PRICE
+            )
+            current_initial_kwh = self._config_entry.options.get(
+                CONF_BANK_INITIAL_KWH, DEFAULT_BANK_INITIAL_KWH
+            )
+            current_initial_kwh_1 = self._config_entry.options.get(
+                CONF_BANK_INITIAL_KWH_L1, DEFAULT_BANK_INITIAL_KWH_L1
+            )
+            current_initial_kwh_2 = self._config_entry.options.get(
+                CONF_BANK_INITIAL_KWH_L2, DEFAULT_BANK_INITIAL_KWH_L2
+            )
+            current_initial_pln = self._config_entry.options.get(
+                CONF_BANK_INITIAL_PLN, DEFAULT_BANK_INITIAL_PLN
+            )
+            current_deposit_open = self._config_entry.options.get(
+                CONF_DEPOSIT_OPEN_PLN, 0.0
+            )
+            current_rcem_deposit = self._config_entry.options.get(
+                CONF_RCEM_DEPOSIT, 0.0
+            )
+            current_rce_auto = self._config_entry.options.get(
+                CONF_RCE_AUTO_FETCH, DEFAULT_RCE_AUTO_FETCH
+            )
+            current_settlement = self._config_entry.options.get(
+                CONF_SETTLEMENT_DATE, DEFAULT_SETTLEMENT_DATE
+            )
+            current_auto_settle = self._config_entry.options.get(
+                CONF_ENABLE_AUTO_SETTLEMENT, DEFAULT_ENABLE_AUTO_SETTLEMENT
+            )
+            current_rolling = self._config_entry.options.get(
+                CONF_USE_ROLLING_365D, DEFAULT_USE_ROLLING_365D
+            )
+            current_inverter = self._config_entry.options.get(
+                CONF_INVERTER_ENERGY_ENTITY, DEFAULT_INVERTER_ENERGY_ENTITY
+            )
 
             return self.async_show_form(
                 step_id="prices",
@@ -1064,17 +1130,39 @@ class EnergaOptionsFlow(config_entries.OptionsFlow):
             )
         else:
             # Single-zone: show single import price
-            current_import = self._config_entry.options.get(CONF_IMPORT_PRICE, DEFAULT_IMPORT_PRICE)
-            current_rce = self._config_entry.options.get(CONF_BANK_RCE_PRICE, DEFAULT_BANK_RCE_PRICE)
-            current_initial_kwh = self._config_entry.options.get(CONF_BANK_INITIAL_KWH, DEFAULT_BANK_INITIAL_KWH)
-            current_initial_pln = self._config_entry.options.get(CONF_BANK_INITIAL_PLN, DEFAULT_BANK_INITIAL_PLN)
-            current_deposit_open = self._config_entry.options.get(CONF_DEPOSIT_OPEN_PLN, 0.0)
-            current_rcem_deposit = self._config_entry.options.get(CONF_RCEM_DEPOSIT, 0.0)
-            current_rce_auto = self._config_entry.options.get(CONF_RCE_AUTO_FETCH, DEFAULT_RCE_AUTO_FETCH)
-            current_settlement = self._config_entry.options.get(CONF_SETTLEMENT_DATE, DEFAULT_SETTLEMENT_DATE)
-            current_auto_settle = self._config_entry.options.get(CONF_ENABLE_AUTO_SETTLEMENT, DEFAULT_ENABLE_AUTO_SETTLEMENT)
-            current_rolling = self._config_entry.options.get(CONF_USE_ROLLING_365D, DEFAULT_USE_ROLLING_365D)
-            current_inverter = self._config_entry.options.get(CONF_INVERTER_ENERGY_ENTITY, DEFAULT_INVERTER_ENERGY_ENTITY)
+            current_import = self._config_entry.options.get(
+                CONF_IMPORT_PRICE, DEFAULT_IMPORT_PRICE
+            )
+            current_rce = self._config_entry.options.get(
+                CONF_BANK_RCE_PRICE, DEFAULT_BANK_RCE_PRICE
+            )
+            current_initial_kwh = self._config_entry.options.get(
+                CONF_BANK_INITIAL_KWH, DEFAULT_BANK_INITIAL_KWH
+            )
+            current_initial_pln = self._config_entry.options.get(
+                CONF_BANK_INITIAL_PLN, DEFAULT_BANK_INITIAL_PLN
+            )
+            current_deposit_open = self._config_entry.options.get(
+                CONF_DEPOSIT_OPEN_PLN, 0.0
+            )
+            current_rcem_deposit = self._config_entry.options.get(
+                CONF_RCEM_DEPOSIT, 0.0
+            )
+            current_rce_auto = self._config_entry.options.get(
+                CONF_RCE_AUTO_FETCH, DEFAULT_RCE_AUTO_FETCH
+            )
+            current_settlement = self._config_entry.options.get(
+                CONF_SETTLEMENT_DATE, DEFAULT_SETTLEMENT_DATE
+            )
+            current_auto_settle = self._config_entry.options.get(
+                CONF_ENABLE_AUTO_SETTLEMENT, DEFAULT_ENABLE_AUTO_SETTLEMENT
+            )
+            current_rolling = self._config_entry.options.get(
+                CONF_USE_ROLLING_365D, DEFAULT_USE_ROLLING_365D
+            )
+            current_inverter = self._config_entry.options.get(
+                CONF_INVERTER_ENERGY_ENTITY, DEFAULT_INVERTER_ENERGY_ENTITY
+            )
 
             return self.async_show_form(
                 step_id="prices",
@@ -1192,7 +1280,9 @@ class EnergaOptionsFlow(config_entries.OptionsFlow):
                         self.hass, api, meter, start_date, days, self._config_entry
                     )
                 )
-            return self.async_create_entry(title="", data=dict(self._config_entry.options))
+            return self.async_create_entry(
+                title="", data=dict(self._config_entry.options)
+            )
 
         return self.async_show_form(
             step_id="history",
@@ -1224,7 +1314,8 @@ class EnergaOptionsFlow(config_entries.OptionsFlow):
             entity_registry = er.async_get(self.hass)
 
             # Find all Energa Panel Energia sensors (energy statistics only)
-            # Matched by entity_id substrings: panel_energia_zuzycie, panel_energia_produkcja, panel_energia_strefa
+            # Matched by entity_id substrings: panel_energia_zuzycie,
+            # panel_energia_produkcja, panel_energia_strefa
             statistic_ids = [
                 entity.entity_id
                 for entity in list(entity_registry.entities.values())
@@ -1255,10 +1346,13 @@ class EnergaOptionsFlow(config_entries.OptionsFlow):
                         all_statistic_ids,
                     )
                     from homeassistant.components import persistent_notification
+
                     persistent_notification.async_create(
                         self.hass,
-                        "Funkcja czyszczenia statystyk nie jest dostępna w tej wersji Home Assistant.\n\n"
-                        "Użyj **Narzędzia deweloperskie → Statystyki** aby ręcznie wyczyścić:\n"
+                        "Funkcja czyszczenia statystyk nie jest dostępna "
+                        "w tej wersji Home Assistant.\n\n"
+                        "Użyj **Narzędzia deweloperskie → Statystyki** aby "
+                        "ręcznie wyczyścić:\n"
                         + "\n".join(f"- `{sid}`" for sid in all_statistic_ids),
                         title="Energa: Czyszczenie niedostępne",
                         notification_id="energa_clear_stats_unavailable",
@@ -1266,11 +1360,17 @@ class EnergaOptionsFlow(config_entries.OptionsFlow):
             else:
                 _LOGGER.warning("No Energa Panel Energia sensors found to clear")
 
-            return self.async_create_entry(title="", data=dict(self._config_entry.options))
+            return self.async_create_entry(
+                title="", data=dict(self._config_entry.options)
+            )
 
         return self.async_show_form(
             step_id="clear_stats",
             description_placeholders={
-                "warning": "⚠️ To **nieodwracalnie wyczyści** wszystkie statystyki energii i kosztów dla Panelu Energia.\n\nPo wyczyszczeniu użyj 'Pobierz Historię' aby ponownie zaimportować dane."
+                "warning": (
+                    "⚠️ To **nieodwracalnie wyczyści** wszystkie statystyki "
+                    "energii i kosztów dla Panelu Energia.\n\nPo wyczyszczeniu "
+                    "użyj 'Pobierz Historię' aby ponownie zaimportować dane."
+                )
             },
         )

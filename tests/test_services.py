@@ -154,10 +154,8 @@ async def test_clear_period_removes_saved_dates():
 
     registered_services = {}
     hass.services.has_service = lambda domain, name: False
-    hass.services.async_register = (
-        lambda domain, name, handler, schema=None, **kw: registered_services.__setitem__(
-            name, handler
-        )
+    hass.services.async_register = lambda domain, name, handler, schema=None, **kw: (
+        registered_services.__setitem__(name, handler)
     )
 
     await async_register_services(hass)

@@ -2,7 +2,8 @@
 
 Reference: Energa HA Skorygowana Architektura Docelowa (04.09.2026), Rozdzial 5 & 8.
 Solves P1:
-- Applicable month is parsed explicitly from the row text (month name), NOT inferred as publication_month - 1.
+- Applicable month is parsed explicitly from the row text (month name), NOT inferred
+  as publication_month - 1.
 - Supports multiple revisions/corrections per month.
 - Converts to Decimal without floating-point inaccuracies.
 """
@@ -17,18 +18,30 @@ from html.parser import HTMLParser
 from .models import MarketPriceRecord
 
 PSE_MONTH_MAP = {
-    "styczeń": 1, "stycznia": 1,
-    "luty": 2, "lutego": 2,
-    "marzec": 3, "marca": 3,
-    "kwiecień": 4, "kwietnia": 4,
-    "maj": 5, "maja": 5,
-    "czerwiec": 6, "czerwca": 6,
-    "lipiec": 7, "lipca": 7,
-    "sierpień": 8, "sierpnia": 8,
-    "wrzesień": 9, "września": 9,
-    "październik": 10, "października": 10,
-    "listopad": 11, "listopada": 11,
-    "grudzień": 12, "grudnia": 12,
+    "styczeń": 1,
+    "stycznia": 1,
+    "luty": 2,
+    "lutego": 2,
+    "marzec": 3,
+    "marca": 3,
+    "kwiecień": 4,
+    "kwietnia": 4,
+    "maj": 5,
+    "maja": 5,
+    "czerwiec": 6,
+    "czerwca": 6,
+    "lipiec": 7,
+    "lipca": 7,
+    "sierpień": 8,
+    "sierpnia": 8,
+    "wrzesień": 9,
+    "września": 9,
+    "październik": 10,
+    "października": 10,
+    "listopad": 11,
+    "listopada": 11,
+    "grudzień": 12,
+    "grudnia": 12,
 }
 
 
@@ -133,7 +146,9 @@ def parse_rcem_html(
                     table_year = found_month_year
                 continue
 
-            has_rcem = any("rcem" in c.lower() or "skorygowan" in c.lower() for c in row)
+            has_rcem = any(
+                "rcem" in c.lower() or "skorygowan" in c.lower() for c in row
+            )
             price_cell: str | None = None
             date_cell: str | None = None
 
@@ -213,7 +228,14 @@ def parse_rcem_html(
                 )
             )
 
-    records.sort(key=lambda r: (r.applicable_year, r.applicable_month, r.publication_date, r.revision))
+    records.sort(
+        key=lambda r: (
+            r.applicable_year,
+            r.applicable_month,
+            r.publication_date,
+            r.revision,
+        )
+    )
     return records
 
 
@@ -223,10 +245,12 @@ def get_effective_rcem(
     month: int,
     as_of: date | None = None,
 ) -> MarketPriceRecord | None:
-    """Get the effective (latest valid) RCEm price for a specific month as of a given date."""
+    """Get the effective (latest valid) RCEm price for a specific month as of a
+    given date."""
     cutoff = as_of or date.today()
     candidates = [
-        r for r in records
+        r
+        for r in records
         if r.applicable_year == year
         and r.applicable_month == month
         and r.publication_date <= cutoff

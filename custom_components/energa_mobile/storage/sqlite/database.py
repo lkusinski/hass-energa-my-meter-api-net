@@ -28,7 +28,8 @@ _LOGGER = logging.getLogger(__name__)
 
 CURRENT_SCHEMA_VERSION = 3
 
-SCHEMA_V1_SQL = """
+SCHEMA_V1_SQL = (
+    """
 CREATE TABLE IF NOT EXISTS schema_version (
     version INTEGER PRIMARY KEY,
     applied_at TEXT NOT NULL
@@ -86,7 +87,8 @@ CREATE TABLE IF NOT EXISTS interval_reading (
     PRIMARY KEY (event_key, revision),
     FOREIGN KEY (observation_id) REFERENCES source_observation (observation_id)
 );
-CREATE INDEX IF NOT EXISTS idx_reading_query ON interval_reading (ppe_id, register, interval_start_utc);
+CREATE INDEX IF NOT EXISTS idx_reading_query ON interval_reading (ppe_id, """
+    """register, interval_start_utc);
 
 CREATE TABLE IF NOT EXISTS reading_revision (
     event_key TEXT NOT NULL,
@@ -107,8 +109,10 @@ CREATE TABLE IF NOT EXISTS job_checkpoint (
     status TEXT NOT NULL
 );
 """
+)
 
-SCHEMA_V2_SQL = """
+SCHEMA_V2_SQL = (
+    """
 CREATE TABLE IF NOT EXISTS market_price (
     price_id TEXT PRIMARY KEY,
     price_type TEXT NOT NULL,
@@ -184,8 +188,10 @@ CREATE TABLE IF NOT EXISTS invoice_reconciliation_line (
     diff_gross TEXT NOT NULL,
     FOREIGN KEY (invoice_number) REFERENCES invoice_reconciliation (invoice_number)
 );
-CREATE INDEX IF NOT EXISTS idx_recon_lines ON invoice_reconciliation_line (invoice_number);
+CREATE INDEX IF NOT EXISTS idx_recon_lines ON invoice_reconciliation_line ( """
+    """invoice_number);
 """
+)
 
 SCHEMA_V3_SQL = """
 -- issue #4: index support for the identity-deduplicating read. The window
@@ -405,7 +411,10 @@ class CanonicalStorage:
     # -------------------------------------------------------------------------
 
     def save_observation(self, obs: SourceObservation) -> bool:
-        """Save raw payload observation. Returns True if newly inserted, False if duplicate."""
+        """Save raw payload observation.
+
+        Returns True if newly inserted, False if duplicate.
+        """
         sql = """
         INSERT INTO source_observation (
             observation_id, source, fetched_at_utc, endpoint,
@@ -646,17 +655,20 @@ class CanonicalStorage:
         last_error: str | None = None,
     ) -> None:
         """Save a resumable job checkpoint."""
-        sql = """
+        sql = (
+            """
         INSERT INTO job_checkpoint (
             job_name, ppe_id, cursor, last_success_utc, last_error, status
         ) VALUES (?, ?, ?, ?, ?, ?)
         ON CONFLICT(job_name) DO UPDATE SET
             ppe_id = excluded.ppe_id,
             cursor = excluded.cursor,
-            last_success_utc = CASE WHEN excluded.status = 'completed' THEN excluded.last_success_utc ELSE job_checkpoint.last_success_utc END,
+            last_success_utc = CASE WHEN excluded.status = 'completed' """
+            """THEN excluded.last_success_utc ELSE job_checkpoint.last_success_utc END,
             last_error = excluded.last_error,
             status = excluded.status;
         """
+        )
         now_str = datetime.now(timezone.utc).isoformat()
         with self._connection() as conn:
             conn.execute(
@@ -700,29 +712,37 @@ class CanonicalStorage:
         for p in prices:
             if p.interval_start_utc:
                 dt_iso = p.interval_start_utc.isoformat()
-                pid = f"{p.price_type}_{p.applicable_year}_{p.applicable_month:02d}_{dt_iso}_rev{p.revision}"
+                pid = (
+                    f"{p.price_type}_{p.applicable_year}_"
+                    f"{p.applicable_month:02d}_{dt_iso}_rev{p.revision}"
+                )
                 start_str = dt_iso
                 res = p.resolution or "15M"
             else:
-                pid = f"{p.price_type}_{p.applicable_year}_{p.applicable_month:02d}_rev{p.revision}"
+                pid = (
+                    f"{p.price_type}_{p.applicable_year}_"
+                    f"{p.applicable_month:02d}_rev{p.revision}"
+                )
                 start_str = None
                 res = p.resolution or "1M"
 
-            params.append((
-                pid,
-                p.price_type,
-                p.applicable_year,
-                p.applicable_month,
-                start_str,
-                res,
-                p.publication_date.isoformat(),
-                p.revision,
-                str(p.price_mwh),
-                str(p.price_kwh),
-                p.source_url,
-                1 if p.is_correction else 0,
-                p.raw_snippet,
-            ))
+            params.append(
+                (
+                    pid,
+                    p.price_type,
+                    p.applicable_year,
+                    p.applicable_month,
+                    start_str,
+                    res,
+                    p.publication_date.isoformat(),
+                    p.revision,
+                    str(p.price_mwh),
+                    str(p.price_kwh),
+                    p.source_url,
+                    1 if p.is_correction else 0,
+                    p.raw_snippet,
+                )
+            )
         with self._connection() as conn:
             cur = conn.executemany(sql, params)
             return cur.rowcount
@@ -824,7 +844,8 @@ class CanonicalStorage:
         month: int,
         as_of: date | None = None,
     ) -> MarketPriceRecord | None:
-        """Fetch the latest published revision of a price for a given month as of date."""
+        """Fetch the latest published revision of a price for a given month as of
+        date."""
         cutoff = (as_of or date.today()).isoformat()
         sql = """
         SELECT * FROM market_price
@@ -962,7 +983,10 @@ class CanonicalStorage:
 
     def get_lot_allocations(self, lot_id: str) -> list[LotAllocation]:
         """Fetch all allocations for a given lot."""
-        sql = "SELECT * FROM settlement_allocation WHERE lot_id = ? ORDER BY allocated_at_utc ASC;"
+        sql = (
+            "SELECT * FROM settlement_allocation WHERE lot_id = ? "
+            "ORDER BY allocated_at_utc ASC;"
+        )
         with self._connection() as conn:
             cur = conn.execute(sql, (lot_id,))
             out = []
@@ -973,7 +997,9 @@ class CanonicalStorage:
                         lot_id=row["lot_id"],
                         consumption_target_id=row["consumption_target_id"],
                         allocated_amount=Decimal(row["allocated_amount"]),
-                        allocated_at_utc=datetime.fromisoformat(row["allocated_at_utc"]),
+                        allocated_at_utc=datetime.fromisoformat(
+                            row["allocated_at_utc"]
+                        ),
                         is_reversal=bool(row["is_reversal"]),
                         notes=row["notes"] or "",
                     )
@@ -1030,18 +1056,23 @@ class CanonicalStorage:
                 "DELETE FROM invoice_reconciliation_line WHERE invoice_number = ?;",
                 (recon.invoice_number,),
             )
-            sql_line = """
+            sql_line = (
+                """
             INSERT INTO invoice_reconciliation_line (
-                invoice_number, rate_id, name, computed_gross, invoiced_gross, diff_gross
+                invoice_number, rate_id, name, computed_gross, """
+                """invoiced_gross, diff_gross
             ) VALUES (?, ?, ?, ?, ?, ?);
             """
+            )
             line_params = [
                 (
                     recon.invoice_number,
                     lv["rate_id"],
                     lv.get("name", lv["rate_id"]),
                     str(lv["computed_gross"]),
-                    str(lv["invoiced_gross"]) if lv["invoiced_gross"] is not None else None,
+                    str(lv["invoiced_gross"])
+                    if lv["invoiced_gross"] is not None
+                    else None,
                     str(lv["diff_gross"]),
                 )
                 for lv in recon.line_variances
@@ -1054,7 +1085,10 @@ class CanonicalStorage:
     ) -> InvoiceReconciliation | None:
         """Retrieve an invoice reconciliation and its per-line variances."""
         sql_head = "SELECT * FROM invoice_reconciliation WHERE invoice_number = ?;"
-        sql_lines = "SELECT * FROM invoice_reconciliation_line WHERE invoice_number = ? ORDER BY id ASC;"
+        sql_lines = (
+            "SELECT * FROM invoice_reconciliation_line "
+            "WHERE invoice_number = ? ORDER BY id ASC;"
+        )
         with self._connection() as conn:
             cur = conn.execute(sql_head, (invoice_number,))
             row = cur.fetchone()
@@ -1064,13 +1098,17 @@ class CanonicalStorage:
             cur_lines = conn.execute(sql_lines, (invoice_number,))
             line_variances = []
             for lr in cur_lines.fetchall():
-                line_variances.append({
-                    "rate_id": lr["rate_id"],
-                    "name": lr["name"],
-                    "computed_gross": Decimal(lr["computed_gross"]),
-                    "invoiced_gross": Decimal(lr["invoiced_gross"]) if lr["invoiced_gross"] is not None else None,
-                    "diff_gross": Decimal(lr["diff_gross"]),
-                })
+                line_variances.append(
+                    {
+                        "rate_id": lr["rate_id"],
+                        "name": lr["name"],
+                        "computed_gross": Decimal(lr["computed_gross"]),
+                        "invoiced_gross": Decimal(lr["invoiced_gross"])
+                        if lr["invoiced_gross"] is not None
+                        else None,
+                        "diff_gross": Decimal(lr["diff_gross"]),
+                    }
+                )
 
             return InvoiceReconciliation(
                 invoice_number=row["invoice_number"],
@@ -1101,7 +1139,11 @@ class CanonicalStorage:
         with self._connection() as conn:
             cur = conn.execute(
                 sql,
-                (1 if approved else 0, approved_by if approved else None, now_str, invoice_number),
+                (
+                    1 if approved else 0,
+                    approved_by if approved else None,
+                    now_str,
+                    invoice_number,
+                ),
             )
             return cur.rowcount > 0
-

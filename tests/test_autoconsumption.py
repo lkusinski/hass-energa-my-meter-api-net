@@ -12,7 +12,10 @@ from custom_components.energa_mobile.core.readings.models import IntervalReading
 
 
 def test_variable_unit_price_brutto():
-    """Verify variable price calculation (energy + grid + quality + oze + cogen) * 1.23."""
+    """Verify variable price calculation.
+
+    (energy + grid + quality + oze + cogen) * 1.23.
+    """
     # Weekday 10:00 -> Zone 1 (Day/Peak) for G12w
     dt_peak = datetime(2026, 9, 9, 10, 0, tzinfo=timezone.utc)
     price_peak = get_variable_unit_price_brutto("G12W", dt_peak)
@@ -144,7 +147,7 @@ def test_autoconsumption_handles_delayed_energa_telemetry():
 
 
 def test_autoconsumption_edge_case_export_greater_than_pv():
-    """Verify clamp to 0.0 if export slightly exceeds inverter reading due to clock drift."""
+    """Verify clamp to 0.0 if export exceeds inverter reading (clock drift)."""
     h = datetime(2026, 9, 9, 12, 0, tzinfo=timezone.utc)
     pv_hourly = {h: 2.0}
     readings = [
@@ -253,4 +256,3 @@ def test_autoconsumption_merges_separate_register_rows():
     assert bucket.import_kwh == 0.1
     assert bucket.export_kwh == 2.0
     assert bucket.autoconsumption_kwh == 1.5  # 3.5 PV - 2.0 exported
-

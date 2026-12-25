@@ -126,20 +126,25 @@ def test_bill_current_sensor_mtd_export_volumes():
         has_zones=True,
     )
 
-    with patch.object(sensor, "_mtd_parts", return_value=(100.0, 50.0)), \
-         patch.object(sensor, "_mtd_zone_flows", return_value=(60.0, 40.0, 50.0)), \
-         patch.object(sensor, "_rce", return_value=0.5), \
-         patch.object(sensor, "_meter_tariff", return_value="G12w"), \
-         patch("custom_components.energa_mobile.sensor.compute_bill", return_value={
-             "sale_total": 50.0,
-             "distr_total": 40.0,
-             "netto": 90.0,
-             "vat": 20.7,
-             "brutto": 110.7,
-             "deposit": 0.0,
-             "deposit_applied": 0.0,
-             "do_zaplaty": 110.7,
-         }):
+    with (
+        patch.object(sensor, "_mtd_parts", return_value=(100.0, 50.0)),
+        patch.object(sensor, "_mtd_zone_flows", return_value=(60.0, 40.0, 50.0)),
+        patch.object(sensor, "_rce", return_value=0.5),
+        patch.object(sensor, "_meter_tariff", return_value="G12w"),
+        patch(
+            "custom_components.energa_mobile.sensor.compute_bill",
+            return_value={
+                "sale_total": 50.0,
+                "distr_total": 40.0,
+                "netto": 90.0,
+                "vat": 20.7,
+                "brutto": 110.7,
+                "deposit": 0.0,
+                "deposit_applied": 0.0,
+                "do_zaplaty": 110.7,
+            },
+        ),
+    ):
         val, attrs = sensor._calculate_bill_mtd()
         assert attrs["mtd_export_day_kwh"] == 30.0
         assert attrs["mtd_export_night_kwh"] == 20.0
@@ -148,8 +153,8 @@ def test_bill_current_sensor_mtd_export_volumes():
 def test_bank_flow_sensor_native_value_is_none():
     """Verify EnergaBankFlowSensor returns None for native_value.
 
-    Ensures HA recorder does not compile competing state-based statistics for battery flow sensors,
-    avoiding sum wipes and multi-MWh candles.
+    Ensures HA recorder does not compile competing state-based statistics for
+    battery flow sensors, avoiding sum wipes and multi-MWh candles.
     """
     from custom_components.energa_mobile.sensor import EnergaBankFlowSensor
 
@@ -171,7 +176,7 @@ def test_bank_flow_sensor_native_value_is_none():
 
 
 def test_gather_stats_anchors_with_last_known_sum():
-    """Verify gather_stats_for_sensor does not reset to zero when last_known_sum is provided."""
+    """Verify gather_stats_for_sensor does not reset with last_known_sum."""
     hass = MagicMock()
     entry = MagicMock()
     entry.options = {}
@@ -197,7 +202,7 @@ def test_gather_stats_anchors_with_last_known_sum():
 
 
 def test_recorder_adapter_prevents_sum_drops():
-    """Verify RecorderAdapter clamps any incoming sum drop against cached highest sum."""
+    """Verify RecorderAdapter clamps incoming sum drops against cached sum."""
     from custom_components.energa_mobile.ha.recorder_adapter import RecorderAdapter
 
     hass = MagicMock()
@@ -209,11 +214,17 @@ def test_recorder_adapter_prevents_sum_drops():
 
     # Even if statistics with small sum are passed, it must clamp to >= 13847.7
     corrupted_batch = [
-        {"start": datetime(2026, 9, 12, 12, 0, tzinfo=timezone.utc), "state": 0.4, "sum": 135.0}
+        {
+            "start": datetime(2026, 9, 12, 12, 0, tzinfo=timezone.utc),
+            "state": 0.4,
+            "sum": 135.0,
+        }
     ]
 
     meta = adapter.build_metadata(stat_id)
-    with patch("custom_components.energa_mobile.ha.recorder_adapter.async_import_statistics") as mock_import:
+    with patch(
+        "custom_components.energa_mobile.ha.recorder_adapter.async_import_statistics"
+    ) as mock_import:
         count = adapter.import_statistics(meta, corrupted_batch, last_known_sum=0.0)
         assert count == 1
         imported_stats = mock_import.call_args[0][2]
@@ -264,14 +275,16 @@ def test_data_updater_passes_serial_for_per_meter_price():
     updater._pre_fetched_stats = {}
     updater.storage = None
 
-    with patch.object(du, "get_price_for_key", wraps=du.get_price_for_key) as mock_price:
+    with patch.object(
+        du, "get_price_for_key", wraps=du.get_price_for_key
+    ) as mock_price:
         updater.gather_stats_for_sensor(
             meter_id="360074",
             data_key="import",
-            hourly_data=[{"dt": datetime(2026, 9, 1, tzinfo=timezone.utc), "value": 1.0}],
+            hourly_data=[
+                {"dt": datetime(2026, 9, 1, tzinfo=timezone.utc), "value": 1.0}
+            ],
             entity_id="sensor.energa_30132815_panel_energia_zuzycie",
             serial="30132815",
         )
     assert mock_price.call_args.kwargs.get("serial") == "30132815"
-
-

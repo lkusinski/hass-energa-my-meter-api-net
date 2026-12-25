@@ -213,9 +213,10 @@ class TestCanonicalNetMetering:
             "meter_id": "10000002",
         }
 
-        with patch(
-            _PATCH_HOURLY, new=AsyncMock(return_value=_wisniowa_hourly())
-        ), patch(_PATCH_MONTHLY, new=AsyncMock(return_value=monthly)):
+        with (
+            patch(_PATCH_HOURLY, new=AsyncMock(return_value=_wisniowa_hourly())),
+            patch(_PATCH_MONTHLY, new=AsyncMock(return_value=monthly)),
+        ):
             first = await async_verify_period_data(hass, payload)
 
         assert first["opening_source"] == OPENING_SOURCE_RECORDER
@@ -228,9 +229,10 @@ class TestCanonicalNetMetering:
         # Clear the in-memory cache: the canonical snapshot must be preferred
         # and the recorder/API must not be consulted again.
         coordinator._verify_cache = {}
-        with patch(
-            _PATCH_HOURLY, new=AsyncMock(return_value=_wisniowa_hourly())
-        ), patch(_PATCH_MONTHLY, new=AsyncMock(return_value=monthly)) as monthly_mock:
+        with (
+            patch(_PATCH_HOURLY, new=AsyncMock(return_value=_wisniowa_hourly())),
+            patch(_PATCH_MONTHLY, new=AsyncMock(return_value=monthly)) as monthly_mock,
+        ):
             second = await async_verify_period_data(hass, payload)
 
         monthly_mock.assert_not_awaited()
@@ -255,9 +257,7 @@ class TestCanonicalNetMetering:
             "is_prosumer": True,
             "tariff": "G11",
         }
-        hass, _, _, storage = _storage_hass(
-            meter, {CONF_PROSUMER_COEFFICIENT: 0.8}
-        )
+        hass, _, _, storage = _storage_hass(meter, {CONF_PROSUMER_COEFFICIENT: 0.8})
         monthly = {(2026, 7): {"import": 50.0, "export": 200.0}}
         hourly = {"import": {0: 100.0}, "export": {0: 0.0}}
         payload = {
@@ -266,9 +266,10 @@ class TestCanonicalNetMetering:
             "meter_id": "10000003",
         }
 
-        with patch(
-            _PATCH_HOURLY, new=AsyncMock(return_value=hourly)
-        ), patch(_PATCH_MONTHLY, new=AsyncMock(return_value=monthly)):
+        with (
+            patch(_PATCH_HOURLY, new=AsyncMock(return_value=hourly)),
+            patch(_PATCH_MONTHLY, new=AsyncMock(return_value=monthly)),
+        ):
             first = await async_verify_period_data(hass, payload)
 
         assert first["opening_source"] == OPENING_SOURCE_RECORDER
@@ -280,9 +281,10 @@ class TestCanonicalNetMetering:
 
         coordinator = hass.data[DOMAIN]["entry_1"]["coordinator"]
         coordinator._verify_cache = {}
-        with patch(
-            _PATCH_HOURLY, new=AsyncMock(return_value=hourly)
-        ), patch(_PATCH_MONTHLY, new=AsyncMock(return_value=monthly)) as monthly_mock:
+        with (
+            patch(_PATCH_HOURLY, new=AsyncMock(return_value=hourly)),
+            patch(_PATCH_MONTHLY, new=AsyncMock(return_value=monthly)) as monthly_mock,
+        ):
             second = await async_verify_period_data(hass, payload)
 
         monthly_mock.assert_not_awaited()
@@ -326,9 +328,7 @@ class TestCanonicalNetMetering:
             "is_prosumer": False,
             "tariff": "G11",
         }
-        hass, _, _, storage = _storage_hass(
-            meter, {CONF_PROSUMER_COEFFICIENT: 0.0}
-        )
+        hass, _, _, storage = _storage_hass(meter, {CONF_PROSUMER_COEFFICIENT: 0.0})
         payload = {
             "start": "2026-08-01",
             "end": "2026-08-31",
@@ -336,9 +336,10 @@ class TestCanonicalNetMetering:
         }
         hourly = {"import": {0: 100.0}}
 
-        with patch(
-            _PATCH_HOURLY, new=AsyncMock(return_value=hourly)
-        ), patch(_PATCH_MONTHLY, new=AsyncMock(return_value={})):
+        with (
+            patch(_PATCH_HOURLY, new=AsyncMock(return_value=hourly)),
+            patch(_PATCH_MONTHLY, new=AsyncMock(return_value={})),
+        ):
             first = await async_verify_period_data(hass, payload)
             second = await async_verify_period_data(hass, payload)
 
@@ -363,9 +364,10 @@ class TestCanonicalNetMetering:
             ]
         )
 
-        with patch(
-            _PATCH_HOURLY, new=AsyncMock(return_value=hourly)
-        ), patch(_PATCH_MONTHLY, new=AsyncMock(return_value={})):
+        with (
+            patch(_PATCH_HOURLY, new=AsyncMock(return_value=hourly)),
+            patch(_PATCH_MONTHLY, new=AsyncMock(return_value={})),
+        ):
             third = await async_verify_period_data(hass, payload)
 
         assert third.get("kwh_source") == "canonical"
@@ -382,9 +384,10 @@ class TestCanonicalNetMetering:
             "meter_id": "10000002",
             "bank_open_1": 40.0,
         }
-        with patch(
-            _PATCH_HOURLY, new=AsyncMock(return_value=_wisniowa_hourly())
-        ), patch(_PATCH_MONTHLY, new=AsyncMock(return_value={})) as monthly_mock:
+        with (
+            patch(_PATCH_HOURLY, new=AsyncMock(return_value=_wisniowa_hourly())),
+            patch(_PATCH_MONTHLY, new=AsyncMock(return_value={})) as monthly_mock,
+        ):
             res = await async_verify_period_data(hass, payload)
 
         monthly_mock.assert_not_awaited()
@@ -417,9 +420,10 @@ class TestCanonicalNetBilling:
             "rcem_pln": 0.20,
         }
 
-        with patch(
-            _PATCH_HOURLY, new=AsyncMock(return_value=hourly)
-        ), patch(_PATCH_MONTHLY, new=AsyncMock(return_value=monthly)):
+        with (
+            patch(_PATCH_HOURLY, new=AsyncMock(return_value=hourly)),
+            patch(_PATCH_MONTHLY, new=AsyncMock(return_value=monthly)),
+        ):
             first = await async_verify_period_data(hass, payload)
 
         assert first["opening_source"] == OPENING_SOURCE_RECORDER
@@ -432,9 +436,10 @@ class TestCanonicalNetBilling:
         assert {p.applicable_month for p in prices} == {6, 7}
 
         coordinator._verify_cache = {}
-        with patch(
-            _PATCH_HOURLY, new=AsyncMock(return_value=hourly)
-        ), patch(_PATCH_MONTHLY, new=AsyncMock(return_value=monthly)) as monthly_mock:
+        with (
+            patch(_PATCH_HOURLY, new=AsyncMock(return_value=hourly)),
+            patch(_PATCH_MONTHLY, new=AsyncMock(return_value=monthly)) as monthly_mock,
+        ):
             second = await async_verify_period_data(hass, payload)
 
         monthly_mock.assert_not_awaited()
@@ -460,16 +465,18 @@ class TestCanonicalNetBilling:
             "meter_id": "10000001",
             "rcem_pln": 0.29453,
         }
-        with patch(
-            _PATCH_HOURLY, new=AsyncMock(return_value=hourly)
-        ), patch(_PATCH_MONTHLY, new=AsyncMock(return_value={})):
+        with (
+            patch(_PATCH_HOURLY, new=AsyncMock(return_value=hourly)),
+            patch(_PATCH_MONTHLY, new=AsyncMock(return_value={})),
+        ):
             base = await async_verify_period_data(hass, base_payload)
 
         coordinator._verify_cache = {}
         override_payload = dict(base_payload, rcem_deposit_pln=0.1988)
-        with patch(
-            _PATCH_HOURLY, new=AsyncMock(return_value=hourly)
-        ), patch(_PATCH_MONTHLY, new=AsyncMock(return_value={})):
+        with (
+            patch(_PATCH_HOURLY, new=AsyncMock(return_value=hourly)),
+            patch(_PATCH_MONTHLY, new=AsyncMock(return_value={})),
+        ):
             override = await async_verify_period_data(hass, override_payload)
 
         assert override["rcem"] == 0.29453
@@ -521,9 +528,10 @@ class TestMidMonthService:
                 "export_2": 100.0,
             }
         }
-        with patch(
-            _PATCH_HOURLY, new=AsyncMock(return_value=_wisniowa_hourly())
-        ), patch(_PATCH_MONTHLY, new=AsyncMock(return_value=monthly)):
+        with (
+            patch(_PATCH_HOURLY, new=AsyncMock(return_value=_wisniowa_hourly())),
+            patch(_PATCH_MONTHLY, new=AsyncMock(return_value=monthly)),
+        ):
             res = await async_verify_period_data(
                 hass,
                 {
@@ -555,9 +563,10 @@ class TestMidMonthService:
                 }
             }
         }
-        with patch(
-            _PATCH_HOURLY, new=AsyncMock(return_value=_wisniowa_hourly())
-        ), patch(_PATCH_MONTHLY, new=AsyncMock(return_value={})):
+        with (
+            patch(_PATCH_HOURLY, new=AsyncMock(return_value=_wisniowa_hourly())),
+            patch(_PATCH_MONTHLY, new=AsyncMock(return_value={})),
+        ):
             res = await async_verify_period_data(
                 hass,
                 {
@@ -584,7 +593,11 @@ class TestBankConsistency:
         )
 
         months = trailing_months(date.today(), 13)[-4:-1]  # 3 months before now
-        vals = [(10.0, 100.0, 0.0, 50.0), (20.0, 120.0, 5.0, 60.0), (30.0, 80.0, 10.0, 40.0)]
+        vals = [
+            (10.0, 100.0, 0.0, 50.0),
+            (20.0, 120.0, 5.0, 60.0),
+            (30.0, 80.0, 10.0, 40.0),
+        ]
         monthly = {}
         for (y, m), (i1, e1, i2, e2) in zip(months, vals, strict=True):
             monthly[(y, m)] = {
@@ -603,9 +616,10 @@ class TestBankConsistency:
             _net_metering_meter(), {CONF_PROSUMER_COEFFICIENT: 0.8}
         )
         today = date.today()
-        with patch(
-            _PATCH_HOURLY, new=AsyncMock(return_value=_wisniowa_hourly())
-        ), patch(_PATCH_MONTHLY, new=AsyncMock(return_value=monthly)):
+        with (
+            patch(_PATCH_HOURLY, new=AsyncMock(return_value=_wisniowa_hourly())),
+            patch(_PATCH_MONTHLY, new=AsyncMock(return_value=monthly)),
+        ):
             res = await async_verify_period_data(
                 hass,
                 {

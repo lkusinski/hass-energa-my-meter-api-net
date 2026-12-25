@@ -29,9 +29,7 @@ def _sensor(result):
         EnergaPeriodVerificationSensor,
     )
 
-    coordinator = SimpleNamespace(
-        _verify_result={"10000001": result} if result else {}
-    )
+    coordinator = SimpleNamespace(_verify_result={"10000001": result} if result else {})
     return EnergaPeriodVerificationSensor(
         coordinator=coordinator,
         meter_id="10000001",
@@ -281,7 +279,6 @@ class TestProfileForecastTaskCancellation:
         coordinator._profile_forecast_task = None
         # No ``_synth_tasks`` attribute (pre-init / torn-down instance).
         await coordinator.async_shutdown()
-
 
     @pytest.mark.asyncio
     async def test_schedule_profile_refresh_returns_immediately(self):

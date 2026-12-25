@@ -3,7 +3,8 @@
 Reference: Energa HA Skorygowana Architektura Docelowa (04.09.2026), Rozdział 9 & 10.
 Invariants:
 - Strictly validates StatisticData and StatisticMetaData before passing to HA Core.
-- Guarantees monotonic non-decreasing sums (prevents negative jumps and recorder resets).
+- Guarantees monotonic non-decreasing sums (prevents negative jumps and recorder
+  resets).
 - Enforces physical spike guard (< MAX_HOURLY_KWH).
 - Isolates domain logic from direct HA Recorder I/O.
 - Supports both stable canonical PPE-based IDs and legacy entity statistic IDs.
@@ -33,8 +34,11 @@ except ImportError:
             for k, v in kwargs.items():
                 setattr(self, k, v)
 
-    def async_import_statistics(hass: Any, metadata: Any, statistics: list[dict]) -> None:
+    def async_import_statistics(
+        hass: Any, metadata: Any, statistics: list[dict]
+    ) -> None:
         pass
+
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -95,11 +99,13 @@ def validate_and_clean_statistics(
         else:
             running_sum += state
 
-        cleaned.append({
-            "start": dt,
-            "state": round(state, 4),
-            "sum": round(running_sum, 4),
-        })
+        cleaned.append(
+            {
+                "start": dt,
+                "state": round(state, 4),
+                "sum": round(running_sum, 4),
+            }
+        )
 
     return cleaned
 
@@ -169,7 +175,9 @@ class RecorderAdapter:
             last_known_sum=effective_last_sum,
         )
         if not clean_stats:
-            _LOGGER.debug("No valid statistics to import for %s after cleaning", stat_id)
+            _LOGGER.debug(
+                "No valid statistics to import for %s after cleaning", stat_id
+            )
             return 0
 
         self._highest_sums[stat_id] = max(effective_last_sum, clean_stats[-1]["sum"])
@@ -268,7 +276,11 @@ class RecorderAdapter:
                 if isinstance(raw_start, (int, float)):
                     dt = datetime.fromtimestamp(raw_start, tz=timezone.utc)
                 elif isinstance(raw_start, datetime):
-                    dt = raw_start if raw_start.tzinfo else raw_start.replace(tzinfo=timezone.utc)
+                    dt = (
+                        raw_start
+                        if raw_start.tzinfo
+                        else raw_start.replace(tzinfo=timezone.utc)
+                    )
                 else:
                     continue
 
@@ -285,6 +297,7 @@ class RecorderAdapter:
 
             return hourly_map
         except Exception as err:
-            _LOGGER.warning("Could not fetch hourly statistics for %s: %s", statistic_id, err)
+            _LOGGER.warning(
+                "Could not fetch hourly statistics for %s: %s", statistic_id, err
+            )
             return {}
-

@@ -283,14 +283,15 @@ class TestCollectMonthlyFlows:
                 {"start": datetime(2026, 7, 3, tzinfo=timezone.utc), "change": 5.0},
             ],
         }
-        with patch.object(
-            svc,
-            "_statistic_id_for",
-            side_effect=lambda hass, mid, serial, suffix: f"id_{suffix}",
-        ), patch.object(svc, "get_instance") as gi:
-            gi.return_value.async_add_executor_job = AsyncMock(
-                return_value=fake_stats
-            )
+        with (
+            patch.object(
+                svc,
+                "_statistic_id_for",
+                side_effect=lambda hass, mid, serial, suffix: f"id_{suffix}",
+            ),
+            patch.object(svc, "get_instance") as gi,
+        ):
+            gi.return_value.async_add_executor_job = AsyncMock(return_value=fake_stats)
             monthly = await svc._collect_monthly_flows(
                 hass,
                 _prosumer_meter(),
@@ -329,14 +330,15 @@ class TestCollectMonthlyFlows:
                 },
             ],
         }
-        with patch.object(
-            svc,
-            "_statistic_id_for",
-            side_effect=lambda hass, mid, serial, suffix: f"id_{suffix}",
-        ), patch.object(svc, "get_instance") as gi:
-            gi.return_value.async_add_executor_job = AsyncMock(
-                return_value=fake_stats
-            )
+        with (
+            patch.object(
+                svc,
+                "_statistic_id_for",
+                side_effect=lambda hass, mid, serial, suffix: f"id_{suffix}",
+            ),
+            patch.object(svc, "get_instance") as gi,
+        ):
+            gi.return_value.async_add_executor_job = AsyncMock(return_value=fake_stats)
             monthly = await svc._collect_monthly_flows(
                 hass,
                 _prosumer_meter(),
@@ -356,14 +358,15 @@ class TestCollectMonthlyFlows:
                 {"start": datetime(2026, 7, 2, tzinfo=timezone.utc), "sum": 15.0},
             ]
         }
-        with patch.object(
-            svc,
-            "_statistic_id_for",
-            side_effect=lambda hass, mid, serial, suffix: f"id_{suffix}",
-        ), patch.object(svc, "get_instance") as gi:
-            gi.return_value.async_add_executor_job = AsyncMock(
-                return_value=fake_stats
-            )
+        with (
+            patch.object(
+                svc,
+                "_statistic_id_for",
+                side_effect=lambda hass, mid, serial, suffix: f"id_{suffix}",
+            ),
+            patch.object(svc, "get_instance") as gi,
+        ):
+            gi.return_value.async_add_executor_job = AsyncMock(return_value=fake_stats)
             monthly = await svc._collect_monthly_flows(
                 hass,
                 _prosumer_meter(),
@@ -375,11 +378,14 @@ class TestCollectMonthlyFlows:
     async def test_recorder_failure_returns_empty(self):
         from custom_components.energa_mobile import services as svc
 
-        with patch.object(
-            svc,
-            "_statistic_id_for",
-            side_effect=lambda hass, mid, serial, suffix: f"id_{suffix}",
-        ), patch.object(svc, "get_instance") as gi:
+        with (
+            patch.object(
+                svc,
+                "_statistic_id_for",
+                side_effect=lambda hass, mid, serial, suffix: f"id_{suffix}",
+            ),
+            patch.object(svc, "get_instance") as gi,
+        ):
             gi.return_value.async_add_executor_job = AsyncMock(
                 side_effect=RuntimeError("boom")
             )
@@ -401,9 +407,7 @@ def _hass_with_meter(meter: dict, options: dict):
     coordinator._verify_cache = {}
     coordinator._rce_cache = None
     hass.config_entries.async_entries = MagicMock(return_value=[entry])
-    hass.data = {
-        DOMAIN: {"entry_1": {"coordinator": coordinator, "api": MagicMock()}}
-    }
+    hass.data = {DOMAIN: {"entry_1": {"coordinator": coordinator, "api": MagicMock()}}}
     return hass, entry
 
 
@@ -422,16 +426,19 @@ def _prosumer_meter() -> dict:
 class TestVerifyPeriodOpeningBalances:
     @pytest.mark.asyncio
     async def test_net_metering_bank_open_reconstructed_and_used(self):
-        hass, _ = _hass_with_meter(
-            _prosumer_meter(), {CONF_PROSUMER_COEFFICIENT: 0.8}
-        )
-        with patch(
-            "custom_components.energa_mobile.services._collect_meter_hourly",
-            new=AsyncMock(return_value={"import_1": {0: 100.0}, "export_1": {0: 0.0}}),
-        ), patch(
-            "custom_components.energa_mobile.services._collect_monthly_flows",
-            new=AsyncMock(
-                return_value={(2026, 7): {"import": 0.0, "export": 200.0}}
+        hass, _ = _hass_with_meter(_prosumer_meter(), {CONF_PROSUMER_COEFFICIENT: 0.8})
+        with (
+            patch(
+                "custom_components.energa_mobile.services._collect_meter_hourly",
+                new=AsyncMock(
+                    return_value={"import_1": {0: 100.0}, "export_1": {0: 0.0}}
+                ),
+            ),
+            patch(
+                "custom_components.energa_mobile.services._collect_monthly_flows",
+                new=AsyncMock(
+                    return_value={(2026, 7): {"import": 0.0, "export": 200.0}}
+                ),
             ),
         ):
             res = await async_verify_period_data(
@@ -446,16 +453,17 @@ class TestVerifyPeriodOpeningBalances:
 
     @pytest.mark.asyncio
     async def test_manual_bank_open_override_skips_history(self):
-        hass, _ = _hass_with_meter(
-            _prosumer_meter(), {CONF_PROSUMER_COEFFICIENT: 0.8}
-        )
-        with patch(
-            "custom_components.energa_mobile.services._collect_meter_hourly",
-            new=AsyncMock(return_value={"import_1": {0: 100.0}}),
-        ), patch(
-            "custom_components.energa_mobile.services._collect_monthly_flows",
-            new=AsyncMock(return_value={}),
-        ) as monthly_mock:
+        hass, _ = _hass_with_meter(_prosumer_meter(), {CONF_PROSUMER_COEFFICIENT: 0.8})
+        with (
+            patch(
+                "custom_components.energa_mobile.services._collect_meter_hourly",
+                new=AsyncMock(return_value={"import_1": {0: 100.0}}),
+            ),
+            patch(
+                "custom_components.energa_mobile.services._collect_monthly_flows",
+                new=AsyncMock(return_value={}),
+            ) as monthly_mock,
+        ):
             res = await async_verify_period_data(
                 hass,
                 {
@@ -471,14 +479,10 @@ class TestVerifyPeriodOpeningBalances:
 
     @pytest.mark.asyncio
     async def test_net_billing_deposit_open_override(self):
-        hass, _ = _hass_with_meter(
-            _prosumer_meter(), {CONF_PROSUMER_COEFFICIENT: 0.0}
-        )
+        hass, _ = _hass_with_meter(_prosumer_meter(), {CONF_PROSUMER_COEFFICIENT: 0.0})
         with patch(
             "custom_components.energa_mobile.services._collect_meter_hourly",
-            new=AsyncMock(
-                return_value={"import_1": {0: 10.0}, "export_1": {0: 100.0}}
-            ),
+            new=AsyncMock(return_value={"import_1": {0: 10.0}, "export_1": {0: 100.0}}),
         ):
             res = await async_verify_period_data(
                 hass,
@@ -498,14 +502,10 @@ class TestVerifyPeriodOpeningBalances:
 
     @pytest.mark.asyncio
     async def test_net_billing_without_opening_flags_unknown(self):
-        hass, _ = _hass_with_meter(
-            _prosumer_meter(), {CONF_PROSUMER_COEFFICIENT: 0.0}
-        )
+        hass, _ = _hass_with_meter(_prosumer_meter(), {CONF_PROSUMER_COEFFICIENT: 0.0})
         with patch(
             "custom_components.energa_mobile.services._collect_meter_hourly",
-            new=AsyncMock(
-                return_value={"import_1": {0: 10.0}, "export_1": {0: 100.0}}
-            ),
+            new=AsyncMock(return_value={"import_1": {0: 10.0}, "export_1": {0: 100.0}}),
         ):
             res = await async_verify_period_data(
                 hass,
@@ -523,17 +523,18 @@ class TestVerifyPeriodOpeningBalances:
     @pytest.mark.asyncio
     async def test_net_metering_bank_from_coordinator_monthly_cache(self):
         """Recorder empty but the coordinator/API monthly cache has export."""
-        hass, _ = _hass_with_meter(
-            _prosumer_meter(), {CONF_PROSUMER_COEFFICIENT: 0.8}
-        )
+        hass, _ = _hass_with_meter(_prosumer_meter(), {CONF_PROSUMER_COEFFICIENT: 0.8})
         coordinator = hass.data[DOMAIN]["entry_1"]["coordinator"]
         coordinator._monthly = {"1": {(2026, 7): {"import": 0.0, "export": 200.0}}}
-        with patch(
-            "custom_components.energa_mobile.services._collect_meter_hourly",
-            new=AsyncMock(return_value={"import_1": {0: 100.0}}),
-        ), patch(
-            "custom_components.energa_mobile.services._collect_monthly_flows",
-            new=AsyncMock(return_value={}),
+        with (
+            patch(
+                "custom_components.energa_mobile.services._collect_meter_hourly",
+                new=AsyncMock(return_value={"import_1": {0: 100.0}}),
+            ),
+            patch(
+                "custom_components.energa_mobile.services._collect_monthly_flows",
+                new=AsyncMock(return_value={}),
+            ),
         ):
             res = await async_verify_period_data(
                 hass,
@@ -546,16 +547,17 @@ class TestVerifyPeriodOpeningBalances:
     @pytest.mark.asyncio
     async def test_zero_bank_with_export_history_is_known(self):
         """A fully consumed warehouse with export history is a valid 0 kWh."""
-        hass, _ = _hass_with_meter(
-            _prosumer_meter(), {CONF_PROSUMER_COEFFICIENT: 0.8}
-        )
-        with patch(
-            "custom_components.energa_mobile.services._collect_meter_hourly",
-            new=AsyncMock(return_value={"import_1": {0: 100.0}}),
-        ), patch(
-            "custom_components.energa_mobile.services._collect_monthly_flows",
-            new=AsyncMock(
-                return_value={(2026, 7): {"import": 200.0, "export": 100.0}}
+        hass, _ = _hass_with_meter(_prosumer_meter(), {CONF_PROSUMER_COEFFICIENT: 0.8})
+        with (
+            patch(
+                "custom_components.energa_mobile.services._collect_meter_hourly",
+                new=AsyncMock(return_value={"import_1": {0: 100.0}}),
+            ),
+            patch(
+                "custom_components.energa_mobile.services._collect_monthly_flows",
+                new=AsyncMock(
+                    return_value={(2026, 7): {"import": 200.0, "export": 100.0}}
+                ),
             ),
         ):
             res = await async_verify_period_data(
@@ -647,14 +649,18 @@ class TestWisniowaServiceAcceptance:
         async def _run():
             # June flows BEFORE the July-1 period start; ``change`` (not
             # ``state``) must drive the FIFO warehouse: L1 752, L2 606 kWh.
-            with patch(
-                "custom_components.energa_mobile.services._collect_meter_hourly",
-                new=AsyncMock(return_value=_wisniowa_hourly()),
-            ), patch.object(
-                svc,
-                "_statistic_id_for",
-                side_effect=lambda hass, mid, serial, suffix: f"id_{suffix}",
-            ), patch.object(svc, "get_instance") as gi:
+            with (
+                patch(
+                    "custom_components.energa_mobile.services._collect_meter_hourly",
+                    new=AsyncMock(return_value=_wisniowa_hourly()),
+                ),
+                patch.object(
+                    svc,
+                    "_statistic_id_for",
+                    side_effect=lambda hass, mid, serial, suffix: f"id_{suffix}",
+                ),
+                patch.object(svc, "get_instance") as gi,
+            ):
                 gi.return_value.async_add_executor_job = AsyncMock(
                     return_value=_wisniowa_change_stats()
                 )
@@ -701,9 +707,7 @@ class TestWisniowaServiceAcceptance:
         table, so the real FES/00042 invoice is reproduced without
         hand-entering any tariff rate.
         """
-        res = await self._run_with_change_stats(
-            {CONF_PROSUMER_COEFFICIENT: 0.8}
-        )
+        res = await self._run_with_change_stats({CONF_PROSUMER_COEFFICIENT: 0.8})
         assert res["old_system"] is True
         assert res["fee_source"] == "product"
         self._assert_real_invoice(res)
@@ -724,12 +728,15 @@ class TestWisniowaServiceAcceptance:
     async def test_zero_bank_on_positive_import_flags_unknown(self):
         """A 0/0 warehouse reconstruction must not silently overcharge."""
         hass, _ = _hass_with_meter(_wisniowa_meter(), _wisniowa_options())
-        with patch(
-            "custom_components.energa_mobile.services._collect_meter_hourly",
-            new=AsyncMock(return_value=_wisniowa_hourly()),
-        ), patch(
-            "custom_components.energa_mobile.services._collect_monthly_flows",
-            new=AsyncMock(return_value={(2026, 7): {"import_1": 10.0}}),
+        with (
+            patch(
+                "custom_components.energa_mobile.services._collect_meter_hourly",
+                new=AsyncMock(return_value=_wisniowa_hourly()),
+            ),
+            patch(
+                "custom_components.energa_mobile.services._collect_monthly_flows",
+                new=AsyncMock(return_value={(2026, 7): {"import_1": 10.0}}),
+            ),
         ):
             res = await async_verify_period_data(
                 hass,
@@ -817,22 +824,25 @@ class TestAgrestowaServiceAcceptance:
         _api_for(hass).async_fetch_official_rcem_map = AsyncMock(
             return_value={(2026, 7): 0.26288}
         )
-        with patch(
-            "custom_components.energa_mobile.services._collect_meter_hourly",
-            new=AsyncMock(return_value=_agrestowa_hourly()),
-        ), patch(
-            "custom_components.energa_mobile.services._collect_monthly_flows",
-            new=AsyncMock(
-                return_value={
-                    (2026, 7): {
-                        "import_1": 204.0,
-                        "import_2": 266.0,
-                        "export_1": 356.0,
-                        "export_2": 220.0,
-                    }
-                }
+        with (
+            patch(
+                "custom_components.energa_mobile.services._collect_meter_hourly",
+                new=AsyncMock(return_value=_agrestowa_hourly()),
             ),
-        ) as monthly_mock:
+            patch(
+                "custom_components.energa_mobile.services._collect_monthly_flows",
+                new=AsyncMock(
+                    return_value={
+                        (2026, 7): {
+                            "import_1": 204.0,
+                            "import_2": 266.0,
+                            "export_1": 356.0,
+                            "export_2": 220.0,
+                        }
+                    }
+                ),
+            ) as monthly_mock,
+        ):
             res = await async_verify_period_data(
                 hass,
                 {
@@ -858,12 +868,15 @@ class TestAgrestowaServiceAcceptance:
     @pytest.mark.asyncio
     async def test_missing_history_flags_unknown_with_warning(self):
         hass, _ = _hass_with_meter(_agrestowa_meter(), _agrestowa_options())
-        with patch(
-            "custom_components.energa_mobile.services._collect_meter_hourly",
-            new=AsyncMock(return_value=_agrestowa_hourly()),
-        ), patch(
-            "custom_components.energa_mobile.services._collect_monthly_flows",
-            new=AsyncMock(return_value={}),
+        with (
+            patch(
+                "custom_components.energa_mobile.services._collect_meter_hourly",
+                new=AsyncMock(return_value=_agrestowa_hourly()),
+            ),
+            patch(
+                "custom_components.energa_mobile.services._collect_monthly_flows",
+                new=AsyncMock(return_value={}),
+            ),
         ):
             res = await async_verify_period_data(
                 hass,
@@ -889,20 +902,23 @@ class TestAgrestowaServiceAcceptance:
         _api_for(hass).async_fetch_official_rcem_map = AsyncMock(
             return_value={(2026, 7): 0.26288, (2026, 8): 0.29453}
         )
-        with patch(
-            "custom_components.energa_mobile.services._collect_meter_hourly",
-            new=AsyncMock(return_value=_agrestowa_hourly()),
-        ), patch(
-            "custom_components.energa_mobile.services._collect_monthly_flows",
-            new=AsyncMock(
-                return_value={
-                    (2026, 7): {
-                        "import_1": 204.0,
-                        "import_2": 266.0,
-                        "export_1": 356.0,
-                        "export_2": 220.0,
+        with (
+            patch(
+                "custom_components.energa_mobile.services._collect_meter_hourly",
+                new=AsyncMock(return_value=_agrestowa_hourly()),
+            ),
+            patch(
+                "custom_components.energa_mobile.services._collect_monthly_flows",
+                new=AsyncMock(
+                    return_value={
+                        (2026, 7): {
+                            "import_1": 204.0,
+                            "import_2": 266.0,
+                            "export_1": 356.0,
+                            "export_2": 220.0,
+                        }
                     }
-                }
+                ),
             ),
         ):
             res = await async_verify_period_data(
@@ -925,12 +941,15 @@ class TestAgrestowaServiceAcceptance:
         _api_for(hass).async_fetch_official_rcem_map = AsyncMock(
             return_value={(2026, 8): 0.29453}
         )
-        with patch(
-            "custom_components.energa_mobile.services._collect_meter_hourly",
-            new=AsyncMock(return_value=_agrestowa_hourly()),
-        ), patch(
-            "custom_components.energa_mobile.services._collect_monthly_flows",
-            new=AsyncMock(return_value={}),
+        with (
+            patch(
+                "custom_components.energa_mobile.services._collect_meter_hourly",
+                new=AsyncMock(return_value=_agrestowa_hourly()),
+            ),
+            patch(
+                "custom_components.energa_mobile.services._collect_monthly_flows",
+                new=AsyncMock(return_value={}),
+            ),
         ):
             res = await async_verify_period_data(
                 hass,
@@ -950,12 +969,15 @@ class TestAgrestowaServiceAcceptance:
     async def test_option_fallback_when_pse_unavailable(self):
         hass, _ = _hass_with_meter(_agrestowa_meter(), _agrestowa_options())
         _api_for(hass).async_fetch_official_rcem_map = AsyncMock(return_value={})
-        with patch(
-            "custom_components.energa_mobile.services._collect_meter_hourly",
-            new=AsyncMock(return_value=_agrestowa_hourly()),
-        ), patch(
-            "custom_components.energa_mobile.services._collect_monthly_flows",
-            new=AsyncMock(return_value={}),
+        with (
+            patch(
+                "custom_components.energa_mobile.services._collect_meter_hourly",
+                new=AsyncMock(return_value=_agrestowa_hourly()),
+            ),
+            patch(
+                "custom_components.energa_mobile.services._collect_monthly_flows",
+                new=AsyncMock(return_value={}),
+            ),
         ):
             res = await async_verify_period_data(
                 hass,
@@ -975,24 +997,25 @@ class TestNetBillingAutoDeposit:
 
     @pytest.mark.asyncio
     async def test_nonzero_opening_from_history_is_used(self):
-        hass, _ = _hass_with_meter(
-            _prosumer_meter(), {CONF_PROSUMER_COEFFICIENT: 0.0}
-        )
+        hass, _ = _hass_with_meter(_prosumer_meter(), {CONF_PROSUMER_COEFFICIENT: 0.0})
         _api_for(hass).async_fetch_official_rcem_map = AsyncMock(
             return_value={(2026, 6): 0.20}
         )
-        with patch(
-            "custom_components.energa_mobile.services._collect_meter_hourly",
-            new=AsyncMock(
-                return_value={"import_1": {0: 10.0}, "export_1": {0: 60.0}}
+        with (
+            patch(
+                "custom_components.energa_mobile.services._collect_meter_hourly",
+                new=AsyncMock(
+                    return_value={"import_1": {0: 10.0}, "export_1": {0: 60.0}}
+                ),
             ),
-        ), patch(
-            "custom_components.energa_mobile.services._collect_monthly_flows",
-            new=AsyncMock(
-                return_value={
-                    (2026, 6): {"import": 0.0, "export": 100.0},
-                    (2026, 7): {"import": 10.0, "export": 0.0},
-                }
+            patch(
+                "custom_components.energa_mobile.services._collect_monthly_flows",
+                new=AsyncMock(
+                    return_value={
+                        (2026, 6): {"import": 0.0, "export": 100.0},
+                        (2026, 7): {"import": 10.0, "export": 0.0},
+                    }
+                ),
             ),
         ):
             res = await async_verify_period_data(
@@ -1012,18 +1035,19 @@ class TestNetBillingAutoDeposit:
 
     @pytest.mark.asyncio
     async def test_manual_override_skips_reconstruction(self):
-        hass, _ = _hass_with_meter(
-            _prosumer_meter(), {CONF_PROSUMER_COEFFICIENT: 0.0}
-        )
-        with patch(
-            "custom_components.energa_mobile.services._collect_meter_hourly",
-            new=AsyncMock(
-                return_value={"import_1": {0: 10.0}, "export_1": {0: 60.0}}
+        hass, _ = _hass_with_meter(_prosumer_meter(), {CONF_PROSUMER_COEFFICIENT: 0.0})
+        with (
+            patch(
+                "custom_components.energa_mobile.services._collect_meter_hourly",
+                new=AsyncMock(
+                    return_value={"import_1": {0: 10.0}, "export_1": {0: 60.0}}
+                ),
             ),
-        ), patch(
-            "custom_components.energa_mobile.services._collect_monthly_flows",
-            new=AsyncMock(return_value={}),
-        ) as monthly_mock:
+            patch(
+                "custom_components.energa_mobile.services._collect_monthly_flows",
+                new=AsyncMock(return_value={}),
+            ) as monthly_mock,
+        ):
             res = await async_verify_period_data(
                 hass,
                 {
@@ -1041,19 +1065,20 @@ class TestNetBillingAutoDeposit:
 
     @pytest.mark.asyncio
     async def test_missing_historical_rcem_falls_back_with_warning(self):
-        hass, _ = _hass_with_meter(
-            _prosumer_meter(), {CONF_PROSUMER_COEFFICIENT: 0.0}
-        )
+        hass, _ = _hass_with_meter(_prosumer_meter(), {CONF_PROSUMER_COEFFICIENT: 0.0})
         _api_for(hass).async_fetch_official_rcem_map = AsyncMock(return_value={})
-        with patch(
-            "custom_components.energa_mobile.services._collect_meter_hourly",
-            new=AsyncMock(
-                return_value={"import_1": {0: 10.0}, "export_1": {0: 60.0}}
+        with (
+            patch(
+                "custom_components.energa_mobile.services._collect_meter_hourly",
+                new=AsyncMock(
+                    return_value={"import_1": {0: 10.0}, "export_1": {0: 60.0}}
+                ),
             ),
-        ), patch(
-            "custom_components.energa_mobile.services._collect_monthly_flows",
-            new=AsyncMock(
-                return_value={(2026, 7): {"import": 0.0, "export": 100.0}}
+            patch(
+                "custom_components.energa_mobile.services._collect_monthly_flows",
+                new=AsyncMock(
+                    return_value={(2026, 7): {"import": 0.0, "export": 100.0}}
+                ),
             ),
         ):
             res = await async_verify_period_data(
@@ -1072,24 +1097,23 @@ class TestNetBillingAutoDeposit:
 
     @pytest.mark.asyncio
     async def test_history_falls_back_to_coordinator_monthly_cache(self):
-        hass, _ = _hass_with_meter(
-            _prosumer_meter(), {CONF_PROSUMER_COEFFICIENT: 0.0}
-        )
+        hass, _ = _hass_with_meter(_prosumer_meter(), {CONF_PROSUMER_COEFFICIENT: 0.0})
         coordinator = hass.data[DOMAIN]["entry_1"]["coordinator"]
-        coordinator._monthly = {
-            "1": {(2026, 7): {"import": 0.0, "export": 100.0}}
-        }
+        coordinator._monthly = {"1": {(2026, 7): {"import": 0.0, "export": 100.0}}}
         _api_for(hass).async_fetch_official_rcem_map = AsyncMock(
             return_value={(2026, 7): 0.20}
         )
-        with patch(
-            "custom_components.energa_mobile.services._collect_meter_hourly",
-            new=AsyncMock(
-                return_value={"import_1": {0: 10.0}, "export_1": {0: 60.0}}
+        with (
+            patch(
+                "custom_components.energa_mobile.services._collect_meter_hourly",
+                new=AsyncMock(
+                    return_value={"import_1": {0: 10.0}, "export_1": {0: 60.0}}
+                ),
             ),
-        ), patch(
-            "custom_components.energa_mobile.services._collect_monthly_flows",
-            new=AsyncMock(return_value={}),
+            patch(
+                "custom_components.energa_mobile.services._collect_monthly_flows",
+                new=AsyncMock(return_value={}),
+            ),
         ):
             res = await async_verify_period_data(
                 hass,
@@ -1120,12 +1144,15 @@ class TestServiceFeeSource:
             "tariff": "G12W",
         }
         hass, _ = _hass_with_meter(consumer, {})
-        with patch(
-            "custom_components.energa_mobile.services._collect_meter_hourly",
-            new=AsyncMock(return_value={"import_1": {0: 100.0}}),
-        ), patch(
-            "custom_components.energa_mobile.services._collect_monthly_flows",
-            new=AsyncMock(return_value={}),
+        with (
+            patch(
+                "custom_components.energa_mobile.services._collect_meter_hourly",
+                new=AsyncMock(return_value={"import_1": {0: 100.0}}),
+            ),
+            patch(
+                "custom_components.energa_mobile.services._collect_monthly_flows",
+                new=AsyncMock(return_value={}),
+            ),
         ):
             res = await async_verify_period_data(
                 hass,
@@ -1138,17 +1165,18 @@ class TestServiceFeeSource:
     async def test_product_inferred_from_settlement_system(self):
         # Net-metering prosumer without explicit rates/product -> the
         # "Oferta Podstawowa" product table (Wiśniowa) is used automatically.
-        hass, _ = _hass_with_meter(
-            _prosumer_meter(), {CONF_PROSUMER_COEFFICIENT: 0.8}
-        )
-        with patch(
-            "custom_components.energa_mobile.services._collect_meter_hourly",
-            new=AsyncMock(
-                return_value={"import_1": {0: 100.0}, "export_1": {0: 0.0}}
+        hass, _ = _hass_with_meter(_prosumer_meter(), {CONF_PROSUMER_COEFFICIENT: 0.8})
+        with (
+            patch(
+                "custom_components.energa_mobile.services._collect_meter_hourly",
+                new=AsyncMock(
+                    return_value={"import_1": {0: 100.0}, "export_1": {0: 0.0}}
+                ),
             ),
-        ), patch(
-            "custom_components.energa_mobile.services._collect_monthly_flows",
-            new=AsyncMock(return_value={}),
+            patch(
+                "custom_components.energa_mobile.services._collect_monthly_flows",
+                new=AsyncMock(return_value={}),
+            ),
         ):
             res = await async_verify_period_data(
                 hass,
@@ -1162,12 +1190,15 @@ class TestServiceFeeSource:
         # A prosumer entry that never saved a coefficient must not be assumed
         # net-metering: the default table (and its warning) stays honest.
         hass, _ = _hass_with_meter(_prosumer_meter(), {})
-        with patch(
-            "custom_components.energa_mobile.services._collect_meter_hourly",
-            new=AsyncMock(return_value={"import_1": {0: 100.0}}),
-        ), patch(
-            "custom_components.energa_mobile.services._collect_monthly_flows",
-            new=AsyncMock(return_value={}),
+        with (
+            patch(
+                "custom_components.energa_mobile.services._collect_meter_hourly",
+                new=AsyncMock(return_value={"import_1": {0: 100.0}}),
+            ),
+            patch(
+                "custom_components.energa_mobile.services._collect_monthly_flows",
+                new=AsyncMock(return_value={}),
+            ),
         ):
             res = await async_verify_period_data(
                 hass,
@@ -1189,14 +1220,7 @@ class TestServiceFeeSource:
         # Explicit product wins; inference is used only when nothing is set.
         assert fee_source({"tariff_product": PRODUCT_G12W_OFERTA})[0] == "product"
         assert fee_source({}, old_system=True)[0] == "product"
-        assert (
-            fee_source({}, old_system=False)[0] == "product"
-        )
-        assert (
-            fee_source({}, tariff="G12W", old_system=True)
-            == ("product", [])
-        )
+        assert fee_source({}, old_system=False)[0] == "product"
+        assert fee_source({}, tariff="G12W", old_system=True) == ("product", [])
         assert fee_source({}, old_system=None)[0] == "defaults"
-        assert (
-            fee_source({"tariff_product": PRODUCT_G12W_URZEDOWA})[0] == "product"
-        )
+        assert fee_source({"tariff_product": PRODUCT_G12W_URZEDOWA})[0] == "product"

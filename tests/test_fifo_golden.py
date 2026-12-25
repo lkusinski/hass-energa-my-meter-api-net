@@ -34,7 +34,9 @@ def test_fixture_is_complete():
     assert {name for name, *_ in DUAL_CASES} == set(_GOLDEN["dual"])
 
 
-@pytest.mark.parametrize("name,flows,coeff,today", SINGLE_CASES, ids=[c[0] for c in SINGLE_CASES])
+@pytest.mark.parametrize(
+    "name,flows,coeff,today", SINGLE_CASES, ids=[c[0] for c in SINGLE_CASES]
+)
 def test_single_zone_golden(name, flows, coeff, today):
     expected = _GOLDEN["single"][name]
     bank, detail = fifo_kwh_bank(flows, coeff, today=today)
@@ -42,7 +44,9 @@ def test_single_zone_golden(name, flows, coeff, today):
     assert detail == expected["detail"], f"{name}: detail drifted"
 
 
-@pytest.mark.parametrize("name,l1,l2,coeff,today", DUAL_CASES, ids=[c[0] for c in DUAL_CASES])
+@pytest.mark.parametrize(
+    "name,l1,l2,coeff,today", DUAL_CASES, ids=[c[0] for c in DUAL_CASES]
+)
 def test_dual_zone_golden(name, l1, l2, coeff, today):
     expected = _GOLDEN["dual"][name]
     bank, detail = fifo_dual_zone_kwh_bank(l1, l2, coeff, today=today)
@@ -50,7 +54,9 @@ def test_dual_zone_golden(name, l1, l2, coeff, today):
     assert detail == expected["detail"], f"{name}: detail drifted"
 
 
-@pytest.mark.parametrize("name,flows,coeff,today", SINGLE_CASES, ids=[c[0] for c in SINGLE_CASES])
+@pytest.mark.parametrize(
+    "name,flows,coeff,today", SINGLE_CASES, ids=[c[0] for c in SINGLE_CASES]
+)
 def test_pure_layer_matches_production_engine(name, flows, coeff, today):
     """P2.1 invariant: the pure domain layer and production share one algorithm."""
     rows = [
@@ -66,6 +72,12 @@ def test_pure_layer_matches_production_engine(name, flows, coeff, today):
     )
     bank, detail = fifo_kwh_bank(flows, coeff, today=today)
     assert summary.total_active_balance == Decimal(str(bank)), f"{name}: active balance"
-    assert summary.total_expired == Decimal(str(detail["expired_kwh"])), f"{name}: expired"
-    assert summary.total_deposited == Decimal(str(detail["deposits_kwh"])), f"{name}: deposited"
-    assert summary.total_uncovered == Decimal(str(detail["uncovered_kwh"])), f"{name}: uncovered"
+    assert summary.total_expired == Decimal(str(detail["expired_kwh"])), (
+        f"{name}: expired"
+    )
+    assert summary.total_deposited == Decimal(str(detail["deposits_kwh"])), (
+        f"{name}: deposited"
+    )
+    assert summary.total_uncovered == Decimal(str(detail["uncovered_kwh"])), (
+        f"{name}: uncovered"
+    )

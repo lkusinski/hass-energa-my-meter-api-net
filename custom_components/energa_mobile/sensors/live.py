@@ -31,6 +31,7 @@ from ..coordinator import EnergaCoordinator
 
 _LOGGER = logging.getLogger(__name__)
 
+
 class EnergaLiveSensor(CoordinatorEntity, SensorEntity):
     """Live sensor showing actual meter readings."""
 
@@ -90,7 +91,12 @@ class EnergaLiveSensor(CoordinatorEntity, SensorEntity):
                         return float(value)
                     except (ValueError, TypeError):
                         return None
-                elif self._data_key in ("total_minus", "total_minus_1", "total_minus_2", "daily_produkcja"):
+                elif self._data_key in (
+                    "total_minus",
+                    "total_minus_1",
+                    "total_minus_2",
+                    "daily_produkcja",
+                ):
                     return 0.0
 
         _LOGGER.debug(
@@ -100,7 +106,8 @@ class EnergaLiveSensor(CoordinatorEntity, SensorEntity):
 
 
 class EnergaProsumerBalanceSensor(CoordinatorEntity, SensorEntity):
-    """Prosumer balance sensor: (export − baseline_export) × coeff − (import − baseline_import).
+    """Prosumer balance sensor: (export − baseline_export) × coeff − (import −
+    baseline_import).
 
     INTERNAL intermediate (v0.3.0: diagnostic, hidden by default): the
     user-facing values are Bank kWh/PLN (state) and Magazyn Poziom (%).
@@ -155,7 +162,8 @@ class EnergaProsumerBalanceSensor(CoordinatorEntity, SensorEntity):
 
     @property
     def native_value(self):
-        """Return prosumer balance: (export − baseline) × coeff − (import − baseline)."""
+        """Return prosumer balance: (export − baseline) × coeff − (import −
+        baseline)."""
         totals = self.coordinator._meter_totals.get(str(self._meter_id))
         if not totals:
             return None
@@ -165,9 +173,15 @@ class EnergaProsumerBalanceSensor(CoordinatorEntity, SensorEntity):
 
         mid = str(self._meter_id)
         ser = str(getattr(self, "_serial", ""))
-        coefficient = get_prosumer_coefficient(self._entry.options, meter_id=mid, serial=ser)
-        baseline_import = get_meter_baseline(self._entry.options, "import", meter_id=mid, serial=ser)
-        baseline_export = get_meter_baseline(self._entry.options, "export", meter_id=mid, serial=ser)
+        coefficient = get_prosumer_coefficient(
+            self._entry.options, meter_id=mid, serial=ser
+        )
+        baseline_import = get_meter_baseline(
+            self._entry.options, "import", meter_id=mid, serial=ser
+        )
+        baseline_export = get_meter_baseline(
+            self._entry.options, "export", meter_id=mid, serial=ser
+        )
 
         net_export = current_export - baseline_export
         net_import = current_import - baseline_import
@@ -187,9 +201,15 @@ class EnergaProsumerBalanceSensor(CoordinatorEntity, SensorEntity):
 
         mid = str(self._meter_id)
         ser = str(getattr(self, "_serial", ""))
-        coefficient = get_prosumer_coefficient(self._entry.options, meter_id=mid, serial=ser)
-        baseline_import = get_meter_baseline(self._entry.options, "import", meter_id=mid, serial=ser)
-        baseline_export = get_meter_baseline(self._entry.options, "export", meter_id=mid, serial=ser)
+        coefficient = get_prosumer_coefficient(
+            self._entry.options, meter_id=mid, serial=ser
+        )
+        baseline_import = get_meter_baseline(
+            self._entry.options, "import", meter_id=mid, serial=ser
+        )
+        baseline_export = get_meter_baseline(
+            self._entry.options, "export", meter_id=mid, serial=ser
+        )
 
         net_export = current_export - baseline_export
         net_import = current_import - baseline_import
@@ -204,9 +224,15 @@ class EnergaProsumerBalanceSensor(CoordinatorEntity, SensorEntity):
             "coefficient": coefficient,
             "effective_export_kwh": round(net_export * coefficient, 2),
             "calculation_method": "API meter totals minus baselines",
-            "formula": "(export − baseline_export) × coefficient − (import − baseline_import)",
+            "formula": (
+                "(export − baseline_export) × coefficient − "
+                "(import − baseline_import)"
+            ),
             "source": "Energa API: real-time meter readings (lastMeasurements)",
-            "note": "Półprodukt do Banku (Bank=max(0,Bilans)+initial). Patrz Bank kWh/PLN i Magazyn Poziom %.",
+            "note": (
+                "Półprodukt do Banku (Bank=max(0,Bilans)+initial). Patrz Bank kWh/PLN "
+                "i Magazyn Poziom %."
+            ),
         }
 
     @property
@@ -234,7 +260,14 @@ class EnergaFirstDataDateSensor(CoordinatorEntity, SensorEntity):
     Either way this is the day the Panel Energia history starts from.
     """
 
-    def __init__(self, coordinator, meter_id: str, device_info: DeviceInfo, entry: ConfigEntry, serial: str = "") -> None:
+    def __init__(
+        self,
+        coordinator,
+        meter_id: str,
+        device_info: DeviceInfo,
+        entry: ConfigEntry,
+        serial: str = "",
+    ) -> None:
         super().__init__(coordinator)
         self._meter_id = meter_id
         self._entry = entry
@@ -250,26 +283,33 @@ class EnergaFirstDataDateSensor(CoordinatorEntity, SensorEntity):
     def native_value(self):
         # v0.3.0 blind window first, then legacy dates (trio entries
         # historically stored them in entry DATA, not options).
-        data = (getattr(self._entry, "data", {}) or {})
+        data = getattr(self._entry, "data", {}) or {}
         val = (
             data.get("auto_history_start")
             or data.get(f"meter_{self._meter_id}_first_data_date")
             or data.get("first_data_date")
         )
         if not val:
-            val = self._entry.options.get(f"meter_{self._meter_id}_first_data_date") or self._entry.options.get("first_data_date")
+            val = self._entry.options.get(
+                f"meter_{self._meter_id}_first_data_date"
+            ) or self._entry.options.get("first_data_date")
         if val:
             try:
                 from datetime import datetime
+
                 return datetime.strptime(val, "%Y-%m-%d").date()
             except Exception:
                 return None
         # Fallback to contract_date from meter data
         for m in self.coordinator.data or []:
-            if str(m.get("meter_point_id")) == str(self._meter_id) or str(m.get("meter_serial")) == str(self._meter_id):
+            if str(m.get("meter_point_id")) == str(self._meter_id) or str(
+                m.get("meter_serial")
+            ) == str(self._meter_id):
                 if m.get("contract_date"):
                     try:
-                        return datetime.strptime(str(m["contract_date"]), "%Y-%m-%d").date()
+                        return datetime.strptime(
+                            str(m["contract_date"]), "%Y-%m-%d"
+                        ).date()
                     except Exception:
                         pass
         return None
@@ -353,11 +393,18 @@ class EnergaStatisticsSensor(CoordinatorEntity, SensorEntity):
             from homeassistant.components.recorder.statistics import get_last_statistics
 
             last_stats = await get_instance(self.hass).async_add_executor_job(
-                get_last_statistics, self.hass, 1, self.entity_id, True, {"sum", "start"}
+                get_last_statistics,
+                self.hass,
+                1,
+                self.entity_id,
+                True,
+                {"sum", "start"},
             )
             if self.entity_id in last_stats and last_stats[self.entity_id]:
                 self._last_sum = last_stats[self.entity_id][0].get("sum")
-                self.coordinator._pre_fetched_stats[self.entity_id] = last_stats[self.entity_id][0]
+                self.coordinator._pre_fetched_stats[self.entity_id] = last_stats[
+                    self.entity_id
+                ][0]
                 adapter = (
                     self.hass.data.get(DOMAIN, {})
                     .get(self._entry.entry_id, {})
@@ -365,7 +412,11 @@ class EnergaStatisticsSensor(CoordinatorEntity, SensorEntity):
                 )
                 if adapter and self._last_sum:
                     adapter.seed_last_sum(self.entity_id, float(self._last_sum))
-                _LOGGER.debug("EnergaStatisticsSensor %s seeded sum=%.3f", self.entity_id, self._last_sum or 0.0)
+                _LOGGER.debug(
+                    "EnergaStatisticsSensor %s seeded sum=%.3f",
+                    self.entity_id,
+                    self._last_sum or 0.0,
+                )
         except Exception as err:
             _LOGGER.debug("Could not seed stats for %s: %s", self.entity_id, err)
 
@@ -527,7 +578,9 @@ class EnergaStatisticsSensor(CoordinatorEntity, SensorEntity):
                 )
                 async_import_statistics(self.hass, cost_metadata, cost_stats)
 
-        if energy_stats and hasattr(self.coordinator, "async_request_synthetic_storage"):
+        if energy_stats and hasattr(
+            self.coordinator, "async_request_synthetic_storage"
+        ):
             self.coordinator.async_request_synthetic_storage(self._meter_id)
 
         super()._handle_coordinator_update()
@@ -642,7 +695,8 @@ class EnergaCostStatisticsSensor(CoordinatorEntity, SensorEntity):
 
 
 class EnergaSyntheticStatisticsSensor(CoordinatorEntity, SensorEntity):
-    """Synthetic statistics sensor for virtual storage or net grid flows in Energy Dashboard (v1.6.0)."""
+    """Synthetic statistics sensor for virtual storage or net grid flows in Energy
+    Dashboard (v1.6.0)."""
 
     def __init__(
         self,
@@ -730,39 +784,58 @@ class EnergaAutoconsumptionSensor(CoordinatorEntity, SensorEntity):
         if not summary:
             return {
                 "status": "waiting_for_sync",
-                "inverter_entity": self._entry.options.get(CONF_INVERTER_ENERGY_ENTITY, ""),
+                "inverter_entity": self._entry.options.get(
+                    CONF_INVERTER_ENERGY_ENTITY, ""
+                ),
             }
         attrs: dict[str, Any] = {
             "synced_hours_count": summary.synced_hours_count,
-            "synced_until": summary.synced_until.isoformat() if summary.synced_until else None,
+            "synced_until": summary.synced_until.isoformat()
+            if summary.synced_until
+            else None,
             "inverter_entity": self._entry.options.get(CONF_INVERTER_ENERGY_ENTITY, ""),
         }
         if self._metric_key in ("today_kwh", "today_home_consumption_kwh"):
-            attrs.update({
-                "today_autoconsumption_kwh": summary.today_kwh,
-                "today_home_consumption_kwh": summary.today_home_consumption_kwh,
-                "savings_today_pln": summary.savings_today_pln,
-            })
+            attrs.update(
+                {
+                    "today_autoconsumption_kwh": summary.today_kwh,
+                    "today_home_consumption_kwh": summary.today_home_consumption_kwh,
+                    "savings_today_pln": summary.savings_today_pln,
+                }
+            )
         elif self._metric_key in ("yesterday_kwh", "yesterday_home_consumption_kwh"):
-            attrs.update({
-                "yesterday_autoconsumption_kwh": summary.yesterday_kwh,
-                "yesterday_home_consumption_kwh": summary.yesterday_home_consumption_kwh,
-                "savings_yesterday_pln": summary.savings_yesterday_pln,
-            })
-        elif self._metric_key in ("mtd_kwh", "mtd_home_consumption_kwh", "savings_mtd_pln", "autoconsumption_ratio_mtd", "self_sufficiency_ratio_mtd"):
-            attrs.update({
-                "mtd_autoconsumption_kwh": summary.mtd_kwh,
-                "mtd_home_consumption_kwh": summary.mtd_home_consumption_kwh,
-                "mtd_pv_kwh": summary.mtd_pv_kwh,
-                "autoconsumption_ratio_mtd": summary.autoconsumption_ratio_mtd,
-                "self_sufficiency_ratio_mtd": summary.self_sufficiency_ratio_mtd,
-                "savings_mtd_pln": summary.savings_mtd_pln,
-            })
+            attrs.update(
+                {
+                    "yesterday_autoconsumption_kwh": summary.yesterday_kwh,
+                    "yesterday_home_consumption_kwh": (
+                        summary.yesterday_home_consumption_kwh
+                    ),
+                    "savings_yesterday_pln": summary.savings_yesterday_pln,
+                }
+            )
+        elif self._metric_key in (
+            "mtd_kwh",
+            "mtd_home_consumption_kwh",
+            "savings_mtd_pln",
+            "autoconsumption_ratio_mtd",
+            "self_sufficiency_ratio_mtd",
+        ):
+            attrs.update(
+                {
+                    "mtd_autoconsumption_kwh": summary.mtd_kwh,
+                    "mtd_home_consumption_kwh": summary.mtd_home_consumption_kwh,
+                    "mtd_pv_kwh": summary.mtd_pv_kwh,
+                    "autoconsumption_ratio_mtd": summary.autoconsumption_ratio_mtd,
+                    "self_sufficiency_ratio_mtd": summary.self_sufficiency_ratio_mtd,
+                    "savings_mtd_pln": summary.savings_mtd_pln,
+                }
+            )
         return attrs
 
 
 class EnergaDataQualitySensor(CoordinatorEntity, SensorEntity):
-    """Sensor reporting meter reading freshness, remote transmission status, and quality."""
+    """Sensor reporting meter reading freshness, remote transmission status, and
+    quality."""
 
     _attr_has_entity_name = True
 
@@ -856,7 +929,9 @@ class EnergaDataQualitySensor(CoordinatorEntity, SensorEntity):
 
         days_lag = (now_date - last_date).days if last_date else None
         msg = meter_data.get("last_measurement_msg") if meter_data else None
-        remote_active = bool(msg and ("zdalnie" in msg.lower() or "licznik" in msg.lower()))
+        remote_active = bool(
+            msg and ("zdalnie" in msg.lower() or "licznik" in msg.lower())
+        )
 
         rec_count = 0
         latest_storage_dt = None
@@ -878,12 +953,10 @@ class EnergaDataQualitySensor(CoordinatorEntity, SensorEntity):
             "remote_reading_message": msg or "Odczyt zdalny aktywny",
             "meter_serial": self._serial,
             "ppe": self._ppe,
-            "tariff": self._tariff or (meter_data.get("tariff") if meter_data else None),
+            "tariff": self._tariff
+            or (meter_data.get("tariff") if meter_data else None),
             "records_count_sqlite": rec_count,
-            "latest_storage_interval": latest_storage_dt.isoformat() if latest_storage_dt else None,
+            "latest_storage_interval": latest_storage_dt.isoformat()
+            if latest_storage_dt
+            else None,
         }
-
-
-
-
-

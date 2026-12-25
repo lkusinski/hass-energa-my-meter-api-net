@@ -52,8 +52,10 @@ def _build_device_entity_map(
 ) -> dict[Any, str]:
     """Build a mapping from metric suffix / name to actual entity_id in Home Assistant.
 
-    Enables dynamic dashboard generation regardless of custom device names or area prefixes
-    (e.g., 'sensor.wejscie_licznik_energa_numer_licznika' for Area 'wejscie' and Device 'licznik energa').
+    Enables dynamic dashboard generation regardless of custom device names or area
+    prefixes
+    (e.g., 'sensor.wejscie_licznik_energa_numer_licznika' for Area 'wejscie' and Device
+    'licznik energa').
     """
     if hass is None:
         return {}
@@ -82,15 +84,26 @@ def _build_device_entity_map(
         if device and hasattr(device, "id"):
             entries = er.async_entries_for_device(ent_reg, device.id)
 
-        # Fallback if no entries found for device or device not found: check ent_reg for entries belonging to DOMAIN
-        if not entries and hasattr(ent_reg, "entities") and isinstance(ent_reg.entities, dict):
+        # Fallback if no entries found for device or device not found: check ent_reg
+        # for entries belonging to DOMAIN
+        if (
+            not entries
+            and hasattr(ent_reg, "entities")
+            and isinstance(ent_reg.entities, dict)
+        ):
             entries = [
                 entry
                 for entry in ent_reg.entities.values()
                 if getattr(entry, "platform", None) == DOMAIN
                 and (
-                    (s_clean and s_clean in str(getattr(entry, "unique_id", "")).lower())
-                    or (mid_clean and mid_clean in str(getattr(entry, "unique_id", "")).lower())
+                    (
+                        s_clean
+                        and s_clean in str(getattr(entry, "unique_id", "")).lower()
+                    )
+                    or (
+                        mid_clean
+                        and mid_clean in str(getattr(entry, "unique_id", "")).lower()
+                    )
                 )
             ]
 
@@ -118,7 +131,9 @@ def _build_device_entity_map(
                 if slug not in mapping:
                     mapping[slug] = eid
     except Exception as ex:
-        _LOGGER.debug("Failed device/entity registry lookup in _build_device_entity_map: %s", ex)
+        _LOGGER.debug(
+            "Failed device/entity registry lookup in _build_device_entity_map: %s", ex
+        )
 
     # 2. Try hass.states lookup if mapping is empty or to complement
     try:
@@ -203,7 +218,10 @@ def resolve_entity(
             if isinstance(states, list):
                 for st in states:
                     eid = getattr(st, "entity_id", "")
-                    if eid.endswith(f"_{name_suffix}") or eid == f"{domain}.{name_suffix}":
+                    if (
+                        eid.endswith(f"_{name_suffix}")
+                        or eid == f"{domain}.{name_suffix}"
+                    ):
                         return eid
         except Exception:
             pass
@@ -250,7 +268,11 @@ def build_meter_view(
         tariff = tariff_raw.upper()
     has_zones = meter.get("zone_count", 1) > 1
     is_prosumer = is_export_prosumer(meter)
-    effective_coeff = float(meter.get("prosumer_coefficient")) if meter.get("prosumer_coefficient") is not None else coeff
+    effective_coeff = (
+        float(meter.get("prosumer_coefficient"))
+        if meter.get("prosumer_coefficient") is not None
+        else coeff
+    )
     is_net_billing = is_prosumer and effective_coeff < 0.7
     is_net_metering = is_prosumer and not is_net_billing
 
@@ -390,25 +412,46 @@ def build_meter_view(
 
     # 3. Card: Billing breakdown (MTD + Forecast)
     bill_entities = [
-        {"entity": _eid("dotychczasowy_rachunek"), "name": "Dotychczasowy rachunek (brutto)"},
-        {"entity": _eid("prognoza_rachunku"), "name": "Prognoza na koniec miesiąca (brutto)"},
-        {"entity": _eid("koszt_brutto_mtd"), "name": "Całkowity koszt energii i dystrybucji brutto"},
-        {"entity": _eid("koszt_energii_czynnej_mtd"), "name": "Energia czynna MTD (brutto)"},
+        {
+            "entity": _eid("dotychczasowy_rachunek"),
+            "name": "Dotychczasowy rachunek (brutto)",
+        },
+        {
+            "entity": _eid("prognoza_rachunku"),
+            "name": "Prognoza na koniec miesiąca (brutto)",
+        },
+        {
+            "entity": _eid("koszt_brutto_mtd"),
+            "name": "Całkowity koszt energii i dystrybucji brutto",
+        },
+        {
+            "entity": _eid("koszt_energii_czynnej_mtd"),
+            "name": "Energia czynna MTD (brutto)",
+        },
         {"entity": _eid("koszt_dystrybucji_mtd"), "name": "Dystrybucja MTD (brutto)"},
     ]
     if is_net_billing:
         bill_entities.append(
-            {"entity": _eid("bank_wirtualny_pln"), "name": "Stan konta wirtualnego (Depozyt PLN)"}
+            {
+                "entity": _eid("bank_wirtualny_pln"),
+                "name": "Stan konta wirtualnego (Depozyt PLN)",
+            }
         )
         bill_entities.append(
             {"entity": _eid("cena_oddania"), "name": "Wycena zasilenia depozytu brutto"}
         )
         bill_entities.append(
-            {"entity": _eid("odzyskano_z_depozytu_mtd"), "name": "Potrącenie z depozytu prosumenckiego"}
+            {
+                "entity": _eid("odzyskano_z_depozytu_mtd"),
+                "name": "Potrącenie z depozytu prosumenckiego",
+            }
         )
     elif is_net_metering:
         bill_entities.append(
-            {"entity": _eid("bank_wirtualny_kwh"), "name": "Stan magazynu wirtualnego (kWh)"}
+            {
+                "entity": _eid("bank_wirtualny_kwh"),
+                "name": "Stan magazynu wirtualnego (kWh)",
+            }
         )
 
     cards.append(
@@ -424,20 +467,35 @@ def build_meter_view(
     if is_net_metering:
         storage_entities = [
             {"entity": _eid("magazyn_poziom"), "name": "Poziom napełnienia magazynu"},
-            {"entity": _eid("bank_wirtualny_kwh"), "name": "Dostępne saldo w magazynie (Łącznie)"},
+            {
+                "entity": _eid("bank_wirtualny_kwh"),
+                "name": "Dostępne saldo w magazynie (Łącznie)",
+            },
         ]
         if has_zones:
             storage_entities.append(
-                {"entity": _eid("bank_wirtualny_l1_dzien_kwh"), "name": "Magazyn Strefa 1 / Dzień (T1)"}
+                {
+                    "entity": _eid("bank_wirtualny_l1_dzien_kwh"),
+                    "name": "Magazyn Strefa 1 / Dzień (T1)",
+                }
             )
             storage_entities.append(
-                {"entity": _eid("bank_wirtualny_l2_noc_kwh"), "name": "Magazyn Strefa 2 / Noc (T2)"}
+                {
+                    "entity": _eid("bank_wirtualny_l2_noc_kwh"),
+                    "name": "Magazyn Strefa 2 / Noc (T2)",
+                }
             )
             storage_entities.append(
-                {"entity": _eid("pokrycie_z_magazynu_dzien_mtd"), "name": "Pobranie z magazynu (Dzień T1 MTD)"}
+                {
+                    "entity": _eid("pokrycie_z_magazynu_dzien_mtd"),
+                    "name": "Pobranie z magazynu (Dzień T1 MTD)",
+                }
             )
             storage_entities.append(
-                {"entity": _eid("pokrycie_z_magazynu_noc_mtd"), "name": "Pobranie z magazynu (Noc T2 MTD)"}
+                {
+                    "entity": _eid("pokrycie_z_magazynu_noc_mtd"),
+                    "name": "Pobranie z magazynu (Noc T2 MTD)",
+                }
             )
         storage_entities.append(
             {"entity": _eid("wspolczynnik_prosumencki"), "name": "Współczynnik opustu"}
@@ -458,11 +516,26 @@ def build_meter_view(
                 "title": "🔋 Wirtualny Magazyn Energii (Depozyt Prosumencki)",
                 "icon": "mdi:piggy-bank",
                 "entities": [
-                    {"entity": _eid("bank_wirtualny_pln"), "name": "Dostępny stan depozytu prosumenckiego"},
-                    {"entity": _eid("depozyt_wygenerowany_mtd"), "name": "Doładowanie depozytu z PV w tym m-cu"},
-                    {"entity": _eid("odzyskano_z_depozytu_mtd"), "name": "Odzyskano z depozytu na pokrycie energii"},
-                    {"entity": _eid("rcem_auto"), "name": "Rynkowa cena energii skupu RCEm (PSE)"},
-                    {"entity": _eid("cena_oddania"), "name": "Wycena zasilenia depozytu brutto"},
+                    {
+                        "entity": _eid("bank_wirtualny_pln"),
+                        "name": "Dostępny stan depozytu prosumenckiego",
+                    },
+                    {
+                        "entity": _eid("depozyt_wygenerowany_mtd"),
+                        "name": "Doładowanie depozytu z PV w tym m-cu",
+                    },
+                    {
+                        "entity": _eid("odzyskano_z_depozytu_mtd"),
+                        "name": "Odzyskano z depozytu na pokrycie energii",
+                    },
+                    {
+                        "entity": _eid("rcem_auto"),
+                        "name": "Rynkowa cena energii skupu RCEm (PSE)",
+                    },
+                    {
+                        "entity": _eid("cena_oddania"),
+                        "name": "Wycena zasilenia depozytu brutto",
+                    },
                 ],
             }
         )
@@ -474,29 +547,53 @@ def build_meter_view(
     if has_zones:
         tariff_entities.extend(
             [
-                {"entity": _eid("cena_poboru_strefa_1"), "name": "Stawka poboru Strefa 1 (Dzień)"},
-                {"entity": _eid("pobor_energii_strefa_1_mtd"), "name": "Pobór energii Strefa 1 (MTD)"},
-                {"entity": _eid("cena_poboru_strefa_2"), "name": "Stawka poboru Strefa 2 (Noc)"},
-                {"entity": _eid("pobor_energii_strefa_2_mtd"), "name": "Pobór energii Strefa 2 (MTD)"},
+                {
+                    "entity": _eid("cena_poboru_strefa_1"),
+                    "name": "Stawka poboru Strefa 1 (Dzień)",
+                },
+                {
+                    "entity": _eid("pobor_energii_strefa_1_mtd"),
+                    "name": "Pobór energii Strefa 1 (MTD)",
+                },
+                {
+                    "entity": _eid("cena_poboru_strefa_2"),
+                    "name": "Stawka poboru Strefa 2 (Noc)",
+                },
+                {
+                    "entity": _eid("pobor_energii_strefa_2_mtd"),
+                    "name": "Pobór energii Strefa 2 (MTD)",
+                },
             ]
         )
         if is_prosumer:
             tariff_entities.extend(
                 [
-                    {"entity": _eid("oddanie_energii_strefa_1_mtd"), "name": "Oddanie energii Strefa 1 (MTD)"},
-                    {"entity": _eid("oddanie_energii_strefa_2_mtd"), "name": "Oddanie energii Strefa 2 (MTD)"},
+                    {
+                        "entity": _eid("oddanie_energii_strefa_1_mtd"),
+                        "name": "Oddanie energii Strefa 1 (MTD)",
+                    },
+                    {
+                        "entity": _eid("oddanie_energii_strefa_2_mtd"),
+                        "name": "Oddanie energii Strefa 2 (MTD)",
+                    },
                 ]
             )
     else:
         tariff_entities.extend(
             [
                 {"entity": _eid("cena_poboru"), "name": "Stawka poboru G11"},
-                {"entity": _eid("pobor_energii_mtd"), "name": "Pobór energii G11 (MTD)"},
+                {
+                    "entity": _eid("pobor_energii_mtd"),
+                    "name": "Pobór energii G11 (MTD)",
+                },
             ]
         )
         if is_prosumer:
             tariff_entities.append(
-                {"entity": _eid("oddanie_energii_mtd"), "name": "Oddanie energii G11 (MTD)"}
+                {
+                    "entity": _eid("oddanie_energii_mtd"),
+                    "name": "Oddanie energii G11 (MTD)",
+                }
             )
 
     if is_prosumer:
@@ -518,9 +615,7 @@ def build_meter_view(
             has_auto = True
 
         if has_auto:
-            tariff_entities.append(
-                {"entity": auto_ent, "name": "Autokonsumpcja MTD"}
-            )
+            tariff_entities.append({"entity": auto_ent, "name": "Autokonsumpcja MTD"})
             tariff_entities.append(
                 {"entity": stopien_ent, "name": "Stopień autokonsumpcji"}
             )
@@ -569,13 +664,41 @@ def build_meter_view(
                 "title": "⚡ Ceny Dynamiczne RCE i Arbitraż (PSE)",
                 "icon": "mdi:chart-timeline-variant",
                 "entities": [
-                    {"entity": _eid("rcem_auto"), "name": "Miesięczna cena referencyjna RCEm"},
-                    {"entity": _eid("cena_oddania"), "name": "Wycena zasilenia depozytu brutto"},
-                    {"entity": _eid("dynamiczna_cena_energii_rce"), "name": "Bieżąca cena RCE (15-min)"},
-                    {"entity": _eid("spread_arbitrazowy_bess_rce"), "name": "Spread arbitrażowy brutto"},
-                    {"entity": _eid("okno_ladowania_bess_arbitraz_rce", domain="binary_sensor"), "name": "Okno taniego ładowania (BESS/EV)"},
-                    {"entity": _eid("okno_rozladowania_bess_szczyt_rce", domain="binary_sensor"), "name": "Okno szczytu rozładowania"},
-                    {"entity": _eid("cena_ujemna_rce_zagrozenie_eksportu", domain="binary_sensor"), "name": "Ostrzeżenie: ujemna cena RCE"},
+                    {
+                        "entity": _eid("rcem_auto"),
+                        "name": "Miesięczna cena referencyjna RCEm",
+                    },
+                    {
+                        "entity": _eid("cena_oddania"),
+                        "name": "Wycena zasilenia depozytu brutto",
+                    },
+                    {
+                        "entity": _eid("dynamiczna_cena_energii_rce"),
+                        "name": "Bieżąca cena RCE (15-min)",
+                    },
+                    {
+                        "entity": _eid("spread_arbitrazowy_bess_rce"),
+                        "name": "Spread arbitrażowy brutto",
+                    },
+                    {
+                        "entity": _eid(
+                            "okno_ladowania_bess_arbitraz_rce", domain="binary_sensor"
+                        ),
+                        "name": "Okno taniego ładowania (BESS/EV)",
+                    },
+                    {
+                        "entity": _eid(
+                            "okno_rozladowania_bess_szczyt_rce", domain="binary_sensor"
+                        ),
+                        "name": "Okno szczytu rozładowania",
+                    },
+                    {
+                        "entity": _eid(
+                            "cena_ujemna_rce_zagrozenie_eksportu",
+                            domain="binary_sensor",
+                        ),
+                        "name": "Ostrzeżenie: ujemna cena RCE",
+                    },
                 ],
             }
         )
@@ -688,18 +811,25 @@ async def async_provision_dashboard(
         dash_data = await store_dashboards.async_load() or {"items": []}
         items = dash_data.get("items", [])
 
-        # Auto-clean: remove any corrupted or bogus overrides of the built-in default 'lovelace' dashboard
+        # Auto-clean: remove any corrupted or bogus overrides of the built-in default
+        # 'lovelace' dashboard
         clean_items = [
-            it for it in items
+            it
+            for it in items
             if it.get("url_path") != "lovelace" and it.get("id") != "lovelace"
         ]
         if len(clean_items) != len(items):
             items = clean_items
             dash_data["items"] = items
             await store_dashboards.async_save(dash_data)
-            _LOGGER.info("Purged bogus default lovelace dashboard override from lovelace_dashboards")
+            _LOGGER.info(
+                "Purged bogus default lovelace dashboard override from "
+                "lovelace_dashboards"
+            )
 
-        existing_item = next((it for it in items if it.get("url_path") == clean_url), None)
+        existing_item = next(
+            (it for it in items if it.get("url_path") == clean_url), None
+        )
         if not existing_item:
             items.append(
                 {
@@ -714,7 +844,9 @@ async def async_provision_dashboard(
             )
             dash_data["items"] = items
             await store_dashboards.async_save(dash_data)
-            _LOGGER.info("Registered new dashboard %s in lovelace_dashboards", clean_url)
+            _LOGGER.info(
+                "Registered new dashboard %s in lovelace_dashboards", clean_url
+            )
         else:
             updated = False
             if existing_item.get("icon") != icon:
@@ -730,7 +862,8 @@ async def async_provision_dashboard(
                 dash_data["items"] = items
                 await store_dashboards.async_save(dash_data)
                 _LOGGER.info(
-                    "Updated existing dashboard %s (icon=%s, title=%s) in lovelace_dashboards",
+                    "Updated existing dashboard %s (icon=%s, title=%s) in "
+                    "lovelace_dashboards",
                     clean_url,
                     icon,
                     title,
@@ -755,7 +888,11 @@ async def async_provision_dashboard(
                                 return parts[0]
                 for c in v.get("cards", []):
                     for ent_item in c.get("entities", []):
-                        ent = ent_item.get("entity", "") if isinstance(ent_item, dict) else str(ent_item)
+                        ent = (
+                            ent_item.get("entity", "")
+                            if isinstance(ent_item, dict)
+                            else str(ent_item)
+                        )
                         for prefix in (
                             "sensor.energa_",
                             "sensor.licznik_",
@@ -772,10 +909,13 @@ async def async_provision_dashboard(
             new_serials.discard(None)
 
             # Keep existing views from other meters
-            merged_views = [ev for ev in existing_views if _extract_serial(ev) not in new_serials]
+            merged_views = [
+                ev for ev in existing_views if _extract_serial(ev) not in new_serials
+            ]
             merged_views.extend(new_views)
 
-            # Ensure the first view has path 'glowny', subsequent views have unique paths
+            # Ensure the first view has path 'glowny', subsequent views have unique
+            # paths
             seen_paths = set()
             for idx, v in enumerate(merged_views):
                 ser = _extract_serial(v)
@@ -783,9 +923,9 @@ async def async_provision_dashboard(
                     v["path"] = "glowny"
                     seen_paths.add("glowny")
                 else:
-                    pref = f"licznik-{ser}" if ser else f"widok-{idx+1}"
+                    pref = f"licznik-{ser}" if ser else f"widok-{idx + 1}"
                     if pref in seen_paths:
-                        pref = f"{pref}-{idx+1}"
+                        pref = f"{pref}-{idx + 1}"
                     v["path"] = pref
                     seen_paths.add(pref)
             ui_config["views"] = merged_views
@@ -844,5 +984,7 @@ async def async_provision_dashboard(
         return True
 
     except Exception as err:
-        _LOGGER.error("Failed to provision Energa dashboard %s: %s", url_path, err, exc_info=True)
+        _LOGGER.error(
+            "Failed to provision Energa dashboard %s: %s", url_path, err, exc_info=True
+        )
         return False

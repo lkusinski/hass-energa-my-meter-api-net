@@ -255,7 +255,8 @@ def calculate_g11_invoice_lines(
     months: Decimal = Decimal("1.0"),
     effective_date: date | None = None,
 ) -> list[InvoiceLineItem]:
-    """Calculate all invoice line items for G11 tariff according to official pricing rules."""
+    """Calculate all invoice line items for G11 tariff according to official pricing
+    rules."""
     d = effective_date or date(2026, 2, 4)
     plan = get_g11_tariff_plan()
     lines = []
@@ -301,7 +302,8 @@ def calculate_g12w_invoice_lines(
     months: Decimal = Decimal("1.0"),
     effective_date: date | None = None,
 ) -> list[InvoiceLineItem]:
-    """Calculate all invoice line items for G12w tariff according to official pricing rules."""
+    """Calculate all invoice line items for G12w tariff according to official pricing
+    rules."""
     d = effective_date or date(2026, 7, 1)
     plan = get_g12w_tariff_plan()
     tot_kwh = day_kwh + night_kwh
@@ -372,7 +374,10 @@ def reconcile_invoice(
         inv_gross = header_invoiced_gross
     else:
         inv_gross = sum(
-            (Decimal(str(line_item.get("amount_gross", "0.0"))) for line_item in invoiced_lines),
+            (
+                Decimal(str(line_item.get("amount_gross", "0.0")))
+                for line_item in invoiced_lines
+            ),
             Decimal("0.0"),
         )
 
@@ -393,21 +398,25 @@ def reconcile_invoice(
         if inv_match:
             actual = Decimal(str(inv_match.get("amount_gross", "0.0")))
             line_diff = comp.total_gross - actual
-            line_variances.append({
-                "rate_id": comp.rate_id,
-                "name": comp.name,
-                "computed_gross": comp.total_gross,
-                "invoiced_gross": actual,
-                "diff_gross": line_diff,
-            })
+            line_variances.append(
+                {
+                    "rate_id": comp.rate_id,
+                    "name": comp.name,
+                    "computed_gross": comp.total_gross,
+                    "invoiced_gross": actual,
+                    "diff_gross": line_diff,
+                }
+            )
         else:
-            line_variances.append({
-                "rate_id": comp.rate_id,
-                "name": comp.name,
-                "computed_gross": comp.total_gross,
-                "invoiced_gross": None,
-                "diff_gross": comp.total_gross,
-            })
+            line_variances.append(
+                {
+                    "rate_id": comp.rate_id,
+                    "name": comp.name,
+                    "computed_gross": comp.total_gross,
+                    "invoiced_gross": None,
+                    "diff_gross": comp.total_gross,
+                }
+            )
 
     if abs_diff <= Decimal("0.05"):
         status = "MATCH"
@@ -426,6 +435,8 @@ def reconcile_invoice(
         variance_percent=var_pct,
         line_variances=line_variances,
         status=status,
-        notes=f"Reconciliation {status}: difference {diff} PLN ({var_pct}%) vs tolerance {tolerance_percent}%",
+        notes=(
+            f"Reconciliation {status}: difference {diff} PLN ({var_pct}%) "
+            f"vs tolerance {tolerance_percent}%"
+        ),
     )
-

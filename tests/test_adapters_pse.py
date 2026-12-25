@@ -98,19 +98,21 @@ async def test_async_fetch_rce_day():
 
     mock_resp = AsyncMock()
     mock_resp.status = 200
-    mock_resp.json = AsyncMock(return_value={
-        "value": [
-            {
-                "dtime": "2026-09-01 00:15:00",
-                "period": "00:00 - 00:15",
-                "rce_pln": 520.0,
-                "dtime_utc": "2026-08-31 22:15:00",
-                "period_utc": "22:00 - 22:15",
-                "business_date": "2026-09-01",
-                "publication_ts_utc": "2026-08-31 12:01:00",
-            }
-        ]
-    })
+    mock_resp.json = AsyncMock(
+        return_value={
+            "value": [
+                {
+                    "dtime": "2026-09-01 00:15:00",
+                    "period": "00:00 - 00:15",
+                    "rce_pln": 520.0,
+                    "dtime_utc": "2026-08-31 22:15:00",
+                    "period_utc": "22:00 - 22:15",
+                    "business_date": "2026-09-01",
+                    "publication_ts_utc": "2026-08-31 12:01:00",
+                }
+            ]
+        }
+    )
 
     mock_session = MagicMock()
     mock_session.get.return_value.__aenter__.return_value = mock_resp
@@ -125,24 +127,35 @@ REAL_PSE_2026_SNIPPET = """
 <table border="1">
     <thead>
         <tr><th colspan="4"><strong>2026</strong></th></tr>
-        <tr><th></th><th>cena [zł/MWh]**</th><th>data publikacji</th><th>różnica skorygowanej RCEm od poprzednio obliczonej ceny [%]</th></tr>
+        <tr><th></th><th>cena [zł/MWh]**</th><th>data publikacji</th>
+        <th>różnica skorygowanej RCEm od poprzednio obliczonej ceny [%]</th></tr>
     </thead>
     <tbody>
         <tr><td colspan="4"><strong>styczeń</strong></td></tr>
-        <tr><td>RCEm</td><td align="right">551,96</td><td align="center">11.02.2026</td><td align="right">-</td></tr>
-        <tr><td>skorygowana RCEm*</td><td align="right">-</td><td align="center">-</td><td align="right">-</td></tr>
+        <tr><td>RCEm</td><td align="right">551,96</td>
+        <td align="center">11.02.2026</td><td align="right">-</td></tr>
+        <tr><td>skorygowana RCEm*</td><td align="right">-</td>
+        <td align="center">-</td><td align="right">-</td></tr>
         <tr><td colspan="4"><strong>luty</strong></td></tr>
-        <tr><td>RCEm</td><td align="right">339,01</td><td align="center">11.03.2026</td><td align="right">-</td></tr>
-        <tr><td>skorygowana RCEm*</td><td align="right">331,39</td><td align="center">11.06.2026</td><td align="right">- 2,25</td></tr>
+        <tr><td>RCEm</td><td align="right">339,01</td>
+        <td align="center">11.03.2026</td><td align="right">-</td></tr>
+        <tr><td>skorygowana RCEm*</td><td align="right">331,39</td>
+        <td align="center">11.06.2026</td><td align="right">- 2,25</td></tr>
         <tr><td colspan="4"><strong>marzec</strong></td></tr>
-        <tr><td>RCEm</td><td align="right">191,95</td><td align="center">11.04.2026</td><td align="right">-</td></tr>
-        <tr><td>skorygowana RCEm*</td><td align="right">-</td><td align="center">-</td><td align="right">-</td></tr>
+        <tr><td>RCEm</td><td align="right">191,95</td>
+        <td align="center">11.04.2026</td><td align="right">-</td></tr>
+        <tr><td>skorygowana RCEm*</td><td align="right">-</td>
+        <td align="center">-</td><td align="right">-</td></tr>
         <tr><td colspan="4"><strong>kwiecień</strong></td></tr>
-        <tr><td>RCEm</td><td align="right">132,92</td><td align="center">11.05.2026</td><td align="right">-</td></tr>
-        <tr><td>skorygowana RCEm*</td><td align="right">-</td><td align="center">-</td><td align="right">-</td></tr>
+        <tr><td>RCEm</td><td align="right">132,92</td>
+        <td align="center">11.05.2026</td><td align="right">-</td></tr>
+        <tr><td>skorygowana RCEm*</td><td align="right">-</td>
+        <td align="center">-</td><td align="right">-</td></tr>
         <tr><td colspan="4"><strong>maj</strong></td></tr>
-        <tr><td>RCEm</td><td align="right">191,37</td><td align="center">11.06.2026</td><td align="right">-</td></tr>
-        <tr><td>skorygowana RCEm*</td><td align="right">-</td><td align="center">-</td><td align="right">-</td></tr>
+        <tr><td>RCEm</td><td align="right">191,37</td>
+        <td align="center">11.06.2026</td><td align="right">-</td></tr>
+        <tr><td>skorygowana RCEm*</td><td align="right">-</td>
+        <td align="center">-</td><td align="right">-</td></tr>
     </tbody>
 </table>
 """
@@ -161,7 +174,9 @@ def test_pse_table_structure_and_corrections():
     assert len(records) == 6
 
     # 1. February initial + correction
-    feb_records = [r for r in records if r.applicable_year == 2026 and r.applicable_month == 2]
+    feb_records = [
+        r for r in records if r.applicable_year == 2026 and r.applicable_month == 2
+    ]
     assert len(feb_records) == 2
     assert feb_records[0].price_mwh == Decimal("339.01")
     assert feb_records[0].revision == 1
@@ -173,8 +188,12 @@ def test_pse_table_structure_and_corrections():
     assert feb_records[1].publication_date == date(2026, 6, 11)
 
     # 2. April 2026 vs May 2026 isolation
-    apr = next(r for r in records if r.applicable_year == 2026 and r.applicable_month == 4)
-    may = next(r for r in records if r.applicable_year == 2026 and r.applicable_month == 5)
+    apr = next(
+        r for r in records if r.applicable_year == 2026 and r.applicable_month == 4
+    )
+    may = next(
+        r for r in records if r.applicable_year == 2026 and r.applicable_month == 5
+    )
 
     assert apr.price_mwh == Decimal("132.92")
     assert apr.price_kwh == Decimal("0.13292")
@@ -187,6 +206,7 @@ def test_pse_table_structure_and_corrections():
 
 def test_pse_full_real_page_if_available():
     import os
+
     real_html_path = "/tmp/pse_rcem.html"
     if not os.path.exists(real_html_path):
         pytest.skip("Real PSE HTML dump not found")
@@ -198,6 +218,3 @@ def test_pse_full_real_page_if_available():
     assert len(corrections) == 43
     years = {r.applicable_year for r in records}
     assert years == {2022, 2023, 2024, 2025, 2026}
-
-
-

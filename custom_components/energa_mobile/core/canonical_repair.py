@@ -45,7 +45,9 @@ def required_canonical_registers(has_zones: bool, prosumer: bool) -> list[str]:
     return registers
 
 
-def _canonical_hourly_from_readings(readings: list[IntervalReading]) -> dict[str, dict[int, float]]:
+def _canonical_hourly_from_readings(
+    readings: list[IntervalReading],
+) -> dict[str, dict[int, float]]:
     """Group canonical readings into the ``{register: {epoch: kWh}}`` shape."""
     hourly: dict[str, dict[int, float]] = {}
     for reading in readings or []:
@@ -75,7 +77,11 @@ def missing_hours_by_local_day(
     for register, epochs in (missing or {}).items():
         for epoch in epochs or []:
             try:
-                day = datetime.fromtimestamp(int(epoch), tz=timezone.utc).astimezone(tz).date()
+                day = (
+                    datetime.fromtimestamp(int(epoch), tz=timezone.utc)
+                    .astimezone(tz)
+                    .date()
+                )
             except (ValueError, TypeError, OverflowError, OSError):
                 continue
             grouped.setdefault(day, {}).setdefault(str(register), set()).add(int(epoch))
@@ -111,7 +117,9 @@ def _day_payload_to_readings(
                 continue
             if kwh < 0.0:
                 continue
-            if wanted_epochs is not None and epoch not in wanted_epochs.get(register, set()):
+            if wanted_epochs is not None and epoch not in wanted_epochs.get(
+                register, set()
+            ):
                 continue
             moment = datetime.fromtimestamp(epoch, tz=timezone.utc)
             amount = Decimal(str(round(kwh, 4)))
@@ -171,8 +179,12 @@ async def async_repair_canonical_gaps(
     if storage is None or not ppe_id or not registers or end_date <= start_date:
         return summary
 
-    start_utc = datetime.combine(start_date, time.min, tzinfo=zone_info).astimezone(timezone.utc)
-    end_utc = datetime.combine(end_date, time.min, tzinfo=zone_info).astimezone(timezone.utc)
+    start_utc = datetime.combine(start_date, time.min, tzinfo=zone_info).astimezone(
+        timezone.utc
+    )
+    end_utc = datetime.combine(end_date, time.min, tzinfo=zone_info).astimezone(
+        timezone.utc
+    )
 
     readings: list[IntervalReading] = []
     for register in registers:

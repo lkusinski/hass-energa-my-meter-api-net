@@ -1,4 +1,4 @@
-"""Tests for HourlyProfileForecaster, Polish holiday calendar, and multi-tariff zone mapping (Etap 5)."""
+"""Tests for HourlyProfileForecaster, Polish holidays, and multi-tariff zones."""
 
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
@@ -25,20 +25,20 @@ def test_easter_computation():
 def test_polish_holidays():
     """Verify Polish statutory holidays (fixed and moveable)."""
     # Fixed
-    assert is_polish_holiday(date(2026, 1, 1))   # Nowy Rok
-    assert is_polish_holiday(date(2026, 1, 6))   # Trzech Króli
-    assert is_polish_holiday(date(2026, 5, 1))   # Święto Pracy
-    assert is_polish_holiday(date(2026, 5, 3))   # 3 Maja
+    assert is_polish_holiday(date(2026, 1, 1))  # Nowy Rok
+    assert is_polish_holiday(date(2026, 1, 6))  # Trzech Króli
+    assert is_polish_holiday(date(2026, 5, 1))  # Święto Pracy
+    assert is_polish_holiday(date(2026, 5, 3))  # 3 Maja
     assert is_polish_holiday(date(2026, 8, 15))  # Wniebowzięcie NMP
     assert is_polish_holiday(date(2026, 11, 1))  # Wszystkich Świętych
-    assert is_polish_holiday(date(2026, 11, 11)) # Święto Niepodległości
-    assert is_polish_holiday(date(2026, 12, 25)) # Boże Narodzenie 1
-    assert is_polish_holiday(date(2026, 12, 26)) # Boże Narodzenie 2
+    assert is_polish_holiday(date(2026, 11, 11))  # Święto Niepodległości
+    assert is_polish_holiday(date(2026, 12, 25))  # Boże Narodzenie 1
+    assert is_polish_holiday(date(2026, 12, 26))  # Boże Narodzenie 2
 
     # Moveable for 2026 (Easter = 5 April 2026)
-    assert is_polish_holiday(date(2026, 4, 5))   # Wielkanoc
-    assert is_polish_holiday(date(2026, 4, 6))   # Poniedziałek Wielkanocny
-    assert is_polish_holiday(date(2026, 6, 4))   # Boże Ciało (Easter + 60d)
+    assert is_polish_holiday(date(2026, 4, 5))  # Wielkanoc
+    assert is_polish_holiday(date(2026, 4, 6))  # Poniedziałek Wielkanocny
+    assert is_polish_holiday(date(2026, 6, 4))  # Boże Ciało (Easter + 60d)
 
     # Regular days
     assert not is_polish_holiday(date(2026, 5, 2))
@@ -160,7 +160,7 @@ def test_profile_counts_one_observation_per_hour_with_separate_registers():
 
 
 def test_hourly_profile_forecaster_wal_projection():
-    """Verify full 24h profile decomposition and projection with >=14 days of history."""
+    """Verify full 24h profile decomposition and projection (>=14 days history)."""
     readings = []
     start_dt = datetime(2026, 8, 1, 0, 0, tzinfo=timezone.utc)
     # Generate 45 days of synthetic readings with distinct weekday vs weekend patterns
@@ -170,7 +170,9 @@ def test_hourly_profile_forecaster_wal_projection():
         d_curr = (start_dt + timedelta(days=day)).date()
         is_wknd = d_curr.weekday() in (5, 6)
         for hour in range(24):
-            dt = datetime(d_curr.year, d_curr.month, d_curr.day, hour, 0, tzinfo=timezone.utc)
+            dt = datetime(
+                d_curr.year, d_curr.month, d_curr.day, hour, 0, tzinfo=timezone.utc
+            )
             if is_wknd:
                 imp = Decimal("1.0")
             else:
@@ -188,12 +190,15 @@ def test_hourly_profile_forecaster_wal_projection():
                 )
             )
 
-    forecaster = HourlyProfileForecaster(readings=readings, tariff_code="G12w", tz_offset_hours=2)
+    forecaster = HourlyProfileForecaster(
+        readings=readings, tariff_code="G12w", tz_offset_hours=2
+    )
     assert forecaster.history_days_count >= 30
 
     # Test month forecast for September 10th
     mtd_readings = [
-        r for r in readings
+        r
+        for r in readings
         if r.interval_start_utc >= datetime(2026, 9, 1, 0, 0, tzinfo=timezone.utc)
         and r.interval_start_utc < datetime(2026, 9, 10, 0, 0, tzinfo=timezone.utc)
     ]
@@ -207,8 +212,14 @@ def test_hourly_profile_forecaster_wal_projection():
     assert res.confidence_score >= 0.70
     assert res.forecast_import_total_kwh > Decimal("0")
     # T1 + T2 must strictly equal total import
-    assert res.forecast_import_t1_kwh + res.forecast_import_t2_kwh == res.forecast_import_total_kwh
-    assert res.forecast_export_t1_kwh + res.forecast_export_t2_kwh == res.forecast_export_total_kwh
+    assert (
+        res.forecast_import_t1_kwh + res.forecast_import_t2_kwh
+        == res.forecast_import_total_kwh
+    )
+    assert (
+        res.forecast_export_t1_kwh + res.forecast_export_t2_kwh
+        == res.forecast_export_total_kwh
+    )
     # G12w separates zones: both T1 and T2 must be positive
     assert res.forecast_import_t1_kwh > Decimal("0")
     assert res.forecast_import_t2_kwh > Decimal("0")
@@ -221,7 +232,9 @@ def _synthetic_readings(days: int = 45):
         d_curr = (start_dt + timedelta(days=day)).date()
         is_wknd = d_curr.weekday() in (5, 6)
         for hour in range(24):
-            dt = datetime(d_curr.year, d_curr.month, d_curr.day, hour, tzinfo=timezone.utc)
+            dt = datetime(
+                d_curr.year, d_curr.month, d_curr.day, hour, tzinfo=timezone.utc
+            )
             if is_wknd:
                 imp = Decimal("1.0")
             else:
@@ -254,9 +267,12 @@ def test_hourly_profile_forecaster_invoice_branch():
     )
 
     readings = _synthetic_readings()
-    forecaster = HourlyProfileForecaster(readings=readings, tariff_code="G12w", tz_offset_hours=2)
+    forecaster = HourlyProfileForecaster(
+        readings=readings, tariff_code="G12w", tz_offset_hours=2
+    )
     mtd_readings = [
-        r for r in readings
+        r
+        for r in readings
         if r.interval_start_utc >= datetime(2026, 9, 1, 0, 0, tzinfo=timezone.utc)
         and r.interval_start_utc < datetime(2026, 9, 10, 0, 0, tzinfo=timezone.utc)
     ]

@@ -50,21 +50,26 @@ for mod_name in _HA_MODULES:
     if mod_name not in sys.modules:
         sys.modules[mod_name] = MagicMock()
 
+
 # Ensure AbortFlow is a real exception class (needed for pytest.raises)
 class _AbortFlow(Exception):
     def __init__(self, reason=""):
         self.reason = reason
         super().__init__(reason)
 
+
 sys.modules["homeassistant.data_entry_flow"].AbortFlow = _AbortFlow
+
 
 class _ConfigFlow:
     def __init_subclass__(cls, **kwargs):
         pass
 
+
 class _OptionsFlow:
     def __init_subclass__(cls, **kwargs):
         pass
+
 
 config_entries_mod = sys.modules["homeassistant.config_entries"]
 config_entries_mod.ConfigFlow = _ConfigFlow
@@ -78,10 +83,12 @@ sensor_mod = sys.modules["homeassistant.components.sensor"]
 sensor_mod.SensorDeviceClass = MagicMock()
 sensor_mod.SensorStateClass = MagicMock()
 
+
 class _MockSensorEntity:
     @property
     def extra_state_attributes(self):
         return getattr(self, "_attr_extra_state_attributes", {})
+
 
 sensor_mod.SensorEntity = _MockSensorEntity
 
@@ -97,10 +104,12 @@ date_mod.DateEntity = type("DateEntity", (), {})
 binary_sensor_mod = sys.modules["homeassistant.components.binary_sensor"]
 binary_sensor_mod.BinarySensorDeviceClass = MagicMock()
 
+
 class _MockBinarySensorEntity:
     @property
     def extra_state_attributes(self):
         return getattr(self, "_attr_extra_state_attributes", {})
+
 
 binary_sensor_mod.BinarySensorEntity = _MockBinarySensorEntity
 
@@ -113,37 +122,58 @@ comp_mod.date = date_mod
 comp_mod.frontend = sys.modules["homeassistant.components.frontend"]
 comp_mod.lovelace = sys.modules["homeassistant.components.lovelace"]
 comp_mod.recorder = sys.modules["homeassistant.components.recorder"]
-comp_mod.persistent_notification = sys.modules["homeassistant.components.persistent_notification"]
+comp_mod.persistent_notification = sys.modules[
+    "homeassistant.components.persistent_notification"
+]
 
 
 recorder_models = sys.modules["homeassistant.components.recorder.models"]
+
+
 class _StatisticMetaData:
     def __init__(self, **kwargs):
         for k, v in kwargs.items():
             setattr(self, k, v)
+
+
 recorder_models.StatisticMetaData = _StatisticMetaData
+
 
 class _StatisticMeanType:
     NONE = 0
+
+
 recorder_models.StatisticMeanType = _StatisticMeanType
 
 coord_mod = sys.modules["homeassistant.helpers.update_coordinator"]
+
+
 class _CoordinatorEntity:
     def __init__(self, coordinator):
         self.coordinator = coordinator
+
+
 coord_mod.CoordinatorEntity = _CoordinatorEntity
+
+
 class _DataUpdateCoordinator:
     def __init__(self, *args, **kwargs):
         pass
 
     async def async_shutdown(self):
         """No-op base shutdown for tests."""
+
+
 coord_mod.DataUpdateCoordinator = _DataUpdateCoordinator
 coord_mod.UpdateFailed = Exception
 
 restore_mod = sys.modules["homeassistant.helpers.restore_state"]
+
+
 class _RestoreEntity:
     pass
+
+
 restore_mod.RestoreEntity = _RestoreEntity
 
 # Now safe to import (Home Assistant modules are mocked above)

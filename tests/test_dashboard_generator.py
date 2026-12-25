@@ -101,7 +101,9 @@ def test_build_meter_view_net_metering(mock_meter_net_metering):
     assert any("Rejestry Licznika" in t for t in card_titles)
 
     # Specific entities in storage card
-    storage_card = next(c for c in view["cards"] if "Net-Metering" in c.get("title", ""))
+    storage_card = next(
+        c for c in view["cards"] if "Net-Metering" in c.get("title", "")
+    )
     storage_entities = [e["entity"] for e in storage_card["entities"]]
     assert "sensor.energa_10000002_bank_wirtualny_l1_dzien_kwh" in storage_entities
     assert "sensor.energa_10000002_bank_wirtualny_l2_noc_kwh" in storage_entities
@@ -133,7 +135,9 @@ def test_build_meter_view_net_billing(mock_meter_net_billing):
     card_titles = [c["title"] for c in view["cards"] if "title" in c]
     assert any("Depozyt Prosumencki" in t for t in card_titles)
 
-    storage_card = next(c for c in view["cards"] if "Depozyt Prosumencki" in c.get("title", ""))
+    storage_card = next(
+        c for c in view["cards"] if "Depozyt Prosumencki" in c.get("title", "")
+    )
     storage_entities = [e["entity"] for e in storage_card["entities"]]
     assert "sensor.energa_10000001_odzyskano_z_depozytu_mtd" in storage_entities
     assert "sensor.energa_10000001_rcem_auto" in storage_entities
@@ -157,7 +161,6 @@ def test_build_meter_view_pure_consumer(mock_meter_pure_consumer):
     assert not any("panel_energia" in e for e in tariff_entities)
 
 
-
 def test_build_meter_view_net_billing_g11():
     meter = {
         "meter_point_id": "10000003",
@@ -173,8 +176,12 @@ def test_build_meter_view_net_billing_g11():
     assert view["icon"] == "mdi:home-lightning-bolt"
 
 
-def test_build_energa_dashboard_multi_meter(mock_meter_net_metering, mock_meter_net_billing):
-    dash = build_energa_dashboard([mock_meter_net_metering, mock_meter_net_billing], coeff=0.8)
+def test_build_energa_dashboard_multi_meter(
+    mock_meter_net_metering, mock_meter_net_billing
+):
+    dash = build_energa_dashboard(
+        [mock_meter_net_metering, mock_meter_net_billing], coeff=0.8
+    )
     assert dash["title"] == DEFAULT_TITLE
     assert len(dash["views"]) == 2
     assert dash["views"][0]["path"] == "glowny"
@@ -234,10 +241,17 @@ async def test_async_provision_dashboard_storage(mock_meter_net_metering):
     mock_hass.config.components = ["frontend"]
     mock_hass.data = {}
 
-    with patch("custom_components.energa_mobile.dashboard_generator.storage.Store") as mock_store_cls, \
-         patch("homeassistant.components.frontend.async_panel_exists", return_value=False), \
-         patch("homeassistant.components.frontend.async_register_built_in_panel") as mock_reg_panel:
-        
+    with (
+        patch(
+            "custom_components.energa_mobile.dashboard_generator.storage.Store"
+        ) as mock_store_cls,
+        patch(
+            "homeassistant.components.frontend.async_panel_exists", return_value=False
+        ),
+        patch(
+            "homeassistant.components.frontend.async_register_built_in_panel"
+        ) as mock_reg_panel,
+    ):
         mock_store_inst = MagicMock()
         mock_store_inst.async_load = AsyncMock(return_value={"items": []})
         mock_store_inst.async_save = AsyncMock()
@@ -304,11 +318,14 @@ async def test_async_dashboard_exists_falls_back_to_frontend_panel():
     hass.config.components = ["frontend"]
     store_inst = MagicMock()
     store_inst.async_load = AsyncMock(side_effect=RuntimeError("store unavailable"))
-    with patch(
-        "custom_components.energa_mobile.dashboard_generator.storage.Store",
-        return_value=store_inst,
-    ), patch(
-        "homeassistant.components.frontend.async_panel_exists", return_value=True
+    with (
+        patch(
+            "custom_components.energa_mobile.dashboard_generator.storage.Store",
+            return_value=store_inst,
+        ),
+        patch(
+            "homeassistant.components.frontend.async_panel_exists", return_value=True
+        ),
     ):
         assert await async_dashboard_exists(hass, DEFAULT_URL_PATH) is True
 
@@ -348,14 +365,12 @@ def test_verification_section_added_in_order(mock_meter_net_billing):
         "sensor.energa_10000001_weryfikacja_rachunku",
     }
     mock_hass = MagicMock()
-    mock_hass.states.get.side_effect = (
-        lambda eid: MagicMock() if eid in verification_ids else None
+    mock_hass.states.get.side_effect = lambda eid: (
+        MagicMock() if eid in verification_ids else None
     )
 
     view = build_meter_view(mock_meter_net_billing, coeff=0.0, hass=mock_hass)
-    section = next(
-        c for c in view["cards"] if c.get("title") == "Sprawdzenie rachunku"
-    )
+    section = next(c for c in view["cards"] if c.get("title") == "Sprawdzenie rachunku")
     assert section["type"] == "entities"
     entities = section["entities"]
     assert [e["entity"] for e in entities] == [
@@ -389,18 +404,26 @@ def test_verification_section_skipped_when_hass_is_none(mock_meter_net_billing):
 
 def test_resolve_entity():
     # When hass is None, returns primary
-    assert resolve_entity(None, "sensor.energa_123_test", ["sensor.licznik_123_test"]) == "sensor.energa_123_test"
+    assert (
+        resolve_entity(None, "sensor.energa_123_test", ["sensor.licznik_123_test"])
+        == "sensor.energa_123_test"
+    )
 
     # When hass is present with states
     mock_hass = MagicMock()
-    mock_hass.states.get.side_effect = lambda eid: MagicMock() if eid == "sensor.licznik_123_test" else None
+    mock_hass.states.get.side_effect = lambda eid: (
+        MagicMock() if eid == "sensor.licznik_123_test" else None
+    )
 
-    resolved = resolve_entity(mock_hass, "sensor.energa_123_test", ["sensor.licznik_123_test"])
+    resolved = resolve_entity(
+        mock_hass, "sensor.energa_123_test", ["sensor.licznik_123_test"]
+    )
     assert resolved == "sensor.licznik_123_test"
 
 
 def test_meter_view_dynamic_resolution_with_hass(mock_meter_net_billing):
     mock_hass = MagicMock()
+
     # Simulate legacy or Licznik naming present in hass.states
     def _mock_states_get(eid):
         if "licznik_10000001" in eid:
@@ -424,7 +447,10 @@ def test_autoconsumption_not_added_without_inverter_or_state(mock_meter_net_bill
 
 
 def test_meter_view_with_custom_device_name_and_area():
-    """Test resolution when user puts meter in Area 'wejscie' and renames device to 'licznik energa' (Issue #2)."""
+    """Test resolution when user puts meter in Area 'wejscie' and renames device.
+
+    User renames device to 'licznik energa' (Issue #2).
+    """
     meter = {
         "meter_point_id": "55555555",
         "meter_serial": "55555555",
@@ -505,10 +531,11 @@ def test_meter_view_with_custom_device_name_and_area():
     mock_ent_reg = MagicMock()
 
     mock_hass = MagicMock()
-    with patch.object(dr_mod, "async_get", return_value=mock_dev_reg), \
-         patch.object(er_mod, "async_get", return_value=mock_ent_reg), \
-         patch.object(er_mod, "async_entries_for_device", return_value=mock_entries):
-
+    with (
+        patch.object(dr_mod, "async_get", return_value=mock_dev_reg),
+        patch.object(er_mod, "async_get", return_value=mock_ent_reg),
+        patch.object(er_mod, "async_entries_for_device", return_value=mock_entries),
+    ):
         view = build_meter_view(meter, coeff=0.8, hass=mock_hass)
 
         # Badges should resolve to sensor.wejscie_licznik_energa_*
@@ -519,7 +546,9 @@ def test_meter_view_with_custom_device_name_and_area():
         assert "sensor.wejscie_licznik_energa_magazyn_poziom" in badge_entities
 
         # Rejestry licznika card
-        counter_card = next(c for c in view["cards"] if "Rejestry Licznika" in c.get("title", ""))
+        counter_card = next(
+            c for c in view["cards"] if "Rejestry Licznika" in c.get("title", "")
+        )
         counter_entities = [e["entity"] for e in counter_card["entities"]]
         assert "sensor.wejscie_licznik_energa_numer_licznika" in counter_entities
         assert "sensor.wejscie_licznik_energa_stan_licznika_import" in counter_entities
@@ -580,14 +609,49 @@ def test_meter_view_with_custom_device_name_and_area_net_billing():
             self.platform = "energa_mobile"
 
     mock_entries = [
-        MockEntry("sensor.wejscie_licznik_energa_bank_wirtualny_pln", "energa_55555555_bank_pln", "Bank Wirtualny PLN"),
-        MockEntry("sensor.wejscie_licznik_energa_cena_oddania", "energa_55555555_feed_in_price", "Cena Oddania"),
-        MockEntry("sensor.wejscie_licznik_energa_rcem_auto", "energa_55555555_rcem_auto", "RCEM Auto"),
-        MockEntry("sensor.wejscie_licznik_energa_dynamiczna_cena_energii_rce", "energa_55555555_rce_dynamic_price", "Dynamiczna Cena Energii RCE"),
-        MockEntry("sensor.wejscie_licznik_energa_spread_arbitrazowy_bess_rce", "energa_55555555_bess_arbitrage_spread", "Spread arbitrażowy BESS (RCE)"),
-        MockEntry("binary_sensor.wejscie_licznik_energa_okno_ladowania_bess_arbitraz_rce", "energa_55555555_bess_charge_window", "Okno ładowania BESS (Arbitraż RCE)", domain="binary_sensor"),
-        MockEntry("binary_sensor.wejscie_licznik_energa_okno_rozladowania_bess_szczyt_rce", "energa_55555555_bess_discharge_window", "Okno rozładowania BESS (Szczyt RCE)", domain="binary_sensor"),
-        MockEntry("binary_sensor.wejscie_licznik_energa_cena_ujemna_rce_zagrozenie_eksportu", "energa_55555555_rce_negative_price", "Cena ujemna RCE (Zagrożenie eksportu)", domain="binary_sensor"),
+        MockEntry(
+            "sensor.wejscie_licznik_energa_bank_wirtualny_pln",
+            "energa_55555555_bank_pln",
+            "Bank Wirtualny PLN",
+        ),
+        MockEntry(
+            "sensor.wejscie_licznik_energa_cena_oddania",
+            "energa_55555555_feed_in_price",
+            "Cena Oddania",
+        ),
+        MockEntry(
+            "sensor.wejscie_licznik_energa_rcem_auto",
+            "energa_55555555_rcem_auto",
+            "RCEM Auto",
+        ),
+        MockEntry(
+            "sensor.wejscie_licznik_energa_dynamiczna_cena_energii_rce",
+            "energa_55555555_rce_dynamic_price",
+            "Dynamiczna Cena Energii RCE",
+        ),
+        MockEntry(
+            "sensor.wejscie_licznik_energa_spread_arbitrazowy_bess_rce",
+            "energa_55555555_bess_arbitrage_spread",
+            "Spread arbitrażowy BESS (RCE)",
+        ),
+        MockEntry(
+            "binary_sensor.wejscie_licznik_energa_okno_ladowania_bess_arbitraz_rce",
+            "energa_55555555_bess_charge_window",
+            "Okno ładowania BESS (Arbitraż RCE)",
+            domain="binary_sensor",
+        ),
+        MockEntry(
+            "binary_sensor.wejscie_licznik_energa_okno_rozladowania_bess_szczyt_rce",
+            "energa_55555555_bess_discharge_window",
+            "Okno rozładowania BESS (Szczyt RCE)",
+            domain="binary_sensor",
+        ),
+        MockEntry(
+            "binary_sensor.wejscie_licznik_energa_cena_ujemna_rce_zagrozenie_eksportu",
+            "energa_55555555_rce_negative_price",
+            "Cena ujemna RCE (Zagrożenie eksportu)",
+            domain="binary_sensor",
+        ),
     ]
 
     mock_device = MagicMock()
@@ -602,27 +666,51 @@ def test_meter_view_with_custom_device_name_and_area_net_billing():
     mock_ent_reg = MagicMock()
 
     mock_hass = MagicMock()
-    with patch.object(dr_mod, "async_get", return_value=mock_dev_reg), \
-         patch.object(er_mod, "async_get", return_value=mock_ent_reg), \
-         patch.object(er_mod, "async_entries_for_device", return_value=mock_entries):
-
+    with (
+        patch.object(dr_mod, "async_get", return_value=mock_dev_reg),
+        patch.object(er_mod, "async_get", return_value=mock_ent_reg),
+        patch.object(er_mod, "async_entries_for_device", return_value=mock_entries),
+    ):
         view = build_meter_view(meter, coeff=0.0, hass=mock_hass)
 
         # RCE & Arbitrage card
-        rce_card = next(c for c in view["cards"] if "Ceny Dynamiczne RCE" in c.get("title", ""))
+        rce_card = next(
+            c for c in view["cards"] if "Ceny Dynamiczne RCE" in c.get("title", "")
+        )
         rce_entities = [e["entity"] for e in rce_card["entities"]]
-        assert "binary_sensor.wejscie_licznik_energa_okno_ladowania_bess_arbitraz_rce" in rce_entities
-        assert "binary_sensor.wejscie_licznik_energa_okno_rozladowania_bess_szczyt_rce" in rce_entities
-        assert "binary_sensor.wejscie_licznik_energa_cena_ujemna_rce_zagrozenie_eksportu" in rce_entities
-        assert "sensor.wejscie_licznik_energa_spread_arbitrazowy_bess_rce" in rce_entities
+        assert (
+            "binary_sensor.wejscie_licznik_energa_okno_ladowania_bess_arbitraz_rce"
+            in rce_entities
+        )
+        assert (
+            "binary_sensor.wejscie_licznik_energa_okno_rozladowania_bess_szczyt_rce"
+            in rce_entities
+        )
+        assert (
+            "binary_sensor.wejscie_licznik_energa_cena_ujemna_rce_zagrozenie_eksportu"
+            in rce_entities
+        )
+        assert (
+            "sensor.wejscie_licznik_energa_spread_arbitrazowy_bess_rce" in rce_entities
+        )
 
 
 def test_multi_meter_registry_isolation():
     """Ensure two meters with custom device names do not mix up entities."""
     import sys
 
-    meter1 = {"meter_point_id": "11111111", "meter_serial": "11111111", "tariff": "G11", "zone_count": 1}
-    meter2 = {"meter_point_id": "22222222", "meter_serial": "22222222", "tariff": "G11", "zone_count": 1}
+    meter1 = {
+        "meter_point_id": "11111111",
+        "meter_serial": "11111111",
+        "tariff": "G11",
+        "zone_count": 1,
+    }
+    meter2 = {
+        "meter_point_id": "22222222",
+        "meter_serial": "22222222",
+        "tariff": "G11",
+        "zone_count": 1,
+    }
 
     class MockEntry:
         def __init__(self, entity_id, unique_id="", original_name="", domain="sensor"):
@@ -633,12 +721,26 @@ def test_multi_meter_registry_isolation():
             self.platform = "energa_mobile"
 
     entries_meter1 = [
-        MockEntry("sensor.kuchnia_licznik_kuchnia_numer_licznika", "energa_11111111_numer_licznika_info", "Numer Licznika"),
-        MockEntry("sensor.kuchnia_licznik_kuchnia_taryfa", "energa_11111111_taryfa_info", "Taryfa"),
+        MockEntry(
+            "sensor.kuchnia_licznik_kuchnia_numer_licznika",
+            "energa_11111111_numer_licznika_info",
+            "Numer Licznika",
+        ),
+        MockEntry(
+            "sensor.kuchnia_licznik_kuchnia_taryfa",
+            "energa_11111111_taryfa_info",
+            "Taryfa",
+        ),
     ]
     entries_meter2 = [
-        MockEntry("sensor.garaz_licznik_garaz_numer_licznika", "energa_22222222_numer_licznika_info", "Numer Licznika"),
-        MockEntry("sensor.garaz_licznik_garaz_taryfa", "energa_22222222_taryfa_info", "Taryfa"),
+        MockEntry(
+            "sensor.garaz_licznik_garaz_numer_licznika",
+            "energa_22222222_numer_licznika_info",
+            "Numer Licznika",
+        ),
+        MockEntry(
+            "sensor.garaz_licznik_garaz_taryfa", "energa_22222222_taryfa_info", "Taryfa"
+        ),
     ]
 
     dev1 = MagicMock(id="dev_11111111")
@@ -648,22 +750,28 @@ def test_multi_meter_registry_isolation():
     er_mod = sys.modules["homeassistant.helpers"].entity_registry
 
     mock_dev_reg = MagicMock()
-    mock_dev_reg.async_get_devices.side_effect = (
-        lambda identifiers: [dev1] if ("energa_mobile", "11111111") in identifiers else [dev2]
+    mock_dev_reg.async_get_devices.side_effect = lambda identifiers: (
+        [dev1] if ("energa_mobile", "11111111") in identifiers else [dev2]
     )
-    mock_dev_reg.async_get_device.side_effect = lambda identifiers: dev1 if ("energa_mobile", "11111111") in identifiers else dev2
+    mock_dev_reg.async_get_device.side_effect = lambda identifiers: (
+        dev1 if ("energa_mobile", "11111111") in identifiers else dev2
+    )
 
     mock_ent_reg = MagicMock()
+
     def _mock_entries_for_device(reg, device_id):
         if device_id == "dev_11111111":
             return entries_meter1
         return entries_meter2
 
     mock_hass = MagicMock()
-    with patch.object(dr_mod, "async_get", return_value=mock_dev_reg), \
-         patch.object(er_mod, "async_get", return_value=mock_ent_reg), \
-         patch.object(er_mod, "async_entries_for_device", side_effect=_mock_entries_for_device):
-
+    with (
+        patch.object(dr_mod, "async_get", return_value=mock_dev_reg),
+        patch.object(er_mod, "async_get", return_value=mock_ent_reg),
+        patch.object(
+            er_mod, "async_entries_for_device", side_effect=_mock_entries_for_device
+        ),
+    ):
         view1 = build_meter_view(meter1, hass=mock_hass)
         view2 = build_meter_view(meter2, hass=mock_hass)
 
@@ -703,13 +811,16 @@ class TestSettlementDashboardSetupProvisioning:
 
         hass = MagicMock()
         entry = self._entry({})
-        with patch(
-            "custom_components.energa_mobile.async_dashboard_exists",
-            AsyncMock(return_value=False),
-        ), patch(
-            "custom_components.energa_mobile.async_provision_dashboard",
-            AsyncMock(return_value=True),
-        ) as mock_prov:
+        with (
+            patch(
+                "custom_components.energa_mobile.async_dashboard_exists",
+                AsyncMock(return_value=False),
+            ),
+            patch(
+                "custom_components.energa_mobile.async_provision_dashboard",
+                AsyncMock(return_value=True),
+            ) as mock_prov,
+        ):
             await _async_ensure_settlement_dashboard(hass, entry, self._api())
         mock_prov.assert_awaited_once()
 
@@ -721,13 +832,16 @@ class TestSettlementDashboardSetupProvisioning:
 
         hass = MagicMock()
         entry = self._entry({CONF_CREATE_SETTLEMENT_DASHBOARD: True})
-        with patch(
-            "custom_components.energa_mobile.async_dashboard_exists",
-            AsyncMock(return_value=False),
-        ), patch(
-            "custom_components.energa_mobile.async_provision_dashboard",
-            AsyncMock(return_value=True),
-        ) as mock_prov:
+        with (
+            patch(
+                "custom_components.energa_mobile.async_dashboard_exists",
+                AsyncMock(return_value=False),
+            ),
+            patch(
+                "custom_components.energa_mobile.async_provision_dashboard",
+                AsyncMock(return_value=True),
+            ) as mock_prov,
+        ):
             await _async_ensure_settlement_dashboard(hass, entry, self._api())
         mock_prov.assert_awaited_once()
 
@@ -789,15 +903,19 @@ class TestSettlementDashboardSetupProvisioning:
 
         hass = MagicMock()
         entry = self._entry({})
-        with patch(
-            "custom_components.energa_mobile.async_dashboard_exists",
-            AsyncMock(return_value=False),
-        ), patch(
-            "custom_components.energa_mobile.async_provision_dashboard",
-            AsyncMock(return_value=True),
-        ), patch(
-            "custom_components.energa_mobile.persistent_notification.async_create"
-        ) as mock_notify:
+        with (
+            patch(
+                "custom_components.energa_mobile.async_dashboard_exists",
+                AsyncMock(return_value=False),
+            ),
+            patch(
+                "custom_components.energa_mobile.async_provision_dashboard",
+                AsyncMock(return_value=True),
+            ),
+            patch(
+                "custom_components.energa_mobile.persistent_notification.async_create"
+            ) as mock_notify,
+        ):
             await _async_ensure_settlement_dashboard(hass, entry, self._api())
         mock_notify.assert_called_once()
 
@@ -810,15 +928,19 @@ class TestSettlementDashboardSetupProvisioning:
 
         hass = MagicMock()
         entry = self._entry({})
-        with patch(
-            "custom_components.energa_mobile.async_dashboard_exists",
-            AsyncMock(return_value=True),
-        ), patch(
-            "custom_components.energa_mobile.async_provision_dashboard",
-            AsyncMock(return_value=True),
-        ) as mock_prov, patch(
-            "custom_components.energa_mobile.persistent_notification.async_create"
-        ) as mock_notify:
+        with (
+            patch(
+                "custom_components.energa_mobile.async_dashboard_exists",
+                AsyncMock(return_value=True),
+            ),
+            patch(
+                "custom_components.energa_mobile.async_provision_dashboard",
+                AsyncMock(return_value=True),
+            ) as mock_prov,
+            patch(
+                "custom_components.energa_mobile.persistent_notification.async_create"
+            ) as mock_notify,
+        ):
             await _async_ensure_settlement_dashboard(hass, entry, self._api())
         mock_prov.assert_not_called()
         mock_notify.assert_not_called()
@@ -832,19 +954,19 @@ class TestSettlementDashboardSetupProvisioning:
 
         hass = MagicMock()
         entry = self._entry({CONF_UPDATE_SETTLEMENT_DASHBOARD: True})
-        with patch(
-            "custom_components.energa_mobile.async_dashboard_exists",
-            AsyncMock(return_value=True),
-        ), patch(
-            "custom_components.energa_mobile.async_provision_dashboard",
-            AsyncMock(return_value=True),
-        ) as mock_prov, patch(
-            "custom_components.energa_mobile.persistent_notification.async_create"
-        ) as mock_notify:
+        with (
+            patch(
+                "custom_components.energa_mobile.async_dashboard_exists",
+                AsyncMock(return_value=True),
+            ),
+            patch(
+                "custom_components.energa_mobile.async_provision_dashboard",
+                AsyncMock(return_value=True),
+            ) as mock_prov,
+            patch(
+                "custom_components.energa_mobile.persistent_notification.async_create"
+            ) as mock_notify,
+        ):
             await _async_ensure_settlement_dashboard(hass, entry, self._api())
         mock_prov.assert_awaited_once()
         mock_notify.assert_not_called()
-
-
-
-

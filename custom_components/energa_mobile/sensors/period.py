@@ -149,9 +149,7 @@ class EnergaPeriodVerificationSensor(CoordinatorEntity, SensorEntity):
         self._serial = str(serial or meter_id)
         self._entry = entry
         self._attr_unique_id = f"energa_{self._meter_id}_period_verification"
-        self.entity_id = (
-            f"sensor.energa_{self._serial}_weryfikacja_rachunku".lower()
-        )
+        self.entity_id = f"sensor.energa_{self._serial}_weryfikacja_rachunku".lower()
         self._attr_device_info = device_info
 
     def _result(self) -> dict | None:
@@ -167,11 +165,7 @@ class EnergaPeriodVerificationSensor(CoordinatorEntity, SensorEntity):
     def native_value(self):
         """Payable amount for the period, or ``None`` when unavailable."""
         result = self._result()
-        if (
-            not result
-            or result.get("empty")
-            or result.get("status") == "calculating"
-        ):
+        if not result or result.get("empty") or result.get("status") == "calculating":
             return None
         try:
             return round(float(result.get("do_zaplaty")), 2)

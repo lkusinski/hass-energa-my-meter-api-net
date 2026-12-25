@@ -156,26 +156,38 @@ class TestUniqueIdCollisions:
 
     def test_no_collision_with_live(self):
         """Price IDs don't collide with live sensor IDs."""
-        price_uids = {f"energa_{m}_{k}_price" for m in self.METER_IDS for k in self.PRICE_KEYS}
-        live_uids = {f"energa_{m}_{k}_live" for m in self.METER_IDS for k in self.LIVE_KEYS}
+        price_uids = {
+            f"energa_{m}_{k}_price" for m in self.METER_IDS for k in self.PRICE_KEYS
+        }
+        live_uids = {
+            f"energa_{m}_{k}_live" for m in self.METER_IDS for k in self.LIVE_KEYS
+        }
         assert price_uids.isdisjoint(live_uids)
 
     def test_no_collision_with_stats(self):
         """Price IDs don't collide with statistics sensor IDs."""
-        price_uids = {f"energa_{m}_{k}_price" for m in self.METER_IDS for k in self.PRICE_KEYS}
-        stats_uids = {f"energa_{m}_{k}_stats" for m in self.METER_IDS for k in self.STATS_KEYS}
+        price_uids = {
+            f"energa_{m}_{k}_price" for m in self.METER_IDS for k in self.PRICE_KEYS
+        }
+        stats_uids = {
+            f"energa_{m}_{k}_stats" for m in self.METER_IDS for k in self.STATS_KEYS
+        }
         assert price_uids.isdisjoint(stats_uids)
 
     def test_no_collision_with_info(self):
         """Price IDs don't collide with info sensor IDs."""
         info_keys = ["address", "tariff", "ppe", "meter_serial", "contract_date"]
-        price_uids = {f"energa_{m}_{k}_price" for m in self.METER_IDS for k in self.PRICE_KEYS}
+        price_uids = {
+            f"energa_{m}_{k}_price" for m in self.METER_IDS for k in self.PRICE_KEYS
+        }
         info_uids = {f"energa_{m}_{k}_info" for m in self.METER_IDS for k in info_keys}
         assert price_uids.isdisjoint(info_uids)
 
     def test_no_collision_with_balance(self):
         """Price IDs don't collide with prosumer balance sensor ID."""
-        price_uids = {f"energa_{m}_{k}_price" for m in self.METER_IDS for k in self.PRICE_KEYS}
+        price_uids = {
+            f"energa_{m}_{k}_price" for m in self.METER_IDS for k in self.PRICE_KEYS
+        }
         balance_uids = {f"energa_{m}_prosumer_balance" for m in self.METER_IDS}
         assert price_uids.isdisjoint(balance_uids)
 
@@ -220,11 +232,17 @@ class TestPriceAttributes:
             attrs = {
                 "stawka_calkowita_brutto": round(val, 4),
                 "unit": "PLN/kWh",
-                "opis": "Łączny koszt 1 kWh brutto (energia czynna + opłaty dystrybucyjne zmienne + VAT 23%)",
+                "opis": (
+                    "Łączny koszt 1 kWh brutto (energia czynna + opłaty "
+                    "dystrybucyjne zmienne + VAT 23%)"
+                ),
                 "strefa": zone_desc,
-                "uwaga": "Cena w Panelu Energia uwzględnia pełny koszt zmienny (energię i dystrybucję brutto), dzięki czemu kalkulacja kosztów poboru pokrywa się z realną fakturą.",
+                "uwaga": (
+                    "Cena w Panelu Energia uwzględnia pełny koszt zmienny "
+                    "(energię i dystrybucję brutto), dzięki czemu kalkulacja "
+                    "kosztów poboru pokrywa się z realną fakturą."
+                ),
             }
             assert "stawka_calkowita_brutto" in attrs
             assert attrs["unit"] == "PLN/kWh"
             assert "energia czynna + opłaty dystrybucyjne" in attrs["opis"]
-

@@ -48,11 +48,11 @@ def test_get_readings_stays_within_budget(tmp_path):
     storage.insert_readings_idempotent(batch)
 
     start = time.perf_counter()
-    rows = storage.get_readings(
-        ppe_id="PPE_372197", meter_id="372197", resolution="1h"
-    )
+    rows = storage.get_readings(ppe_id="PPE_372197", meter_id="372197", resolution="1h")
     elapsed = time.perf_counter() - start
 
     # Both registers survive (see test_get_readings_keeps_distinct_registers_same_hour).
     assert len(rows) == DAYS * 24 * len(REGISTERS)
-    assert elapsed < BUDGET_SECONDS, f"get_readings took {elapsed:.1f}s (budget {BUDGET_SECONDS}s)"
+    assert elapsed < BUDGET_SECONDS, (
+        f"get_readings took {elapsed:.1f}s (budget {BUDGET_SECONDS}s)"
+    )

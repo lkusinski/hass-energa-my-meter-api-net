@@ -3,7 +3,8 @@
 Reference: Energa HA Skorygowana Architektura Docelowa (04.09.2026), Rozdział 12.
 Kryteria akceptacji:
 - "Duplicate import: Ten sam payload nie tworzy drugiego odczytu, lotu ani statystyki."
-- "HA reimport: Reimport historii nie tworzy skokow, duplikatow ani odwrocenia import/export."
+- "HA reimport: Reimport historii nie tworzy skokow, duplikatow ani
+  odwrocenia import/export."
 """
 
 from datetime import datetime, timedelta, timezone

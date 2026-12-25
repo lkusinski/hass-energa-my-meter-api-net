@@ -46,21 +46,25 @@ def _day_payload(day, *, registers, start_utc=None, end_utc=None):
     if start_utc is None:
         start_utc = datetime.combine(day, time.min, tzinfo=TZ).astimezone(timezone.utc)
     if end_utc is None:
-        end_utc = datetime.combine(day + timedelta(days=1), time.min, tzinfo=TZ).astimezone(timezone.utc)
+        end_utc = datetime.combine(
+            day + timedelta(days=1), time.min, tzinfo=TZ
+        ).astimezone(timezone.utc)
     epochs = []
     cursor = start_utc
     while cursor < end_utc:
         epochs.append(int(cursor.timestamp()))
         cursor += timedelta(hours=1)
     return {
-        register: [(1.0, epoch * 1000) for epoch in epochs]
-        for register in registers
+        register: [(1.0, epoch * 1000) for epoch in epochs] for register in registers
     }
 
 
 def test_required_registers_for_meter_shapes():
     assert required_canonical_registers(True, True) == [
-        "import_1", "import_2", "export_1", "export_2"
+        "import_1",
+        "import_2",
+        "export_1",
+        "export_2",
     ]
     assert required_canonical_registers(True, False) == ["import_1", "import_2"]
     assert required_canonical_registers(False, True) == ["import", "export"]
@@ -70,8 +74,12 @@ def test_required_registers_for_meter_shapes():
 def test_missing_hours_grouped_by_local_day_dst():
     spring_day = date(2026, 3, 29)
     autumn_day = date(2026, 10, 25)
-    spring_epochs = sorted(expected_hour_epochs(spring_day, spring_day + timedelta(days=1)))
-    autumn_epochs = sorted(expected_hour_epochs(autumn_day, autumn_day + timedelta(days=1)))
+    spring_epochs = sorted(
+        expected_hour_epochs(spring_day, spring_day + timedelta(days=1))
+    )
+    autumn_epochs = sorted(
+        expected_hour_epochs(autumn_day, autumn_day + timedelta(days=1))
+    )
     assert len(spring_epochs) == 23
     assert len(autumn_epochs) == 25
     grouped = missing_hours_by_local_day(
@@ -83,9 +91,7 @@ def test_missing_hours_grouped_by_local_day_dst():
 
 def test_canonical_hourly_from_readings_combines_registers():
     epochs = sorted(expected_hour_epochs(date(2026, 11, 29), date(2026, 11, 30)))
-    readings = _readings_for_epochs(
-        epochs[:2], registers=["import_2", "export_2"]
-    )
+    readings = _readings_for_epochs(epochs[:2], registers=["import_2", "export_2"])
     hourly = _canonical_hourly_from_readings(readings)
     assert set(hourly.keys()) == {"import_2", "export_2"}
     assert hourly["import_2"][epochs[0]] == 1.0
@@ -105,8 +111,12 @@ async def test_repair_fills_missing_export_hour_idempotently():
     )[10]
     seeded = _readings_for_epochs(epochs, registers=registers)
     seeded = [
-        r for r in seeded
-        if not (r.register == "export_2" and int(r.interval_start_utc.timestamp()) == missing_epoch)
+        r
+        for r in seeded
+        if not (
+            r.register == "export_2"
+            and int(r.interval_start_utc.timestamp()) == missing_epoch
+        )
     ]
     storage.insert_readings_idempotent(seeded)
 

@@ -27,11 +27,14 @@ from custom_components.energa_mobile.settlement import (
 SAMPLE_HTML = """
 <table><tbody>
 <tr><td bgcolor="#eeeeee" colspan="4"><b>czerwiec</b></td></tr>
-<tr><td>RCEm&nbsp;</td><td align="right">273,20</td><td align="center">11.07.2026</td><td align="center">-</td></tr>
+<tr><td>RCEm&nbsp;</td><td align="right">273,20</td>
+<td align="center">11.07.2026</td><td align="center">-</td></tr>
 <tr><td bgcolor="#eeeeee" colspan="4"><b>lipiec</b></td></tr>
-<tr><td>RCEm&nbsp;</td><td align="right">262,88</td><td align="center">11.08.2026</td><td align="center">-</td></tr>
+<tr><td>RCEm&nbsp;</td><td align="right">262,88</td>
+<td align="center">11.08.2026</td><td align="center">-</td></tr>
 <tr><td bgcolor="#eeeeee" colspan="4"><b>sierpień</b></td></tr>
-<tr><td>RCEm&nbsp;</td><td align="right">301,10</td><td align="center">11.09.2026</td><td align="center">-</td></tr>
+<tr><td>RCEm&nbsp;</td><td align="right">301,10</td>
+<td align="center">11.09.2026</td><td align="center">-</td></tr>
 </tbody></table>
 """
 
@@ -51,13 +54,19 @@ class TestParseSettlementDate:
 
 class TestNextSettlementDate:
     def test_future_this_year(self):
-        assert next_settlement_date(date(2026, 6, 30), date(2026, 9, 3)) == date(2027, 6, 30)
+        assert next_settlement_date(date(2026, 6, 30), date(2026, 9, 3)) == date(
+            2027, 6, 30
+        )
 
     def test_today(self):
-        assert next_settlement_date(date(2026, 6, 30), date(2026, 6, 30)) == date(2026, 6, 30)
+        assert next_settlement_date(date(2026, 6, 30), date(2026, 6, 30)) == date(
+            2026, 6, 30
+        )
 
     def test_feb29_fallback(self):
-        assert next_settlement_date(date(2024, 2, 29), date(2025, 1, 1)) == date(2025, 2, 28)
+        assert next_settlement_date(date(2024, 2, 29), date(2025, 1, 1)) == date(
+            2025, 2, 28
+        )
 
 
 class TestDaysToSettlement:
@@ -86,15 +95,21 @@ class TestTargetRcemMonth:
 MIXED_HTML = """
 <table><tbody>
 <tr><td colspan="4"><strong>styczeń</strong></td></tr>
-<tr><td>RCEm</td><td align="right"><span style="x">551,96</span></td><td align="center"><span>11.02.2026</span></td><td align="center">-</td></tr>
-<tr><td><span>skorygowana RCEm*</span></td><td align="right">-</td><td align="center">-</td><td align="center">-</td></tr>
+<tr><td>RCEm</td><td align="right"><span style="x">551,96</span></td>
+<td align="center"><span>11.02.2026</span></td><td align="center">-</td></tr>
+<tr><td><span>skorygowana RCEm*</span></td><td align="right">-</td>
+<td align="center">-</td><td align="center">-</td></tr>
 <tr><td colspan="4"><strong>marzec***&nbsp;</strong></td></tr>
-<tr><td><span>RCEm&nbsp;</span></td><td align="right">191,95</td><td align="center"><span>11.04.2026</span></td><td align="center">-</td></tr>
+<tr><td><span>RCEm&nbsp;</span></td><td align="right">191,95</td>
+<td align="center"><span>11.04.2026</span></td><td align="center">-</td></tr>
 <tr><td colspan="4"><b>lipiec&nbsp;</b></td></tr>
-<tr><td><span>RCEm&nbsp;</span></td><td align="right">262,88</td><td align="center">11.08.2026</td><td align="center">-</td></tr>
+<tr><td><span>RCEm&nbsp;</span></td><td align="right">262,88</td>
+<td align="center">11.08.2026</td><td align="center">-</td></tr>
 <tr><td colspan="4"><b>sierpień</b></td></tr>
-<tr><td><span>RCEm&nbsp;</span></td><td align="right">294,53</td><td align="center">11.09.2026</td><td align="center">-</td></tr>
-<tr><td><span>skorygowana RCEm*</span></td><td align="right">290,00</td><td align="center">11.11.2026</td><td align="center">-1,5</td></tr>
+<tr><td><span>RCEm&nbsp;</span></td><td align="right">294,53</td>
+<td align="center">11.09.2026</td><td align="center">-</td></tr>
+<tr><td><span>skorygowana RCEm*</span></td><td align="right">290,00</td>
+<td align="center">11.11.2026</td><td align="center">-1,5</td></tr>
 </tbody></table>
 """
 
@@ -164,8 +179,12 @@ class TestIsExportProsumer:
         assert is_export_prosumer({"obis_minus": "x", "total_minus": 0}) is False
 
     def test_zero_totals_not_prosumer(self):
-        meter = {"obis_minus": "x", "total_minus": 0.0,
-                 "total_minus_1": 0, "total_minus_2": 0.0}
+        meter = {
+            "obis_minus": "x",
+            "total_minus": 0.0,
+            "total_minus_1": 0,
+            "total_minus_2": 0.0,
+        }
         assert is_export_prosumer(meter) is False
 
     def test_nonzero_export_total(self):
@@ -326,7 +345,7 @@ class TestFifoDepositsAndLevel:
         assert detail["deposits_kwh"] == 0.0
 
     def test_graceful_partial_coverage(self):
-        """4 miesiące historii - poziom wylicza się poprawnie, nie zwraca None (v1.3.4)."""
+        """4 miesiące historii - poziom wylicza się poprawnie (v1.3.4)."""
         from datetime import date
 
         from custom_components.energa_mobile.settlement import (
@@ -374,7 +393,9 @@ class TestAnchorFlowSeries:
         )
 
         assert anchor_flow_series([0.0, 1.5, 3.0], 0.0) == [
-            (0.0, 0.0), (1.5, 1.5), (3.0, 1.5),
+            (0.0, 0.0),
+            (1.5, 1.5),
+            (3.0, 1.5),
         ]
 
     def test_partial_reimport_continues(self):
@@ -439,7 +460,8 @@ class TestResetAwareDelta:
 
         # A raw negative month (pre-v0.3.5 data) must not corrupt the bank.
         bank, detail = fifo_kwh_bank(
-            [(2026, 7, 100.0, 200.0), (2026, 8, -5509.0, -6290.0)], 0.8,
+            [(2026, 7, 100.0, 200.0), (2026, 8, -5509.0, -6290.0)],
+            0.8,
             today=__import__("datetime").date(2026, 9, 4),
         )
         assert bank >= 0.0
@@ -507,16 +529,27 @@ class TestFifoDualZone:
         from custom_components.energa_mobile.settlement import fifo_dual_zone_kwh_bank
 
         # As of June 30, 2026: L1 had 752 kWh in warehouse, L2 had 606 kWh
-        # Modeled as June exports: 752 / 0.8 = 940 kWh for L1, 606 / 0.8 = 757.5 kWh for L2
+        # Modeled as June exports: 752 / 0.8 = 940 kWh for L1,
+        # 606 / 0.8 = 757.5 kWh for L2
         flows_l1 = [
-            (2026, 6, 0.0, 940.0),       # Initial 752.0 kWh deposit
-            (2026, 7, 40.0, 500.0),      # July: import 40, export 500
-            (2026, 8, 43.0, 561.0),      # Aug: import 43, export 561 (total imp 83, exp 1061)
+            (2026, 6, 0.0, 940.0),  # Initial 752.0 kWh deposit
+            (2026, 7, 40.0, 500.0),  # July: import 40, export 500
+            (
+                2026,
+                8,
+                43.0,
+                561.0,
+            ),  # Aug: import 43, export 561 (total imp 83, exp 1061)
         ]
         flows_l2 = [
-            (2026, 6, 0.0, 757.5),       # Initial 606.0 kWh deposit
-            (2026, 7, 170.0, 400.0),     # July: import 170, export 400
-            (2026, 8, 172.0, 443.0),     # Aug: import 172, export 443 (total imp 342, exp 843)
+            (2026, 6, 0.0, 757.5),  # Initial 606.0 kWh deposit
+            (2026, 7, 170.0, 400.0),  # July: import 170, export 400
+            (
+                2026,
+                8,
+                172.0,
+                443.0,
+            ),  # Aug: import 172, export 443 (total imp 342, exp 843)
         ]
 
         total_bank, detail = fifo_dual_zone_kwh_bank(
@@ -541,7 +574,7 @@ class TestFifoDualZone:
         from custom_components.energa_mobile.settlement import fifo_dual_zone_kwh_bank
 
         flows_l1 = [(2026, 1, 0.0, 1000.0)]  # 800 kWh credit in L1
-        flows_l2 = [(2026, 1, 500.0, 0.0)]   # 500 kWh deficit in L2
+        flows_l2 = [(2026, 1, 500.0, 0.0)]  # 500 kWh deficit in L2
 
         total_bank, detail = fifo_dual_zone_kwh_bank(
             flows_l1, flows_l2, coefficient=0.8, today=date(2026, 2, 1)
@@ -564,4 +597,3 @@ class TestFifoDualZone:
         assert detail["bank_kwh_l2"] == 0.0
         assert detail["bank_l1_share_pct"] == 0.0
         assert detail["bank_l2_share_pct"] == 0.0
-

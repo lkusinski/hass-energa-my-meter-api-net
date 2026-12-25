@@ -24,7 +24,8 @@ _LOGGER = logging.getLogger(__name__)
 
 
 class EnergaDataUpdater:
-    """Handle incremental statistics updates for Energa sensors with canonical persistence."""
+    """Handle incremental statistics updates for Energa sensors with canonical
+    persistence."""
 
     def __init__(
         self,
@@ -38,7 +39,12 @@ class EnergaDataUpdater:
         self._pre_fetched_stats = pre_fetched_stats or {}
         if storage is not None:
             self.storage = storage
-        elif hass and entry and DOMAIN in getattr(hass, "data", {}) and entry.entry_id in hass.data.get(DOMAIN, {}):
+        elif (
+            hass
+            and entry
+            and DOMAIN in getattr(hass, "data", {})
+            and entry.entry_id in hass.data.get(DOMAIN, {})
+        ):
             self.storage = hass.data[DOMAIN][entry.entry_id].get("storage")
         else:
             self.storage = None
@@ -85,7 +91,9 @@ class EnergaDataUpdater:
         if last_known_sum is not None and float(last_known_sum) > 0:
             if not pre_fetched:
                 pre_fetched = {"sum": float(last_known_sum), "start": None}
-            elif pre_fetched.get("sum") is not None and float(pre_fetched["sum"]) < float(last_known_sum):
+            elif pre_fetched.get("sum") is not None and float(
+                pre_fetched["sum"]
+            ) < float(last_known_sum):
                 pre_fetched["sum"] = float(last_known_sum)
 
         if pre_fetched and pre_fetched.get("sum") is not None:
@@ -175,8 +183,11 @@ class EnergaDataUpdater:
             # Monotonic guard: running_sum must never drop below last_sum
             if running_sum < last_sum:
                 _LOGGER.warning(
-                    "Monotonic guard: running_sum %.3f < last_sum %.3f for %s - clamping",
-                    running_sum, last_sum, entity_id,
+                    "Monotonic guard: running_sum %.3f < last_sum %.3f for %s - "
+                    "clamping",
+                    running_sum,
+                    last_sum,
+                    entity_id,
                 )
                 running_sum = last_sum
 
@@ -233,6 +244,6 @@ class EnergaDataUpdater:
             try:
                 self.storage.insert_readings_idempotent(readings)
             except Exception as err:
-                _LOGGER.debug("CanonicalStorage insert failed for %s: %s", data_key, err)
-
-
+                _LOGGER.debug(
+                    "CanonicalStorage insert failed for %s: %s", data_key, err
+                )

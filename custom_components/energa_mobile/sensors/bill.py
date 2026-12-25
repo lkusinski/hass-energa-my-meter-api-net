@@ -39,6 +39,7 @@ from .bank import bank_kwh_snapshot
 
 _LOGGER = logging.getLogger(__name__)
 
+
 class EnergaBillForecastSensor(CoordinatorEntity, SensorEntity):
     """Month-end bill forecast as a full invoice (v0.2.14).
 
@@ -57,7 +58,15 @@ class EnergaBillForecastSensor(CoordinatorEntity, SensorEntity):
     Created only when enable_auto_settlement is on (needs history).
     """
 
-    def __init__(self, coordinator, meter_id: str, device_info: DeviceInfo, entry: ConfigEntry, has_zones: bool = False, serial: str = "") -> None:
+    def __init__(
+        self,
+        coordinator,
+        meter_id: str,
+        device_info: DeviceInfo,
+        entry: ConfigEntry,
+        has_zones: bool = False,
+        serial: str = "",
+    ) -> None:
         super().__init__(coordinator)
         self._meter_id = meter_id
         self._serial = serial
@@ -194,14 +203,14 @@ class EnergaBillForecastSensor(CoordinatorEntity, SensorEntity):
         return "net_metering" if self._is_old_system() else "net_billing_rcem"
 
     def _system_label(self) -> str:
-        return settlement_system_label(
-            not self._is_consumer(), self._is_old_system()
-        )
+        return settlement_system_label(not self._is_consumer(), self._is_old_system())
 
     def _is_old_system(self) -> bool:
         """Old net-metering (coeff >= 0.7) vs new net-billing."""
         coeff = get_prosumer_coefficient(
-            self._entry.options, meter_id=str(self._meter_id), serial=str(getattr(self, "_serial", ""))
+            self._entry.options,
+            meter_id=str(self._meter_id),
+            serial=str(getattr(self, "_serial", "")),
         )
         return coeff >= 0.7
 
@@ -266,10 +275,9 @@ class EnergaBillForecastSensor(CoordinatorEntity, SensorEntity):
     def native_value(self):
         from datetime import date as _date
 
-        mtd = (
-            getattr(self.coordinator, "_mtd", {}).get(str(self._meter_id))
-            or getattr(self.coordinator, "_mtd", {}).get(str(getattr(self, "_serial", "")))
-        )
+        mtd = getattr(self.coordinator, "_mtd", {}).get(str(self._meter_id)) or getattr(
+            self.coordinator, "_mtd", {}
+        ).get(str(getattr(self, "_serial", "")))
         if not mtd:
             return None
         imp_mtd, exp_mtd = self._mtd_parts()
@@ -286,7 +294,9 @@ class EnergaBillForecastSensor(CoordinatorEntity, SensorEntity):
             p2 = get_price_for_key(opts, "import_2", meter_id=mid, serial=ser)
             imp_cost = m1 * p1 + m2 * p2
         else:
-            imp_cost = imp_mtd * get_price_for_key(opts, "import", meter_id=mid, serial=ser)
+            imp_cost = imp_mtd * get_price_for_key(
+                opts, "import", meter_id=mid, serial=ser
+            )
         rce = self._rce()
         mtd_net = exp_mtd * rce * 1.23 - imp_cost
         today = _date.today()
@@ -316,9 +326,7 @@ class EnergaBillForecastSensor(CoordinatorEntity, SensorEntity):
             annual = self._annual_import_estimate()
             if annual is not None:
                 fees["capacity"] = capacity_for_annual_use(annual)
-                capacity_source = (
-                    f"auto URE 2026 (roczny pobór ~{annual:.0f} kWh)"
-                )
+                capacity_source = f"auto URE 2026 (roczny pobór ~{annual:.0f} kWh)"
         if old_system:
             cover_d, cover_n = self._warehouse_cover_zones(imp_d, imp_n)
             # No PLN deposit in the old system — coverage only.
@@ -329,10 +337,16 @@ class EnergaBillForecastSensor(CoordinatorEntity, SensorEntity):
             deposit_mtd = None  # computed inside compute_bill
         try:
             bill_mtd = compute_bill(
-                imp_d, imp_n, exp_tot, rce, fees,
-                cover_day=cover_d, cover_night=cover_n,
+                imp_d,
+                imp_n,
+                exp_tot,
+                rce,
+                fees,
+                cover_day=cover_d,
+                cover_night=cover_n,
                 deposit_pln=deposit_mtd,
-                excise_day=excise_d, excise_night=excise_n,
+                excise_day=excise_d,
+                excise_night=excise_n,
                 add_excise=excise is not None,
             )
         except (ValueError, TypeError):
@@ -344,7 +358,9 @@ class EnergaBillForecastSensor(CoordinatorEntity, SensorEntity):
         # w executorze (``_async_update_profile_forecasts``); tutaj tylko go czytamy,
         # a przy pustym cache korzystamy z metody MTD/rolling poniżej (bez blokowania).
         cache = getattr(self.coordinator, "_profile_forecast_cache", None)
-        profile_res = cache.get(str(self._meter_id)) if isinstance(cache, dict) else None
+        profile_res = (
+            cache.get(str(self._meter_id)) if isinstance(cache, dict) else None
+        )
 
         days_in_month = _cal.monthrange(today.year, today.month)[1]
         elapsed = min(max(today.day, 1), days_in_month)
@@ -358,18 +374,30 @@ class EnergaBillForecastSensor(CoordinatorEntity, SensorEntity):
                 f"trend: {profile_res.trend_factor:.2f})"
             )
         else:
-            # Early-month volatility smoothing (day 1-6): blend MTD with trailing history
-            rolling = getattr(self.coordinator, "_rolling_365", {}).get(str(self._meter_id), {})
+            # Early-month volatility smoothing (day 1-6): blend MTD with trailing
+            # history
+            rolling = getattr(self.coordinator, "_rolling_365", {}).get(
+                str(self._meter_id), {}
+            )
             cov = int(rolling.get("_coverage_days", 0)) if rolling else 0
 
             if elapsed < 7 and cov >= 14:
                 w_mtd = elapsed / 7.0
                 w_hist = 1.0 - w_mtd
 
-                t_imp_d = float(rolling.get("import_1" if self._has_zones else "import", 0)) / cov
-                t_imp_n = float(rolling.get("import_2", 0)) / cov if self._has_zones else 0.0
+                t_imp_d = (
+                    float(rolling.get("import_1" if self._has_zones else "import", 0))
+                    / cov
+                )
+                t_imp_n = (
+                    float(rolling.get("import_2", 0)) / cov if self._has_zones else 0.0
+                )
                 t_exp = (
-                    (float(rolling.get("export_1", 0)) + float(rolling.get("export_2", 0))) / cov
+                    (
+                        float(rolling.get("export_1", 0))
+                        + float(rolling.get("export_2", 0))
+                    )
+                    / cov
                     if self._has_zones
                     else float(rolling.get("export", 0)) / cov
                 )
@@ -381,12 +409,18 @@ class EnergaBillForecastSensor(CoordinatorEntity, SensorEntity):
                 f_imp_d = (w_mtd * m_imp_d + w_hist * t_imp_d) * days_in_month
                 f_imp_n = (w_mtd * m_imp_n + w_hist * t_imp_n) * days_in_month
                 f_exp = (w_mtd * m_exp + w_hist * t_exp) * days_in_month
-                forecast_method = f"smoothed_blend_7d (dzień {elapsed}/7, {w_hist*100:.0f}% historia)"
+                forecast_method = (
+                    f"smoothed_blend_7d (dzień {elapsed}/7, "
+                    f"{w_hist * 100:.0f}% historia)"
+                )
             else:
                 factor = days_in_month / elapsed
-                f_imp_d, f_imp_n, f_exp = imp_d * factor, imp_n * factor, exp_tot * factor
+                f_imp_d, f_imp_n, f_exp = (
+                    imp_d * factor,
+                    imp_n * factor,
+                    exp_tot * factor,
+                )
                 forecast_method = "linear_mtd"
-
 
         if old_system:
             f_cover_d, f_cover_n = self._warehouse_cover_zones(f_imp_d, f_imp_n)
@@ -396,8 +430,13 @@ class EnergaBillForecastSensor(CoordinatorEntity, SensorEntity):
             f_deposit = None
         try:
             bill_fc = compute_bill(
-                f_imp_d, f_imp_n, f_exp, rce, fees,
-                cover_day=f_cover_d, cover_night=f_cover_n,
+                f_imp_d,
+                f_imp_n,
+                f_exp,
+                rce,
+                fees,
+                cover_day=f_cover_d,
+                cover_night=f_cover_n,
                 deposit_pln=f_deposit,
                 excise_day=excise_d * days_in_month / elapsed,
                 excise_night=excise_n * days_in_month / elapsed,
@@ -416,7 +455,10 @@ class EnergaBillForecastSensor(CoordinatorEntity, SensorEntity):
             "day_of_month": today.day,
             "rce_price": rce,
             "rce_source": getattr(self.coordinator, "_rce_source", None) or "manual",
-            "formula": "mtd_net/days_elapsed*days_in_month; mtd_net=export×RCE×1.23-import×cena",
+            "formula": (
+                "mtd_net/days_elapsed*days_in_month; "
+                "mtd_net=export×RCE×1.23-import×cena"
+            ),
             "rule_version": "ustawa_oze_art4_ust11_v1",
             "system": self._system_label(),
             "settlement_type": self._settlement_type(),
@@ -429,53 +471,58 @@ class EnergaBillForecastSensor(CoordinatorEntity, SensorEntity):
             )
         self._attr_extra_state_attributes = attrs
         if profile_res and profile_res.method == "hourly_profile_wal":
-            self._attr_extra_state_attributes.update({
-                "profile_confidence": profile_res.confidence_score,
-                "profile_history_days": profile_res.history_days_count,
-                "profile_trend_factor": profile_res.trend_factor,
-                "forecast_import_t1_kwh": float(profile_res.forecast_import_t1_kwh),
-                "forecast_import_t2_kwh": float(profile_res.forecast_import_t2_kwh),
-                "forecast_export_t1_kwh": float(profile_res.forecast_export_t1_kwh),
-                "forecast_export_t2_kwh": float(profile_res.forecast_export_t2_kwh),
-                # v1.9.2 (P0.1): the WAL path's own invoice. Before the fix
-                # this was always None (swallowed TypeError); exposing it makes
-                # the forecast auditable alongside the linear fallback.
-                "forecast_payable_pln": (
-                    float(profile_res.forecast_payable_pln)
-                    if profile_res.forecast_payable_pln is not None
-                    else None
-                ),
-                "bill_breakdown": profile_res.bill_breakdown,
-            })
+            self._attr_extra_state_attributes.update(
+                {
+                    "profile_confidence": profile_res.confidence_score,
+                    "profile_history_days": profile_res.history_days_count,
+                    "profile_trend_factor": profile_res.trend_factor,
+                    "forecast_import_t1_kwh": float(profile_res.forecast_import_t1_kwh),
+                    "forecast_import_t2_kwh": float(profile_res.forecast_import_t2_kwh),
+                    "forecast_export_t1_kwh": float(profile_res.forecast_export_t1_kwh),
+                    "forecast_export_t2_kwh": float(profile_res.forecast_export_t2_kwh),
+                    # v1.9.2 (P0.1): the WAL path's own invoice. Before the fix
+                    # this was always None (swallowed TypeError); exposing it makes
+                    # the forecast auditable alongside the linear fallback.
+                    "forecast_payable_pln": (
+                        float(profile_res.forecast_payable_pln)
+                        if profile_res.forecast_payable_pln is not None
+                        else None
+                    ),
+                    "bill_breakdown": profile_res.bill_breakdown,
+                }
+            )
         if bill_mtd is not None and bill_fc is not None:
-
-            self._attr_extra_state_attributes.update({
-                "system": self._system_label(),
-                "mtd_import_day_kwh": round(imp_d, 2),
-                "mtd_import_night_kwh": round(imp_n, 2),
-                "mtd_sale_total_pln": bill_mtd["sale_total"],
-                "mtd_distr_total_pln": bill_mtd["distr_total"],
-                "mtd_sale_gross_pln": bill_mtd["sale_gross"],
-                "mtd_distr_gross_pln": bill_mtd["distr_gross"],
-                "mtd_netto_pln": bill_mtd["netto"],
-                "mtd_vat_pln": bill_mtd["vat"],
-                "mtd_brutto_pln": bill_mtd["brutto"],
-                "mtd_deposit_pln": bill_mtd["deposit"],
-                "mtd_deposit_applied_pln": bill_mtd["deposit_applied"],
-                "mtd_do_zaplaty_pln": bill_mtd["do_zaplaty"],
-                "forecast_brutto_pln": bill_fc["brutto"],
-                "forecast_sale_gross_pln": bill_fc["sale_gross"],
-                "forecast_distr_gross_pln": bill_fc["distr_gross"],
-                "forecast_deposit_applied_pln": bill_fc["deposit_applied"],
-                "forecast_do_zaplaty_pln": bill_fc["do_zaplaty"],
-
-                "cover_day_kwh": cover_d,
-                "cover_night_kwh": cover_n,
-                "capacity_source": capacity_source,
-                "fee_table": tariff_family(self._meter_tariff()),
-                "fee_note": "Stawki z Options (taryfa) lub domyślne z faktur (G11 bez PV, G12W 07 i 05-06.2026); "
-                "mocowa/abonament stałe z faktury — sprawdź z taryfą OSD",
-            })
+            self._attr_extra_state_attributes.update(
+                {
+                    "system": self._system_label(),
+                    "mtd_import_day_kwh": round(imp_d, 2),
+                    "mtd_import_night_kwh": round(imp_n, 2),
+                    "mtd_sale_total_pln": bill_mtd["sale_total"],
+                    "mtd_distr_total_pln": bill_mtd["distr_total"],
+                    "mtd_sale_gross_pln": bill_mtd["sale_gross"],
+                    "mtd_distr_gross_pln": bill_mtd["distr_gross"],
+                    "mtd_netto_pln": bill_mtd["netto"],
+                    "mtd_vat_pln": bill_mtd["vat"],
+                    "mtd_brutto_pln": bill_mtd["brutto"],
+                    "mtd_deposit_pln": bill_mtd["deposit"],
+                    "mtd_deposit_applied_pln": bill_mtd["deposit_applied"],
+                    "mtd_do_zaplaty_pln": bill_mtd["do_zaplaty"],
+                    "forecast_brutto_pln": bill_fc["brutto"],
+                    "forecast_sale_gross_pln": bill_fc["sale_gross"],
+                    "forecast_distr_gross_pln": bill_fc["distr_gross"],
+                    "forecast_deposit_applied_pln": bill_fc["deposit_applied"],
+                    "forecast_do_zaplaty_pln": bill_fc["do_zaplaty"],
+                    "cover_day_kwh": cover_d,
+                    "cover_night_kwh": cover_n,
+                    "capacity_source": capacity_source,
+                    "fee_table": tariff_family(self._meter_tariff()),
+                    "fee_note": (
+                        "Stawki z Options (taryfa) lub domyślne z faktur "
+                        "(G11 bez PV, G12W 07 i 05-06.2026); "
+                        "mocowa/abonament stałe z faktury — sprawdź z taryfą OSD"
+                    ),
+                }
+            )
             if not consumer:
                 self._attr_extra_state_attributes["hourly_netting_note"] = (
                     "Licznik: delty dobowe; sprzedawca bilansuje godzinowo "
@@ -487,12 +534,9 @@ class EnergaBillForecastSensor(CoordinatorEntity, SensorEntity):
     @property
     def available(self) -> bool:
         coords_mtd = getattr(self.coordinator, "_mtd", {})
-        return (
-            self.coordinator.data is not None
-            and (
-                str(self._meter_id) in coords_mtd
-                or str(getattr(self, "_serial", "")) in coords_mtd
-            )
+        return self.coordinator.data is not None and (
+            str(self._meter_id) in coords_mtd
+            or str(getattr(self, "_serial", "")) in coords_mtd
         )
 
 
@@ -529,10 +573,9 @@ class EnergaBillCurrentSensor(EnergaBillForecastSensor):
     def _calculate_bill_mtd(self):
         from datetime import date as _date
 
-        mtd = (
-            getattr(self.coordinator, "_mtd", {}).get(str(self._meter_id))
-            or getattr(self.coordinator, "_mtd", {}).get(str(getattr(self, "_serial", "")))
-        )
+        mtd = getattr(self.coordinator, "_mtd", {}).get(str(self._meter_id)) or getattr(
+            self.coordinator, "_mtd", {}
+        ).get(str(getattr(self, "_serial", "")))
         if not mtd:
             return None, {}
         imp_mtd, exp_mtd = self._mtd_parts()
@@ -574,10 +617,16 @@ class EnergaBillCurrentSensor(EnergaBillForecastSensor):
             deposit_mtd = None
         try:
             bill_mtd = compute_bill(
-                imp_d, imp_n, exp_tot, rce, fees,
-                cover_day=cover_d, cover_night=cover_n,
+                imp_d,
+                imp_n,
+                exp_tot,
+                rce,
+                fees,
+                cover_day=cover_d,
+                cover_night=cover_n,
                 deposit_pln=deposit_mtd,
-                excise_day=excise_d, excise_night=excise_n,
+                excise_day=excise_d,
+                excise_night=excise_n,
                 add_excise=excise is not None,
             )
         except (ValueError, TypeError):
@@ -600,8 +649,12 @@ class EnergaBillCurrentSensor(EnergaBillForecastSensor):
             "mtd_export_night_kwh": round(exp_n, 2),
             "mtd_sale_total_pln": bill_mtd.get("sale_total"),
             "mtd_distr_total_pln": bill_mtd.get("distr_total"),
-            "mtd_sale_gross_pln": bill_mtd.get("sale_gross", round((bill_mtd.get("sale_total") or 0.0) * 1.23, 2)),
-            "mtd_distr_gross_pln": bill_mtd.get("distr_gross", round((bill_mtd.get("distr_total") or 0.0) * 1.23, 2)),
+            "mtd_sale_gross_pln": bill_mtd.get(
+                "sale_gross", round((bill_mtd.get("sale_total") or 0.0) * 1.23, 2)
+            ),
+            "mtd_distr_gross_pln": bill_mtd.get(
+                "distr_gross", round((bill_mtd.get("distr_total") or 0.0) * 1.23, 2)
+            ),
             "mtd_netto_pln": bill_mtd.get("netto"),
             "mtd_vat_pln": bill_mtd.get("vat"),
             "mtd_brutto_pln": bill_mtd.get("brutto"),
@@ -629,8 +682,9 @@ class EnergaBillCurrentSensor(EnergaBillForecastSensor):
 class EnergaBillComponentSensor(EnergaBillCurrentSensor):
     """Dedicated breakdown sensor for MTD bill components (v1.0.4).
 
-    Exposes individual metrics (gross cost, energy cost, distribution cost,
-    deposit generated, deposit applied, warehouse coverage, MTD energy volumes) as native entities.
+    Exposes individual metrics (gross cost, energy cost, distribution cost, deposit
+    generated, deposit applied, warehouse coverage, MTD energy volumes) as native
+    entities.
     """
 
     def __init__(
@@ -663,7 +717,8 @@ class EnergaBillComponentSensor(EnergaBillCurrentSensor):
         self._attr_native_unit_of_measurement = unit
         self._attr_device_class = device_class
         # MTD components are period breakdown metrics, not accumulative meters.
-        # State class MUST be None to prevent HA recorder from logging false reset spikes.
+        # State class MUST be None to prevent HA recorder from logging false reset
+        # spikes.
         self._attr_state_class = None
 
     @property
@@ -677,32 +732,40 @@ class EnergaBillComponentSensor(EnergaBillCurrentSensor):
             "system": attrs.get("system"),
         }
         if self._component_key == "sale_total":
-            self._attr_extra_state_attributes.update({
-                "netto_pln": attrs.get("mtd_sale_total_pln"),
-                "gross_pln": attrs.get("mtd_sale_gross_pln"),
-                "vat_rate": "23%",
-                "tax_included": True,
-            })
+            self._attr_extra_state_attributes.update(
+                {
+                    "netto_pln": attrs.get("mtd_sale_total_pln"),
+                    "gross_pln": attrs.get("mtd_sale_gross_pln"),
+                    "vat_rate": "23%",
+                    "tax_included": True,
+                }
+            )
         elif self._component_key == "distr_total":
-            self._attr_extra_state_attributes.update({
-                "netto_pln": attrs.get("mtd_distr_total_pln"),
-                "gross_pln": attrs.get("mtd_distr_gross_pln"),
-                "vat_rate": "23%",
-                "tax_included": True,
-            })
+            self._attr_extra_state_attributes.update(
+                {
+                    "netto_pln": attrs.get("mtd_distr_total_pln"),
+                    "gross_pln": attrs.get("mtd_distr_gross_pln"),
+                    "vat_rate": "23%",
+                    "tax_included": True,
+                }
+            )
         elif self._component_key == "brutto":
-            self._attr_extra_state_attributes.update({
-                "netto_pln": attrs.get("mtd_netto_pln"),
-                "vat_pln": attrs.get("mtd_vat_pln"),
-                "vat_rate": "23%",
-                "tax_included": True,
-            })
+            self._attr_extra_state_attributes.update(
+                {
+                    "netto_pln": attrs.get("mtd_netto_pln"),
+                    "vat_pln": attrs.get("mtd_vat_pln"),
+                    "vat_rate": "23%",
+                    "tax_included": True,
+                }
+            )
         if self._component_key == "deposit_applied":
             val = attrs.get("mtd_deposit_applied_pln")
             if val is not None:
                 try:
                     num = float(val)
-                    self._attr_extra_state_attributes["deposit_applied_positive_pln"] = round(num, 2)
+                    self._attr_extra_state_attributes[
+                        "deposit_applied_positive_pln"
+                    ] = round(num, 2)
                     self._attr_extra_state_attributes["is_deduction"] = True
                     return -round(abs(num), 2) if num > 0 else 0.0
                 except (ValueError, TypeError):
@@ -724,5 +787,3 @@ class EnergaBillComponentSensor(EnergaBillCurrentSensor):
             "energy_export_2": attrs.get("mtd_export_night_kwh"),
         }
         return key_map.get(self._component_key)
-
-

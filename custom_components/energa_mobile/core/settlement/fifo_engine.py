@@ -43,8 +43,12 @@ def _run_fifo(monthly_flows, coefficient: float, today, record: bool) -> tuple:
             agg[(int(y), int(m))][1] += max(0.0, float(exp))
         except (ValueError, TypeError):
             continue
-    detail = {"expired_kwh": 0.0, "uncovered_kwh": 0.0, "months_used": 0,
-              "deposits_kwh": 0.0}
+    detail = {
+        "expired_kwh": 0.0,
+        "uncovered_kwh": 0.0,
+        "months_used": 0,
+        "deposits_kwh": 0.0,
+    }
     trace = {"lots": [], "allocations": [], "periods": []} if record else None
     if not agg:
         return (0.0, detail, trace)
@@ -54,7 +58,7 @@ def _run_fifo(monthly_flows, coefficient: float, today, record: bool) -> tuple:
     uncovered = 0.0
     deposited = 0.0
     used = 0
-    for (y, m) in sorted(agg):
+    for y, m in sorted(agg):
         idx = y * 12 + m
         if idx > cur_idx:
             break  # future data ignored
@@ -72,9 +76,14 @@ def _run_fifo(monthly_flows, coefficient: float, today, record: bool) -> tuple:
         lot_rec = None
         if intro > 0:
             if trace is not None:
-                lot_rec = {"year": y, "month": m, "credited_kwh": intro,
-                           "remaining_kwh": intro, "expired_kwh": 0.0,
-                           "expiry_idx": idx + 12}
+                lot_rec = {
+                    "year": y,
+                    "month": m,
+                    "credited_kwh": intro,
+                    "remaining_kwh": intro,
+                    "expired_kwh": 0.0,
+                    "expiry_idx": idx + 12,
+                }
                 trace["lots"].append(lot_rec)
             buckets.append([idx + 12, intro, lot_rec])
             deposited += intro
@@ -83,8 +92,13 @@ def _run_fifo(monthly_flows, coefficient: float, today, record: bool) -> tuple:
             used += 1
         period = None
         if trace is not None:
-            period = {"year": y, "month": m, "deposit_kwh": intro,
-                      "import_kwh": need, "uncovered_kwh": 0.0}
+            period = {
+                "year": y,
+                "month": m,
+                "deposit_kwh": intro,
+                "import_kwh": need,
+                "uncovered_kwh": 0.0,
+            }
         for b in buckets:
             if need <= 0:
                 break
@@ -94,7 +108,8 @@ def _run_fifo(monthly_flows, coefficient: float, today, record: bool) -> tuple:
             if b[2] is not None:
                 b[2]["remaining_kwh"] -= take
                 trace["allocations"].append(
-                    {"year": y, "month": m, "lot": b[2], "amount_kwh": take})
+                    {"year": y, "month": m, "lot": b[2], "amount_kwh": take}
+                )
         uncovered += max(0.0, need)
         if period is not None:
             period["uncovered_kwh"] = max(0.0, need)
@@ -108,14 +123,15 @@ def _run_fifo(monthly_flows, coefficient: float, today, record: bool) -> tuple:
                 lot["expired_kwh"] += bal
         else:
             bank += bal
-    detail.update({
-        "expired_kwh": round(expired, 2),
-        "uncovered_kwh": round(uncovered, 2),
-        "months_used": used,
-        "deposits_kwh": round(deposited, 2),
-    })
+    detail.update(
+        {
+            "expired_kwh": round(expired, 2),
+            "uncovered_kwh": round(uncovered, 2),
+            "months_used": used,
+            "deposits_kwh": round(deposited, 2),
+        }
+    )
     return (round(bank, 2), detail, trace)
-
 
 
 def cross_zone_ledger(
@@ -179,7 +195,7 @@ def cross_zone_ledger(
                 agg[zone][key][1] += max(0.0, float(exp))
             except (ValueError, TypeError):
                 continue
-    for zone in (opening_balances or {}):
+    for zone in opening_balances or {}:
         if zone not in agg:
             agg[zone] = defaultdict(lambda: [0.0, 0.0])
     zones = list(agg.keys())
@@ -301,7 +317,9 @@ def cross_zone_ledger(
 
     _expire(cur_idx)
 
-    bank_by_zone = {z: round(sum(lot["remaining_kwh"] for lot in lots[z]), 2) for z in zones}
+    bank_by_zone = {
+        z: round(sum(lot["remaining_kwh"] for lot in lots[z]), 2) for z in zones
+    }
     expired_total = round(sum(expired_by_zone.values()), 2)
     uncovered_total = round(sum(billed_by_zone.values()), 2)
     deposits_total = round(sum(deposits_by_zone.values()), 2)

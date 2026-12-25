@@ -124,7 +124,8 @@ def _hacs_installs_ergo5(path: str) -> bool:
 
 
 async def _async_detect_ergo5(hass: HomeAssistant) -> None:
-    """Scan custom_components for a a copy of the base ergo5 integration and warn the user.
+    """Scan custom_components for a a copy of the base ergo5 integration and warn
+    the user.
 
     ergo5 and this integration share ``domain = energa_mobile``; keeping both
     copies can cause conflicts/duplicates. Raises only via the caller's guard.
@@ -200,9 +201,7 @@ async def _async_detect_duplicate_domain(hass: HomeAssistant) -> None:
     if not hits:
         ir.async_delete_issue(hass, DOMAIN, DUPLICATE_DOMAIN_ISSUE_ID)
         try:
-            persistent_notification.async_dismiss(
-                hass, DUPLICATE_DOMAIN_ISSUE_ID
-            )
+            persistent_notification.async_dismiss(hass, DUPLICATE_DOMAIN_ISSUE_ID)
         except Exception as err:  # noqa: BLE001 - dismissal must never break setup
             _LOGGER.debug(
                 "Energa: duplicate-domain notification dismiss skipped: %s", err
@@ -229,7 +228,7 @@ async def _async_detect_duplicate_domain(hass: HomeAssistant) -> None:
         "Wykryto dodatkowe kopie integracji o domenie `energa_mobile`:\n"
         f"{paths}\n\n"
         f"Żywa integracja to: {own_dir}\n\n"
-        "Każdy katalog w `custom_components` z `\"domain\": \"energa_mobile\"` "
+        'Każdy katalog w `custom_components` z `"domain": "energa_mobile"` '
         "jest ładowany przez Home Assistant jako ta sama domena — duplikat "
         "może zawiesić start HA i tworzyć zdublowane encje. Przenieś kopie "
         "POZA katalog `custom_components` (np. do `/config/backup/`) i usuń "
@@ -270,9 +269,7 @@ async def _async_ensure_settlement_dashboard(
         try:
             meters = await api.async_get_data(force_refresh=False)
         except Exception as err:  # noqa: BLE001 - never break setup
-            _LOGGER.debug(
-                "Energa: settlement dashboard meter fetch failed: %s", err
-            )
+            _LOGGER.debug("Energa: settlement dashboard meter fetch failed: %s", err)
             return
         active = [
             m
@@ -401,14 +398,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     except Exception as err:  # convert to a setup retry
         await session.close()
         hass.data[DOMAIN].pop(entry.entry_id, None)
-        _LOGGER.warning(
-            "Energa: initial coordinator fetch failed, will retry: %s", err
-        )
-        raise ConfigEntryNotReady(
-            f"Energa initial fetch failed: {err}"
-        ) from err
+        _LOGGER.warning("Energa: initial coordinator fetch failed, will retry: %s", err)
+        raise ConfigEntryNotReady(f"Energa initial fetch failed: {err}") from err
 
-    # Warn (Repairs + notification) when a a copy of the base ergo5 integration shares our domain.
+    # Warn (Repairs + notification) when a a copy of the base ergo5 integration
+    # shares our domain.
     # Fully guarded: detection must never break setup.
     try:
         await _async_detect_ergo5(hass)
@@ -436,7 +430,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             _new_opts[CONF_PROSUMER_COEFFICIENT] = 0.0
             hass.config_entries.async_update_entry(entry, options=_new_opts)
             _LOGGER.info(
-                "Energa: no export prosumer on entry %s — pinned prosumer_coefficient=0.0",
+                "Energa: no export prosumer on entry %s — pinned "
+                "prosumer_coefficient=0.0",
                 entry.entry_id,
             )
     except Exception as err:  # noqa: BLE001 - backfill must never break setup
@@ -496,9 +491,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     return True
 
 
-async def _async_cancel_coordinator_tasks(
-    coordinator, entry_id: str
-) -> None:
+async def _async_cancel_coordinator_tasks(coordinator, entry_id: str) -> None:
     """Cancel background coordinator tasks before the entry is torn down.
 
     The profile-forecast refresh runs as a task created inside the coordinator
@@ -554,9 +547,7 @@ async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> Non
     and refreshes entities instead. Any other option change reloads as before.
     """
     entry_data = _entry_domain_data(hass, entry.entry_id)
-    snapshot = (
-        entry_data.get(_OPTIONS_SNAPSHOT_KEY) if entry_data is not None else None
-    )
+    snapshot = entry_data.get(_OPTIONS_SNAPSHOT_KEY) if entry_data is not None else None
 
     if _only_period_dates_changed(snapshot, entry.options):
         _LOGGER.debug(
@@ -573,9 +564,7 @@ async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> Non
         try:
             from homeassistant.helpers.dispatcher import async_dispatcher_send
 
-            async_dispatcher_send(
-                hass, SIGNAL_PERIOD_OPTIONS_UPDATED, entry.entry_id
-            )
+            async_dispatcher_send(hass, SIGNAL_PERIOD_OPTIONS_UPDATED, entry.entry_id)
         except Exception as err:  # noqa: BLE001 - signal is best effort
             _LOGGER.debug("Energa: period update dispatch skipped: %s", err)
         return

@@ -59,7 +59,9 @@ def test_redact_sensitive_data():
 async def test_async_get_config_entry_diagnostics():
     """Verify diagnostic generation with mocked Home Assistant components."""
     hass_mock = MagicMock()
-    hass_mock.async_add_executor_job = AsyncMock(side_effect=lambda func, *args: func(*args))
+    hass_mock.async_add_executor_job = AsyncMock(
+        side_effect=lambda func, *args: func(*args)
+    )
     entry_mock = MagicMock()
     entry_mock.entry_id = "test_entry_456"
     entry_mock.title = "Dom Wiśniowa"
@@ -82,7 +84,9 @@ async def test_async_get_config_entry_diagnostics():
     storage_mock = MagicMock()
     storage_mock.get_schema_version.return_value = 2
     storage_mock.get_readings_count.return_value = 1450
-    storage_mock.get_latest_reading_time.return_value = datetime(2026, 9, 7, 10, 0, tzinfo=timezone.utc)
+    storage_mock.get_latest_reading_time.return_value = datetime(
+        2026, 9, 7, 10, 0, tzinfo=timezone.utc
+    )
     storage_mock.get_settlement_lots.return_value = []
     storage_mock.db_path = "/tmp/test.db"
     conn_mock = MagicMock()
@@ -90,9 +94,9 @@ async def test_async_get_config_entry_diagnostics():
     conn_mock.execute.return_value.fetchone.side_effect = [
         ("2026-08-01 00:00:00", "2026-09-07 12:00:00"),  # bounds
         (10,),  # market_prices
-        (5,),   # settlement_lots
-        (1,),   # reconciliations
-        (2,),   # checkpoints
+        (5,),  # settlement_lots
+        (1,),  # reconciliations
+        (2,),  # checkpoints
     ]
 
     hass_mock.data = {

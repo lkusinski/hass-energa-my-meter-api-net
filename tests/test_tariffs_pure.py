@@ -66,8 +66,16 @@ def test_invoice_reconciliation_exact_match():
 
     # Invoiced seller lines matching exactly
     invoiced_lines = [
-        {"rate_id": "energy_day", "amount_gross": Decimal("75.20"), "description": "Energia czynna"},
-        {"rate_id": "grid_fixed", "amount_gross": Decimal("14.48"), "description": "Dystrybucja stała"},
+        {
+            "rate_id": "energy_day",
+            "amount_gross": Decimal("75.20"),
+            "description": "Energia czynna",
+        },
+        {
+            "rate_id": "grid_fixed",
+            "amount_gross": Decimal("14.48"),
+            "description": "Dystrybucja stała",
+        },
     ]
 
     rep = reconcile_invoice(
@@ -102,12 +110,26 @@ def test_invoice_reconciliation_within_tolerance_vs_discrepancy():
 
     # Seller billed 745.00 (+7.00 PLN diff, ~0.95% variance)
     inv_small_diff = [{"rate_id": "energy_day", "amount_gross": Decimal("745.00")}]
-    rep_ok = reconcile_invoice("INV_OK", date(2026, 1, 1), date(2026, 1, 31), comp_lines, inv_small_diff, tolerance_percent=Decimal("2.5"))
+    rep_ok = reconcile_invoice(
+        "INV_OK",
+        date(2026, 1, 1),
+        date(2026, 1, 31),
+        comp_lines,
+        inv_small_diff,
+        tolerance_percent=Decimal("2.5"),
+    )
     assert rep_ok.status == "WITHIN_TOLERANCE"
     assert rep_ok.variance_percent < Decimal("2.5")
 
     # Seller billed 800.00 (+62.00 PLN diff, ~8.4% variance)
     inv_big_diff = [{"rate_id": "energy_day", "amount_gross": Decimal("800.00")}]
-    rep_bad = reconcile_invoice("INV_BAD", date(2026, 1, 1), date(2026, 1, 31), comp_lines, inv_big_diff, tolerance_percent=Decimal("2.5"))
+    rep_bad = reconcile_invoice(
+        "INV_BAD",
+        date(2026, 1, 1),
+        date(2026, 1, 31),
+        comp_lines,
+        inv_big_diff,
+        tolerance_percent=Decimal("2.5"),
+    )
     assert rep_bad.status == "DISCREPANCY"
     assert rep_bad.variance_percent > Decimal("5.0")

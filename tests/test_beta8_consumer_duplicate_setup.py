@@ -95,8 +95,11 @@ class TestConsumerPeriodInvoice:
     def test_prosumer_default_still_net_billing_and_warns(self):
         """Default (is_prosumer omitted) preserves the legacy prosumer path."""
         res = build_period_invoice(
-            {"import_1": {0: 120.0}}, fees=self.FEES, rcem=0.29453,
-            months=1, old_system=False,
+            {"import_1": {0: 120.0}},
+            fees=self.FEES,
+            rcem=0.29453,
+            months=1,
+            old_system=False,
         )
         assert res["system"] == "net_billing"
         assert any("depozytu" in w for w in res["warnings"])
@@ -203,7 +206,9 @@ class TestScanForDomainDuplicates:
 
     def test_broken_json_and_missing_dir_are_skipped(self, tmp_path):
         _write_manifest(tmp_path / "bad", None, raw="{nope")
-        assert scan_for_domain_duplicates(str(tmp_path / "missing"), "energa_mobile") == []
+        assert (
+            scan_for_domain_duplicates(str(tmp_path / "missing"), "energa_mobile") == []
+        )
         assert scan_for_domain_duplicates(str(tmp_path), "energa_mobile") == []
 
 
@@ -211,12 +216,21 @@ class TestDetectDuplicateDomain:
     @pytest.mark.asyncio
     async def test_hit_creates_issue_and_notification(self):
         hass = MagicMock()
-        hits = [{"path": "/c/energa_mobile.prebak", "name": "Backup", "domain": "energa_mobile"}]
+        hits = [
+            {
+                "path": "/c/energa_mobile.prebak",
+                "name": "Backup",
+                "domain": "energa_mobile",
+            }
+        ]
         hass.async_add_executor_job = AsyncMock(return_value=hits)
 
-        with patch.object(init_mod.ir, "async_create_issue") as create_issue, patch.object(
-            init_mod.persistent_notification, "async_create"
-        ) as create_note:
+        with (
+            patch.object(init_mod.ir, "async_create_issue") as create_issue,
+            patch.object(
+                init_mod.persistent_notification, "async_create"
+            ) as create_note,
+        ):
             await init_mod._async_detect_duplicate_domain(hass)
 
         create_issue.assert_called_once()
@@ -225,16 +239,20 @@ class TestDetectDuplicateDomain:
         assert kwargs["translation_key"] == init_mod.DUPLICATE_DOMAIN_ISSUE_ID
         assert "energa_mobile.prebak" in kwargs["translation_placeholders"]["paths"]
         create_note.assert_called_once()
-        assert create_note.call_args.kwargs["notification_id"] == init_mod.DUPLICATE_DOMAIN_ISSUE_ID
+        assert (
+            create_note.call_args.kwargs["notification_id"]
+            == init_mod.DUPLICATE_DOMAIN_ISSUE_ID
+        )
 
     @pytest.mark.asyncio
     async def test_no_hit_deletes_issue_and_dismisses(self):
         hass = MagicMock()
         hass.async_add_executor_job = AsyncMock(return_value=[])
 
-        with patch.object(init_mod.ir, "async_delete_issue") as del_issue, patch.object(
-            init_mod.persistent_notification, "async_dismiss"
-        ) as dismiss:
+        with (
+            patch.object(init_mod.ir, "async_delete_issue") as del_issue,
+            patch.object(init_mod.persistent_notification, "async_dismiss") as dismiss,
+        ):
             await init_mod._async_detect_duplicate_domain(hass)
 
         del_issue.assert_called_once_with(
@@ -247,11 +265,16 @@ class TestDetectDuplicateDomain:
         hass = MagicMock()
         hits = [
             {"path": "/c/energa_mobile.prebak", "name": "B", "domain": "energa_mobile"},
-            {"path": "/c/energa_mobile.dup_test", "name": "D", "domain": "energa_mobile"},
+            {
+                "path": "/c/energa_mobile.dup_test",
+                "name": "D",
+                "domain": "energa_mobile",
+            },
         ]
         hass.async_add_executor_job = AsyncMock(return_value=hits)
-        with patch.object(init_mod.ir, "async_create_issue") as create_issue, patch.object(
-            init_mod.persistent_notification, "async_create"
+        with (
+            patch.object(init_mod.ir, "async_create_issue") as create_issue,
+            patch.object(init_mod.persistent_notification, "async_create"),
         ):
             await init_mod._async_detect_duplicate_domain(hass)
         paths = create_issue.call_args.kwargs["translation_placeholders"]["paths"]
@@ -303,10 +326,12 @@ class TestFastPlatformSetup:
         integration.version = "1.9.0-beta.8"
 
         er_mod = sys.modules["homeassistant.helpers.entity_registry"]
-        with patch.object(
-            sensor_mod, "async_get_integration", AsyncMock(return_value=integration)
-        ), patch.object(sensor_mod.dr, "async_get", return_value=dev_registry), patch.object(
-            er_mod, "async_get", return_value=ent_registry
+        with (
+            patch.object(
+                sensor_mod, "async_get_integration", AsyncMock(return_value=integration)
+            ),
+            patch.object(sensor_mod.dr, "async_get", return_value=dev_registry),
+            patch.object(er_mod, "async_get", return_value=ent_registry),
         ):
             await sensor_mod.async_setup_entry(hass, entry, add_entities)
 
@@ -338,10 +363,12 @@ class TestFastPlatformSetup:
         integration.version = "1.9.0-beta.8"
 
         er_mod = sys.modules["homeassistant.helpers.entity_registry"]
-        with patch.object(
-            sensor_mod, "async_get_integration", AsyncMock(return_value=integration)
-        ), patch.object(sensor_mod.dr, "async_get", return_value=dev_registry), patch.object(
-            er_mod, "async_get", return_value=ent_registry
+        with (
+            patch.object(
+                sensor_mod, "async_get_integration", AsyncMock(return_value=integration)
+            ),
+            patch.object(sensor_mod.dr, "async_get", return_value=dev_registry),
+            patch.object(er_mod, "async_get", return_value=ent_registry),
         ):
             await sensor_mod.async_setup_entry(hass, entry, add_entities)
 

@@ -1,4 +1,7 @@
-"""Unit tests for decision and data quality sensors (binary_sensor.energa_tania_strefa, sensor.energa_jakosc_danych)."""
+"""Unit tests for decision and data quality sensors.
+
+Tests binary_sensor.energa_tania_strefa and sensor.energa_jakosc_danych.
+"""
 
 from datetime import datetime
 from unittest.mock import MagicMock, patch
@@ -27,6 +30,7 @@ def _create_mock_entry():
 # =========================================================================
 # EnergaTaniaStrefaBinarySensor Tests
 # =========================================================================
+
 
 def test_tania_strefa_g12w_weekday_peak():
     """Verify G12w peak hours (e.g. Wednesday 10:00) return is_on=False and T1."""
@@ -57,7 +61,7 @@ def test_tania_strefa_g12w_weekday_peak():
 
 
 def test_tania_strefa_g12w_weekday_offpeak():
-    """Verify G12w off-peak afternoon (e.g. Wednesday 14:00) returns is_on=True and T2."""
+    """Verify G12w off-peak afternoon (Wednesday 14:00) returns is_on=True and T2."""
     coordinator = MagicMock()
     entry = _create_mock_entry()
     sensor = EnergaTaniaStrefaBinarySensor(
@@ -160,14 +164,17 @@ def test_tania_strefa_g11_single_zone():
 # EnergaDataQualitySensor Tests
 # =========================================================================
 
+
 def test_data_quality_sensor_ok():
     """Verify quality is 'OK' when last reading is yesterday (1 day lag)."""
     coordinator = MagicMock()
-    coordinator.data = [{
-        "meter_point_id": "12345",
-        "last_measurement_date": "2026-09-12",
-        "last_measurement_msg": "Odczyt danych został wykonany zdalnie.",
-    }]
+    coordinator.data = [
+        {
+            "meter_point_id": "12345",
+            "last_measurement_date": "2026-09-12",
+            "last_measurement_msg": "Odczyt danych został wykonany zdalnie.",
+        }
+    ]
     device_info = MagicMock()
     sensor = EnergaDataQualitySensor(
         coordinator=coordinator,
@@ -197,11 +204,13 @@ def test_data_quality_sensor_ok():
 def test_data_quality_sensor_delayed():
     """Verify quality is 'Opóźnione' when lag is between 3 and 5 days."""
     coordinator = MagicMock()
-    coordinator.data = [{
-        "meter_point_id": "12345",
-        "last_measurement_date": "2026-09-09",
-        "last_measurement_msg": "Odczyt danych został wykonany zdalnie.",
-    }]
+    coordinator.data = [
+        {
+            "meter_point_id": "12345",
+            "last_measurement_date": "2026-09-09",
+            "last_measurement_msg": "Odczyt danych został wykonany zdalnie.",
+        }
+    ]
     device_info = MagicMock()
     sensor = EnergaDataQualitySensor(
         coordinator=coordinator,
@@ -227,11 +236,13 @@ def test_data_quality_sensor_delayed():
 def test_data_quality_sensor_missing():
     """Verify quality is 'Braki' when lag > 5 days."""
     coordinator = MagicMock()
-    coordinator.data = [{
-        "meter_point_id": "12345",
-        "last_measurement_date": "2026-09-01",
-        "last_measurement_msg": "Odczyt danych został wykonany zdalnie.",
-    }]
+    coordinator.data = [
+        {
+            "meter_point_id": "12345",
+            "last_measurement_date": "2026-09-01",
+            "last_measurement_msg": "Odczyt danych został wykonany zdalnie.",
+        }
+    ]
     device_info = MagicMock()
     sensor = EnergaDataQualitySensor(
         coordinator=coordinator,

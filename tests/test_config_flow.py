@@ -76,9 +76,7 @@ class TestConfigFlowExceptionHandling:
     @pytest.mark.asyncio
     async def test_auth_error_shows_invalid_auth(self):
         """EnergaAuthError → invalid_auth error."""
-        result = await _run_user_step(
-            login_side_effect=EnergaAuthError("bad password")
-        )
+        result = await _run_user_step(login_side_effect=EnergaAuthError("bad password"))
         assert result["type"] == "form"
         assert result["errors"]["base"] == "invalid_auth"
 
@@ -93,16 +91,17 @@ class TestConfigFlowExceptionHandling:
 
     @pytest.mark.asyncio
     async def test_abort_flow_not_swallowed(self):
-        """Regression test for #23: AbortFlow must propagate, not be caught as 'unknown'.
+        """Regression test for #23: AbortFlow must propagate, not be caught.
+
+        It must not be treated as 'unknown'.
 
         Before the fix, _abort_if_unique_id_configured() raised AbortFlow,
-        which was caught by `except Exception` and turned into errors["base"] = "unknown".
+        which was caught by `except Exception` and turned into
+        errors["base"] = "unknown".
         After the fix, `except AbortFlow: raise` ensures it propagates correctly.
         """
         with pytest.raises(AbortFlow) as exc_info:
-            await _run_user_step(
-                abort_side_effect=AbortFlow("already_configured")
-            )
+            await _run_user_step(abort_side_effect=AbortFlow("already_configured"))
         assert exc_info.value.reason == "already_configured"
 
     @pytest.mark.asyncio
@@ -169,9 +168,10 @@ class TestConsumerCoefficientBackfill:
             consumer_coefficient_needed,
         )
 
-        assert consumer_coefficient_needed(
-            [self.CONSUMER], {"prosumer_coefficient": 0.8}
-        ) is False
+        assert (
+            consumer_coefficient_needed([self.CONSUMER], {"prosumer_coefficient": 0.8})
+            is False
+        )
 
     def test_exporter_never_gets_pinned(self):
         from custom_components.energa_mobile.settlement import (
@@ -179,9 +179,7 @@ class TestConsumerCoefficientBackfill:
         )
 
         assert consumer_coefficient_needed([self.PROSUMER], {}) is False
-        assert consumer_coefficient_needed(
-            [self.CONSUMER, self.PROSUMER], {}
-        ) is False
+        assert consumer_coefficient_needed([self.CONSUMER, self.PROSUMER], {}) is False
 
     def test_unknown_meter_list_is_a_noop(self):
         from custom_components.energa_mobile.settlement import (
@@ -339,11 +337,7 @@ class TestTariffFeeSchema:
         from custom_components.energa_mobile.config_flow import _tariff_fee_schema
 
         schema = _tariff_fee_schema(options, tariff, old_system)
-        return {
-            key.schema: key.default()
-            for key in schema
-            if key.default is not None
-        }
+        return {key.schema: key.default() for key in schema if key.default is not None}
 
     def test_inferred_oferta_defaults_for_old_system(self):
         from custom_components.energa_mobile.const import CONF_TARIFF_PRODUCT
@@ -371,9 +365,7 @@ class TestTariffFeeSchema:
             {"tariff_product": "G12W_URZEDOWA"}, "G12W", old_system=True
         )
         assert defaults[CONF_TARIFF_PRODUCT] == "G12W_URZEDOWA"
-        assert (
-            defaults["tariff_energy_day"] == G12W_URZEDOWA_FEES["energy_day"]
-        )
+        assert defaults["tariff_energy_day"] == G12W_URZEDOWA_FEES["energy_day"]
 
     def test_g11_form_offers_both_g11_presets(self):
         from custom_components.energa_mobile.config_flow import _tariff_fee_schema
@@ -581,9 +573,12 @@ class TestSystemStepSolarDetection:
             }
         )
 
-        with patch(
-            "custom_components.energa_mobile.config_flow.EnergaAPI"
-        ) as mock_api_cls, patch(self.SOLAR_PATCH, AsyncMock(return_value=True)):
+        with (
+            patch(
+                "custom_components.energa_mobile.config_flow.EnergaAPI"
+            ) as mock_api_cls,
+            patch(self.SOLAR_PATCH, AsyncMock(return_value=True)),
+        ):
             api = mock_api_cls.return_value
             api.async_login = AsyncMock(return_value=True)
             api._fetch_all_meters = AsyncMock(
@@ -612,7 +607,8 @@ class TestLocalizedProductLabels:
 
         schema = _onboarding_product_field()
         validator = next(
-            v for k, v in schema.items()
+            v
+            for k, v in schema.items()
             if getattr(k, "schema", None) == CONF_TARIFF_PRODUCT
         )
         assert "G11 – Cennik standardowy" in validator.container.values()
@@ -625,7 +621,8 @@ class TestLocalizedProductLabels:
 
         schema = _onboarding_product_field("en")
         validator = next(
-            v for k, v in schema.items()
+            v
+            for k, v in schema.items()
             if getattr(k, "schema", None) == CONF_TARIFF_PRODUCT
         )
         assert "G12W – Basic offer" in validator.container.values()
@@ -637,7 +634,8 @@ class TestLocalizedProductLabels:
 
         schema = _tariff_fee_schema({}, "G12W", None, "en")
         validator = next(
-            v for k, v in schema.items()
+            v
+            for k, v in schema.items()
             if getattr(k, "schema", None) == CONF_TARIFF_PRODUCT
         )
         assert "G12W – Regulated tariff" in validator.container.values()
@@ -761,8 +759,7 @@ class TestOnboardingProductPersistence:
         assert options.get(CONF_TARIFF_PRODUCT) in (None, PRODUCT_AUTO)
         # No hand-typed tariff_* must be stored: the settlement system infers.
         assert not any(
-            key.startswith("tariff_") and key != CONF_TARIFF_PRODUCT
-            for key in options
+            key.startswith("tariff_") and key != CONF_TARIFF_PRODUCT for key in options
         )
         assert resolve_product(options, "G12W", True) == (
             PRODUCT_G12W_OFERTA,
@@ -819,9 +816,7 @@ class TestOnboardingBillingRegression:
     async def _options_for(self, system, product):
         flow = self._make_flow()
         if system == "stare":
-            await flow.async_step_system(
-                {"system": "stare", "tariff_product": product}
-            )
+            await flow.async_step_system({"system": "stare", "tariff_product": product})
             res = await flow.async_step_net_metering_survey(
                 {
                     CONF_PROSUMER_POWER_GROUP: POWER_GROUP_LE_10KW,

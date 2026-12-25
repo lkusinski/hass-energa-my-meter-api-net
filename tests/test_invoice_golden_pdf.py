@@ -1,4 +1,5 @@
-"""Golden test suite for invoice reconciliation, ledger invariants, and checkpoint recovery.
+"""Golden test suite for invoice reconciliation, ledger invariants, and
+checkpoint recovery.
 
 Reference: Energa HA Skorygowana Architektura Docelowa (04.09.2026)
 - Invoice reconciliation against real document FES_00017.pdf
@@ -57,22 +58,62 @@ def test_golden_invoice_fes_00017_reconciliation():
     assert line_dict["capacity"].total_net == Decimal("48.10")
 
     total_net = sum((comp_line.total_net for comp_line in comp_lines), Decimal("0.0"))
-    assert total_net == Decimal("2271.74")  # Matches exact "Razem wartość netto (1 + 2)" on PDF!
+    assert total_net == Decimal(
+        "2271.74"
+    )  # Matches exact "Razem wartość netto (1 + 2)" on PDF!
 
     # Actual lines as printed on invoice (gross per line)
     invoiced_seller_lines = [
-        {"rate_id": "trade_fee", "amount_gross": Decimal("39.80"), "description": "Opłata handlowa"},
-        {"rate_id": "energy_day", "amount_gross": Decimal("1623.61"), "description": "Energia czynna całodobowa"},
-        {"rate_id": "abonament", "amount_gross": Decimal("1.72"), "description": "Opłata abonamentowa"},
-        {"rate_id": "grid_fixed", "amount_gross": Decimal("28.95"), "description": "Opłata sieciowa stała"},
-        {"rate_id": "grid_var_day", "amount_gross": Decimal("925.46"), "description": "Opłata sieciowa zmienna całodobowa"},
-        {"rate_id": "quality", "amount_gross": Decimal("88.17"), "description": "Opłata jakościowa"},
-        {"rate_id": "oze", "amount_gross": Decimal("19.38"), "description": "Opłata OZE"},
-        {"rate_id": "cogen", "amount_gross": Decimal("7.97"), "description": "Opłata kogeneracyjna"},
-        {"rate_id": "capacity", "amount_gross": Decimal("59.16"), "description": "Opłata mocowa"},
+        {
+            "rate_id": "trade_fee",
+            "amount_gross": Decimal("39.80"),
+            "description": "Opłata handlowa",
+        },
+        {
+            "rate_id": "energy_day",
+            "amount_gross": Decimal("1623.61"),
+            "description": "Energia czynna całodobowa",
+        },
+        {
+            "rate_id": "abonament",
+            "amount_gross": Decimal("1.72"),
+            "description": "Opłata abonamentowa",
+        },
+        {
+            "rate_id": "grid_fixed",
+            "amount_gross": Decimal("28.95"),
+            "description": "Opłata sieciowa stała",
+        },
+        {
+            "rate_id": "grid_var_day",
+            "amount_gross": Decimal("925.46"),
+            "description": "Opłata sieciowa zmienna całodobowa",
+        },
+        {
+            "rate_id": "quality",
+            "amount_gross": Decimal("88.17"),
+            "description": "Opłata jakościowa",
+        },
+        {
+            "rate_id": "oze",
+            "amount_gross": Decimal("19.38"),
+            "description": "Opłata OZE",
+        },
+        {
+            "rate_id": "cogen",
+            "amount_gross": Decimal("7.97"),
+            "description": "Opłata kogeneracyjna",
+        },
+        {
+            "rate_id": "capacity",
+            "amount_gross": Decimal("59.16"),
+            "description": "Opłata mocowa",
+        },
     ]
 
-    header_invoiced_gross = Decimal("2794.24")  # "Wartość usługi: 2 794,24 zł" on PDF page 1
+    header_invoiced_gross = Decimal(
+        "2794.24"
+    )  # "Wartość usługi: 2 794,24 zł" on PDF page 1
 
     report = reconcile_invoice(
         invoice_number=inv_number,
@@ -84,7 +125,9 @@ def test_golden_invoice_fes_00017_reconciliation():
     )
 
     assert report.status == "MATCH"
-    assert report.variance_gross <= Decimal("0.05")  # exact match within 2 groszy aggregate VAT rounding
+    assert report.variance_gross <= Decimal(
+        "0.05"
+    )  # exact match within 2 groszy aggregate VAT rounding
     assert report.invoiced_gross == Decimal("2794.24")
     assert len(report.line_variances) == 9
 
@@ -94,7 +137,7 @@ def test_golden_invoice_fes_00017_reconciliation():
 
 
 def test_ledger_unit_invariant_enforcement():
-    """Verify acceptance criteria #9: Physical ledger (kWh) and monetary ledger (PLN) cannot be mixed."""
+    """Verify acceptance criteria #9: kWh and PLN ledgers cannot be mixed."""
     # 1. Reject invalid units in SettlementLot
     with pytest.raises(ValueError, match="Ledger invariant violation"):
         SettlementLot(
@@ -137,7 +180,10 @@ def test_ledger_unit_invariant_enforcement():
         )
     ]
 
-    with pytest.raises(ValueError, match="Ledger invariant violation: Net-billing deposit lots must be in 'PLN'"):
+    with pytest.raises(
+        ValueError,
+        match="Ledger invariant violation: Net-billing deposit lots must be in 'PLN'",
+    ):
         run_fifo_net_billing(
             ppe_id="PL_001",
             deposit_lots=[kwh_lot],
@@ -146,12 +192,14 @@ def test_ledger_unit_invariant_enforcement():
 
 
 def test_resumable_checkpoint_recovery():
-    """Verify acceptance criteria #11: Interrupted task resumes from checkpoint without duplicating work."""
+    """Verify criteria #11: interrupted task resumes without duplicating work."""
     storage = CanonicalStorage(":memory:")
     job = "sync_history_2026"
 
     # Step 1: Start job and save progress at 2026-01-15
-    storage.save_checkpoint(job, ppe_id="PPE_100", cursor="2026-01-15", status="in_progress")
+    storage.save_checkpoint(
+        job, ppe_id="PPE_100", cursor="2026-01-15", status="in_progress"
+    )
 
     cp1 = storage.get_checkpoint(job)
     assert cp1 is not None
@@ -159,7 +207,13 @@ def test_resumable_checkpoint_recovery():
     assert cp1["status"] == "in_progress"
 
     # Step 2: Simulate failure and record error
-    storage.save_checkpoint(job, ppe_id="PPE_100", cursor="2026-01-15", status="failed", last_error="HTTP 503 Timeout")
+    storage.save_checkpoint(
+        job,
+        ppe_id="PPE_100",
+        cursor="2026-01-15",
+        status="failed",
+        last_error="HTTP 503 Timeout",
+    )
     cp_failed = storage.get_checkpoint(job)
     assert cp_failed["status"] == "failed"
     assert cp_failed["last_error"] == "HTTP 503 Timeout"
@@ -169,7 +223,9 @@ def test_resumable_checkpoint_recovery():
     cursor_resumed = cp_failed["cursor"]
     assert cursor_resumed == "2026-01-15"
 
-    storage.save_checkpoint(job, ppe_id="PPE_100", cursor="2026-02-01", status="completed")
+    storage.save_checkpoint(
+        job, ppe_id="PPE_100", cursor="2026-02-01", status="completed"
+    )
     cp_done = storage.get_checkpoint(job)
     assert cp_done["status"] == "completed"
     assert cp_done["cursor"] == "2026-02-01"

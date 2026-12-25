@@ -424,9 +424,7 @@ class TestIssue9InvoiceReconciliation:
         assert res["brutto"] == pytest.approx(357.73)
 
     def test_september_october_matches_invoice_with_abonament_override(self):
-        res = self._invoice(
-            992.491, 346.098, 1033.608, abonament_months=1
-        )
+        res = self._invoice(992.491, 346.098, 1033.608, abonament_months=1)
         assert res["kwh"]["cover_1"] == pytest.approx(277.0)
         assert res["kwh"]["bank_close_1"] == pytest.approx(0.0)
         assert res["excise_day"] == pytest.approx(1.60)  # 0,319 MWh
@@ -505,14 +503,25 @@ class TestFullInvoiceFieldSet:
         """
         hourly = _hourly((398, 38, 238), (309, 23, 197))
         base = build_period_invoice(
-            hourly, fees=G12W_DEFAULT_FEES, rcem=0.29453, months=1,
-            old_system=False, deposit_open_pln=0.0, prosumer_coefficient=0.0,
+            hourly,
+            fees=G12W_DEFAULT_FEES,
+            rcem=0.29453,
+            months=1,
+            old_system=False,
+            deposit_open_pln=0.0,
+            prosumer_coefficient=0.0,
             tariff="G12W",
         )
         override = build_period_invoice(
-            hourly, fees=G12W_DEFAULT_FEES, rcem=0.29453,
-            deposit_rcem=0.1988, months=1, old_system=False,
-            deposit_open_pln=0.0, prosumer_coefficient=0.0, tariff="G12W",
+            hourly,
+            fees=G12W_DEFAULT_FEES,
+            rcem=0.29453,
+            deposit_rcem=0.1988,
+            months=1,
+            old_system=False,
+            deposit_open_pln=0.0,
+            prosumer_coefficient=0.0,
+            tariff="G12W",
         )
         # 435 kWh x 0.1988 x 1.23 = 106.37 (vs 157.59 at 0.29453)
         assert override["deposit_generated"] == 106.37
@@ -528,7 +537,10 @@ class TestFullInvoiceFieldSet:
         # the single-month amount (Agrestowa 08.2026) is still exact.
         hourly = _hourly((398, 38, 238), (309, 23, 197))
         res = build_period_invoice(
-            hourly, fees=G12W_DEFAULT_FEES, rcem=0.29453, months=1,
+            hourly,
+            fees=G12W_DEFAULT_FEES,
+            rcem=0.29453,
+            months=1,
             old_system=False,
         )
         assert res["deposit_open"] is None
@@ -537,4 +549,3 @@ class TestFullInvoiceFieldSet:
         assert res["brutto"] == 773.12
         assert res["deposit_applied"] == 157.59
         assert res["do_zaplaty"] == 615.53
-

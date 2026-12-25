@@ -1,9 +1,11 @@
 """Hourly Profile Forecasting Engine based on Canonical SQLite WAL readings.
 
-Reference: Energa HA Skorygowana Architektura Docelowa (04.09.2026), Rozdzial 4, 10 & 11 (Etap 5).
+Reference: Energa HA Skorygowana Architektura Docelowa (04.09.2026), Rozdzial 4, 10 &
+11 (Etap 5).
 Pure domain logic:
 - Polish statutory public holiday awareness (fixed and Easter-based moveable feasts).
-- Decomposes canonical historical readings into 24-hour Weekday vs. Weekend/Holiday profiles.
+- Decomposes canonical historical readings into 24-hour Weekday vs.
+  Weekend/Holiday profiles.
 - Zone allocation for G11, G12, and G12w tariffs.
 - Adaptive trend scaling comparing current month-to-date rate against baseline.
 - Produces month-end projections for kWh (total, T1, T2) and full invoice cost.
@@ -27,7 +29,8 @@ _LOGGER = logging.getLogger(__name__)
 
 
 def determine_tariff_zone(tariff_code: str, dt_local: datetime) -> int:
-    """Determine tariff zone (1 = peak/day, 2 = off-peak/night/weekend) for a local timestamp.
+    """Determine tariff zone (1 = peak/day, 2 = off-peak/night/weekend) for a local
+    timestamp.
 
     - G11: Single-zone tariff (always zone 1).
     - G12: Two-zone tariff:
@@ -81,7 +84,8 @@ class HourlyProfileResult:
 
 
 class HourlyProfileForecaster:
-    """Forecaster engine decomposing interval readings into DayType-specific 24h profiles."""
+    """Forecaster engine decomposing interval readings into DayType-specific 24h
+    profiles."""
 
     def __init__(
         self,
@@ -174,7 +178,8 @@ class HourlyProfileForecaster:
         warehouse_kwh: float = 0.0,
         is_old_system: bool = False,
     ) -> HourlyProfileResult:
-        """Generate month-end forecast by projecting remaining hours based on profiles."""
+        """Generate month-end forecast by projecting remaining hours based on
+        profiles."""
         import calendar
 
         year = current_date.year
@@ -232,7 +237,8 @@ class HourlyProfileForecaster:
             )
 
         # 3. Compute Adaptive Trend Scaling Factor (k)
-        # Compare actual MTD consumption against what the profile would have predicted for elapsed days
+        # Compare actual MTD consumption against what the profile would have predicted
+        # for elapsed days
         elapsed_days = current_date.day
         expected_mtd_import = Decimal("0.0")
         for d_num in range(1, elapsed_days + 1):
@@ -255,7 +261,8 @@ class HourlyProfileForecaster:
         k = Decimal(str(round(trend_factor, 4)))
 
         # 4. Project remaining hours of the month
-        # Start immediately after the latest local reading, or at the start of tomorrow if none
+        # Start immediately after the latest local reading, or at the start of tomorrow
+        # if none
         if latest_dt_local:
             next_hour_start = latest_dt_local.replace(
                 minute=0, second=0, microsecond=0
@@ -265,9 +272,7 @@ class HourlyProfileForecaster:
                 year, month, current_date.day, 0, 0, tzinfo=self.tz
             ) + timedelta(days=1)
 
-        month_end_dt = datetime(
-            year, month, days_in_month, 23, 59, 59, tzinfo=self.tz
-        )
+        month_end_dt = datetime(year, month, days_in_month, 23, 59, 59, tzinfo=self.tz)
 
         future_import_t1 = Decimal("0.0")
         future_import_t2 = Decimal("0.0")

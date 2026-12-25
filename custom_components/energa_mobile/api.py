@@ -1,4 +1,5 @@
 """API interface for Energa My Meter."""
+
 from __future__ import annotations
 
 import asyncio
@@ -104,18 +105,22 @@ class EnergaAPI:
                 if not data.get("success"):
                     error_msg = str(data.get("error") or data.get("message") or "")
                     if error_msg and any(
-                        kw in error_msg.lower() for kw in (
-                            "login", "password", "username", "credentials", "auth",
+                        kw in error_msg.lower()
+                        for kw in (
+                            "login",
+                            "password",
+                            "username",
+                            "credentials",
+                            "auth",
                         )
                     ):
-                        raise EnergaAuthError(
-                            f"Invalid credentials (API: {error_msg})"
-                        )
+                        raise EnergaAuthError(f"Invalid credentials (API: {error_msg})")
                     raise EnergaConnectionError(
                         "API returned success=False (possible server outage)"
                     )
 
-                # Token might be missing in newer API versions; session cookies are sufficient
+                # Token might be missing in newer API versions;
+                # session cookies are sufficient
                 self._token = data.get("token") or (data.get("response") or {}).get(
                     "token"
                 )
@@ -142,8 +147,10 @@ class EnergaAPI:
             # to correctly resolve UTC offset on DST transition days (#26)
             today = datetime.now(tz).date()
             ts = int(
-                datetime(today.year, today.month, today.day, 0, 0, 0,
-                         tzinfo=tz).timestamp() * 1000
+                datetime(
+                    today.year, today.month, today.day, 0, 0, 0, tzinfo=tz
+                ).timestamp()
+                * 1000
             )
 
             updated_meters = []
@@ -164,10 +171,16 @@ class EnergaAPI:
                     # Fetch per-zone daily consumption for G12w
                     if m_data.get("zone_count", 1) > 1:
                         vals_1 = await self._fetch_chart(
-                            m_data["meter_point_id"], m_data["obis_plus"], ts, zone_index=0
+                            m_data["meter_point_id"],
+                            m_data["obis_plus"],
+                            ts,
+                            zone_index=0,
                         )
                         vals_2 = await self._fetch_chart(
-                            m_data["meter_point_id"], m_data["obis_plus"], ts, zone_index=1
+                            m_data["meter_point_id"],
+                            m_data["obis_plus"],
+                            ts,
+                            zone_index=1,
                         )
                         m_data["daily_pobor_1"] = sum(vals_1)
                         m_data["daily_pobor_2"] = sum(vals_2)
@@ -182,7 +195,8 @@ class EnergaAPI:
                     self._daily_fetched.add(mid)
 
                 _LOGGER.debug(
-                    "Energa Meter [%s]: Total(+)=%s, Total(-)=%s, Daily(+)=%s, Daily(-)=%s",
+                    "Energa Meter [%s]: Total(+)=%s, Total(-)=%s, "
+                    "Daily(+)=%s, Daily(-)=%s",
                     m_data.get("meter_serial"),
                     m_data.get("total_plus"),
                     m_data.get("total_minus"),
@@ -212,43 +226,59 @@ class EnergaAPI:
         # Construct midnight using datetime constructor (not .replace())
         # to correctly resolve UTC offset on DST transition days (#26).
         tz = ZoneInfo("Europe/Warsaw")
-        day = date.date() if hasattr(date, 'date') else date
+        day = date.date() if hasattr(date, "date") else date
         ts = int(
-            datetime(day.year, day.month, day.day, 0, 0, 0,
-                     tzinfo=tz).timestamp() * 1000
+            datetime(day.year, day.month, day.day, 0, 0, 0, tzinfo=tz).timestamp()
+            * 1000
         )
 
         result = {"import": [], "export": []}
         if meter.get("obis_plus"):
             # Total import (sum of all zones)
             result["import"] = await self._fetch_chart(
-                meter["meter_point_id"], meter["obis_plus"], ts,
+                meter["meter_point_id"],
+                meter["obis_plus"],
+                ts,
                 include_timestamps=include_timestamps,
             )
             # Per-zone import for G12w
             if meter.get("zone_count", 1) > 1:
                 result["import_1"] = await self._fetch_chart(
-                    meter["meter_point_id"], meter["obis_plus"], ts,
-                    zone_index=0, include_timestamps=include_timestamps,
+                    meter["meter_point_id"],
+                    meter["obis_plus"],
+                    ts,
+                    zone_index=0,
+                    include_timestamps=include_timestamps,
                 )
                 result["import_2"] = await self._fetch_chart(
-                    meter["meter_point_id"], meter["obis_plus"], ts,
-                    zone_index=1, include_timestamps=include_timestamps,
+                    meter["meter_point_id"],
+                    meter["obis_plus"],
+                    ts,
+                    zone_index=1,
+                    include_timestamps=include_timestamps,
                 )
         if meter.get("obis_minus"):
             result["export"] = await self._fetch_chart(
-                meter["meter_point_id"], meter["obis_minus"], ts,
+                meter["meter_point_id"],
+                meter["obis_minus"],
+                ts,
                 include_timestamps=include_timestamps,
             )
             # Per-zone export for G12w
             if meter.get("zone_count", 1) > 1:
                 result["export_1"] = await self._fetch_chart(
-                    meter["meter_point_id"], meter["obis_minus"], ts,
-                    zone_index=0, include_timestamps=include_timestamps,
+                    meter["meter_point_id"],
+                    meter["obis_minus"],
+                    ts,
+                    zone_index=0,
+                    include_timestamps=include_timestamps,
                 )
                 result["export_2"] = await self._fetch_chart(
-                    meter["meter_point_id"], meter["obis_minus"], ts,
-                    zone_index=1, include_timestamps=include_timestamps,
+                    meter["meter_point_id"],
+                    meter["obis_minus"],
+                    ts,
+                    zone_index=1,
+                    include_timestamps=include_timestamps,
                 )
 
         _LOGGER.debug(
@@ -311,7 +341,9 @@ class EnergaAPI:
         if (end - start).days > max_days:
             _LOGGER.warning(
                 "Energa: hourly range %s..%s capped to %d days",
-                start, end, max_days,
+                start,
+                end,
+                max_days,
             )
             start = end - _timedelta(days=max_days)
 
@@ -352,9 +384,7 @@ class EnergaAPI:
         # Map invoice zone -> key returned by async_get_history_hourly.
         # Single-zone meters return "import"/"export"; multi-zone meters
         # return the per-zone "import_1"/"import_2" keys.
-        source_map: dict[str, str] = {
-            "import_1": "import_1" if has_zones else "import"
-        }
+        source_map: dict[str, str] = {"import_1": "import_1" if has_zones else "import"}
         if has_zones:
             source_map["import_2"] = "import_2"
         if is_export_prosumer(meter):
@@ -389,14 +419,18 @@ class EnergaAPI:
             except Exception as err:  # noqa: BLE001 - keep partial results
                 _LOGGER.warning(
                     "Energa: hourly range day %s failed for %s: %s",
-                    day, meter_point_id, err,
+                    day,
+                    meter_point_id,
+                    err,
                 )
                 _report_progress(offset + 1)
                 continue
             if not isinstance(day_data, dict):
                 _LOGGER.warning(
                     "Energa: hourly range day %s for %s returned %s, skipping",
-                    day, meter_point_id, type(day_data).__name__,
+                    day,
+                    meter_point_id,
+                    type(day_data).__name__,
                 )
                 _report_progress(offset + 1)
                 continue
@@ -433,7 +467,10 @@ class EnergaAPI:
         total = sum(len(z) for z in out.values())
         _LOGGER.info(
             "Energa: hourly range %s..%s for %s: %d points%s",
-            start, end, meter_point_id, total,
+            start,
+            end,
+            meter_point_id,
+            total,
             f" (imp_z1={len(out['import_1'])}, imp_z2={len(out['import_2'])}, "
             f"exp_z1={len(out['export_1'])}, exp_z2={len(out['export_2'])})",
         )
@@ -442,7 +479,8 @@ class EnergaAPI:
     async def async_get_monthly_history(
         self, meter_point_id: str, years: list[int] | None = None
     ) -> dict[tuple[int, int], dict[str, float]]:
-        """Fetch monthly consumption and production flows from YEAR charts for FIFO calculation (v1.5.0).
+        """Fetch monthly consumption and production flows from YEAR charts for
+        FIFO calculation (v1.5.0).
 
         Returns:
             {(year, month): {
@@ -452,13 +490,21 @@ class EnergaAPI:
             }}
         """
         meter = next(
-            (m for m in self._meters_data if str(m.get("meter_point_id")) == str(meter_point_id)),
+            (
+                m
+                for m in self._meters_data
+                if str(m.get("meter_point_id")) == str(meter_point_id)
+            ),
             None,
         )
         if not meter:
             await self.async_get_data()
             meter = next(
-                (m for m in self._meters_data if str(m.get("meter_point_id")) == str(meter_point_id)),
+                (
+                    m
+                    for m in self._meters_data
+                    if str(m.get("meter_point_id")) == str(meter_point_id)
+                ),
                 None,
             )
             if not meter:
@@ -500,22 +546,33 @@ class EnergaAPI:
                         z2 = float(zones[1] or 0.0) if len(zones) > 1 else 0.0
                         total = sum(float(z or 0.0) for z in zones)
 
-                        m_entry = out.setdefault(ym, {
-                            "import": 0.0, "export": 0.0,
-                            "import_1": 0.0, "import_2": 0.0,
-                            "export_1": 0.0, "export_2": 0.0,
-                        })
+                        m_entry = out.setdefault(
+                            ym,
+                            {
+                                "import": 0.0,
+                                "export": 0.0,
+                                "import_1": 0.0,
+                                "import_2": 0.0,
+                                "export_1": 0.0,
+                                "export_2": 0.0,
+                            },
+                        )
                         m_entry[prefix] = round(total, 3)
                         m_entry[f"{prefix}_1"] = round(z1, 3)
                         m_entry[f"{prefix}_2"] = round(z2, 3)
                 except Exception as err:
                     _LOGGER.warning(
                         "Failed to fetch %s YEAR chart for meter %s, year %d: %s",
-                        prefix, meter_point_id, yr, err
+                        prefix,
+                        meter_point_id,
+                        yr,
+                        err,
                     )
         return out
 
-    async def async_fetch_rcem(self, month: int = None, year: int = None) -> float | None:
+    async def async_fetch_rcem(
+        self, month: int = None, year: int = None
+    ) -> float | None:
         """Fetch RCEm (monthly average RCE) from PSE API.
 
         Returns RCEm in PLN/kWh (e.g. 0.26288 for July 2026).
@@ -540,7 +597,8 @@ class EnergaAPI:
         #    may differ from the invoiced RCEm by design)
         _LOGGER.debug(
             "Official RCEm unavailable for %04d-%02d, using RCE average fallback",
-            year, month,
+            year,
+            month,
         )
         return await self.async_fetch_rce_average(month, year)
 
@@ -556,7 +614,9 @@ class EnergaAPI:
         if price is not None:
             _LOGGER.info(
                 "Official RCEm for %04d-%02d: %.5f PLN/kWh (PSE table)",
-                year, month, price,
+                year,
+                month,
+                price,
             )
             return price
         _LOGGER.debug("Official RCEm for %04d-%02d not on PSE page yet", year, month)
@@ -578,14 +638,18 @@ class EnergaAPI:
         if isinstance(cached, dict) and cached_day == today:
             return cached
 
-        url = "https://www.pse.pl/oire/rcem-rynkowa-miesieczna-cena-energii-elektrycznej"
+        url = (
+            "https://www.pse.pl/oire/rcem-rynkowa-miesieczna-cena-energii-elektrycznej"
+        )
         table: dict[tuple[int, int], float] = {}
         try:
             async with self._create_session_fn() as session:
                 async with session.get(
                     url,
                     timeout=aiohttp.ClientTimeout(total=30),
-                    headers={"User-Agent": "Mozilla/5.0 (compatible; hass-energa-my-meter)"},
+                    headers={
+                        "User-Agent": "Mozilla/5.0 (compatible; hass-energa-my-meter)"
+                    },
                 ) as resp:
                     if resp.status == 200:
                         html = await resp.text()
@@ -613,12 +677,19 @@ class EnergaAPI:
 
         try:
             # Fetch hourly RCE data from PSE
-            # The API returns up to 100 records per call; we need a full month (~96-288 records for 15-min intervals)
+            # The API returns up to 100 records per call; we need a full month
+            # (~96-288 records for 15-min intervals)
             # Use the $filter parameter to get records for the target month
-            url = f"{PSE_RCE_API_URL}?$filter=business_date ge '{target_month_str}-01' and business_date lt '{target_month_str}-31'"
+            url = (
+                f"{PSE_RCE_API_URL}?$filter=business_date ge "
+                f"'{target_month_str}-01' and business_date lt "
+                f"'{target_month_str}-31'"
+            )
 
             async with aiohttp.ClientSession() as session:
-                async with session.get(url, timeout=aiohttp.ClientTimeout(total=30)) as resp:
+                async with session.get(
+                    url, timeout=aiohttp.ClientTimeout(total=30)
+                ) as resp:
                     if resp.status != 200:
                         _LOGGER.warning("PSE RCE API returned HTTP %d", resp.status)
                         return None
@@ -637,8 +708,12 @@ class EnergaAPI:
             rcem_pln_kwh = round(avg_rce_mwh / 1000, 5)
 
             _LOGGER.info(
-                "RCE average fallback for %s: %.2f PLN/MWh = %.5f PLN/kWh (from %d records)",
-                target_month_str, avg_rce_mwh, rcem_pln_kwh, len(values),
+                "RCE average fallback for %s: %.2f PLN/MWh = %.5f PLN/kWh "
+                "(from %d records)",
+                target_month_str,
+                avg_rce_mwh,
+                rcem_pln_kwh,
+                len(values),
             )
             return rcem_pln_kwh
 
@@ -670,12 +745,17 @@ class EnergaAPI:
         window_start = today - timedelta(days=730)
 
         # Clamp to activation_date if later than window (prosumer started later)
-        meter = next((m for m in self._meters_data if m["meter_point_id"] == meter_point_id), None)
+        meter = next(
+            (m for m in self._meters_data if m["meter_point_id"] == meter_point_id),
+            None,
+        )
         if not meter and self._meters_data:
             meter = self._meters_data[0]
         if meter and meter.get("activation_date"):
             try:
-                act = datetime.fromtimestamp(int(meter["activation_date"]) / 1000, tz=tz)
+                act = datetime.fromtimestamp(
+                    int(meter["activation_date"]) / 1000, tz=tz
+                )
                 if act > window_start:
                     window_start = act
             except (ValueError, TypeError, OSError):
@@ -687,18 +767,26 @@ class EnergaAPI:
             for _attempt in range(2):
                 try:
                     await asyncio.sleep(0.7)
-                    data = await self.async_get_history_hourly(meter_point_id, dt, include_timestamps=False)
-                    # Any zone with sum > 0 means real data (avoid false-positive on all-zero empty day)
+                    data = await self.async_get_history_hourly(
+                        meter_point_id, dt, include_timestamps=False
+                    )
+                    # Any zone with sum > 0 means real data
+                    # (avoid false-positive on all-zero empty day)
                     for vals in data.values():
-                        if vals and any(isinstance(v, (int, float)) and float(v) > 0 for v in vals if v is not None):
+                        if vals and any(
+                            isinstance(v, (int, float)) and float(v) > 0
+                            for v in vals
+                            if v is not None
+                        ):
                             return True
                     return False
                 except Exception:
                     continue
             return False
 
-        # If window_start itself has data, it's the first (common for long-running prosumers)
-        # We still need hierarchical walk to find earliest in window if window_start empty.
+        # If window_start itself has data, it's the first (common for
+        # long-running prosumers). We still need hierarchical walk to find
+        # earliest in window if window_start empty.
         start_year = window_start.year
         end_year = today.year
 
@@ -740,7 +828,9 @@ class EnergaAPI:
             if m == 12:
                 last_day = 31
             else:
-                last_day = (datetime(first_year, m + 1, 1, tzinfo=tz) - timedelta(days=1)).day
+                last_day = (
+                    datetime(first_year, m + 1, 1, tzinfo=tz) - timedelta(days=1)
+                ).day
             probe_late = datetime(first_year, m, last_day, tzinfo=tz)
             if probe_late > today:
                 probe_late = today
@@ -751,8 +841,13 @@ class EnergaAPI:
             first_month = month_start
 
         # Day: linear within month (max 31 requests, discreet)
-        # If first_month == window_start.month and first_year == start_year, start from window_start.day
-        day_start = window_start.day if (first_year == start_year and first_month == window_start.month) else 1
+        # If first_month == window_start.month and first_year == start_year,
+        # start from window_start.day
+        day_start = (
+            window_start.day
+            if (first_year == start_year and first_month == window_start.month)
+            else 1
+        )
         for d in range(day_start, 32):
             try:
                 probe = datetime(first_year, first_month, d, tzinfo=tz)
@@ -847,9 +942,7 @@ class EnergaAPI:
                         continue
 
                     if hourly_value is not None and hourly_value >= 0:
-                        hour_dt = datetime.fromtimestamp(
-                            tm_ms / 1000, tz=tz
-                        )
+                        hour_dt = datetime.fromtimestamp(tm_ms / 1000, tz=tz)
 
                         # Only include points after start_date
                         if hour_dt >= start_date:
@@ -950,7 +1043,13 @@ class EnergaAPI:
             if last_meas_list and last_meas_list[0].get("date"):
                 try:
                     ts_val = int(last_meas_list[0]["date"])
-                    last_reading_dt = datetime.fromtimestamp(ts_val / 1000, tz=ZoneInfo("Europe/Warsaw")).date().isoformat()
+                    last_reading_dt = (
+                        datetime.fromtimestamp(
+                            ts_val / 1000, tz=ZoneInfo("Europe/Warsaw")
+                        )
+                        .date()
+                        .isoformat()
+                    )
                 except (ValueError, TypeError, OSError):
                     pass
 
@@ -1034,8 +1133,12 @@ class EnergaAPI:
         return meters_found
 
     async def _fetch_chart(
-        self, meter_id: str, obis: str, timestamp: int,
-        zone_index: int | None = None, include_timestamps: bool = False,
+        self,
+        meter_id: str,
+        obis: str,
+        timestamp: int,
+        zone_index: int | None = None,
+        include_timestamps: bool = False,
     ) -> list:
         """Fetch chart data for a meter.
 
@@ -1088,7 +1191,8 @@ class EnergaAPI:
             # Recover from closed session
             if self._session.closed:
                 _LOGGER.warning(
-                    "Session closed (attempt %d), creating new session and re-logging in",
+                    "Session closed (attempt %d), creating new session and "
+                    "re-logging in",
                     attempt + 1,
                 )
                 self._session = self._create_session_fn()
@@ -1120,13 +1224,16 @@ class EnergaAPI:
                     data = await resp.json()
 
                     # Capture API warnings/errors for HA notifications
-                    api_warning = data.get("warning") if isinstance(data, dict) else None
+                    api_warning = (
+                        data.get("warning") if isinstance(data, dict) else None
+                    )
                     api_error = data.get("error") if isinstance(data, dict) else None
                     if api_warning and api_warning != self._api_warning:
                         self._api_warning = api_warning
                         _LOGGER.warning("Energa API warning: %s", api_warning)
                         if self._hass:
                             from homeassistant.components import persistent_notification
+
                             persistent_notification.async_create(
                                 self._hass,
                                 str(api_warning),
@@ -1138,6 +1245,7 @@ class EnergaAPI:
                         _LOGGER.error("Energa API error: %s", api_error)
                         if self._hass:
                             from homeassistant.components import persistent_notification
+
                             persistent_notification.async_create(
                                 self._hass,
                                 str(api_error),
@@ -1146,7 +1254,12 @@ class EnergaAPI:
                             )
 
                     return data
-            except (aiohttp.ClientError, asyncio.TimeoutError, TimeoutError, RuntimeError) as err:
+            except (
+                aiohttp.ClientError,
+                asyncio.TimeoutError,
+                TimeoutError,
+                RuntimeError,
+            ) as err:
                 if attempt == 0:
                     _LOGGER.warning(
                         "Request to %s failed (%s: %s), retrying in 2s...",

@@ -2,7 +2,8 @@
 
 Reference: Energa HA Skorygowana Architektura Docelowa, Rozdział 10 & 11.
 Pure domain logic:
-- Synchronizes hourly PV inverter production against delayed OSD Energa export/import buckets.
+- Synchronizes hourly PV inverter production against delayed OSD Energa
+  export/import buckets.
 - Strictly eliminates the 'asynchronous 100% autoconsumption fallacy' by only evaluating
   hours where both Energa and Inverter have confirmed readings.
 - Computes true household consumption:
@@ -143,7 +144,11 @@ def compute_autoconsumption_summary(
     if now_dt is None:
         now_utc = datetime.now(timezone.utc)
     else:
-        now_utc = now_dt.astimezone(timezone.utc) if now_dt.tzinfo else now_dt.replace(tzinfo=timezone.utc)
+        now_utc = (
+            now_dt.astimezone(timezone.utc)
+            if now_dt.tzinfo
+            else now_dt.replace(tzinfo=timezone.utc)
+        )
 
     now_local = now_utc.astimezone(WARSAW_TZ)
     today_date = now_local.date()
@@ -272,7 +277,10 @@ def compute_autoconsumption_summary(
 
     if total_mtd_home_consumption > 0:
         summary.self_sufficiency_ratio_mtd = round(
-            min(100.0, (total_mtd_autoconsumption / total_mtd_home_consumption) * 100.0), 1
+            min(
+                100.0, (total_mtd_autoconsumption / total_mtd_home_consumption) * 100.0
+            ),
+            1,
         )
     else:
         summary.self_sufficiency_ratio_mtd = 0.0

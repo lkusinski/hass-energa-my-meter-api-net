@@ -28,8 +28,13 @@ def map_hour(day_date, hour_idx: int) -> datetime:
     """Current hour mapping: datetime constructor with ZoneInfo."""
     tz = ZoneInfo("Europe/Warsaw")
     return datetime(
-        day_date.year, day_date.month, day_date.day,
-        hour_idx, 0, 0, tzinfo=tz,
+        day_date.year,
+        day_date.month,
+        day_date.day,
+        hour_idx,
+        0,
+        0,
+        tzinfo=tz,
     )
 
 
@@ -37,8 +42,10 @@ def midnight_ts(day_date) -> int:
     """Current midnight timestamp construction."""
     tz = ZoneInfo("Europe/Warsaw")
     return int(
-        datetime(day_date.year, day_date.month, day_date.day,
-                 0, 0, 0, tzinfo=tz).timestamp() * 1000
+        datetime(
+            day_date.year, day_date.month, day_date.day, 0, 0, 0, tzinfo=tz
+        ).timestamp()
+        * 1000
     )
 
 
@@ -94,8 +101,9 @@ class TestHourMappingSpringForward(unittest.TestCase):
         h2 = map_hour(SPRING_FWD_DATE, 2)
         h3 = map_hour(SPRING_FWD_DATE, 3)
         self.assertEqual(
-            h2.astimezone(UTC), h3.astimezone(UTC),
-            "Hours 2 and 3 should have same UTC on spring-forward day"
+            h2.astimezone(UTC),
+            h3.astimezone(UTC),
+            "Hours 2 and 3 should have same UTC on spring-forward day",
         )
 
     def test_no_other_utc_duplicates(self):
@@ -115,10 +123,13 @@ class TestHourMappingSpringForward(unittest.TestCase):
         utc_list = [map_hour(SPRING_FWD_DATE, h).astimezone(UTC) for h in range(24)]
         for i in range(1, 24):
             if i == 3:  # Duplicate with hour 2
-                self.assertEqual(utc_list[i], utc_list[i-1])
+                self.assertEqual(utc_list[i], utc_list[i - 1])
             else:
-                self.assertGreater(utc_list[i], utc_list[i-1],
-                                   f"Hour {i} should be after hour {i-1}")
+                self.assertGreater(
+                    utc_list[i],
+                    utc_list[i - 1],
+                    f"Hour {i} should be after hour {i - 1}",
+                )
 
 
 class TestHourMappingNormalDays(unittest.TestCase):
@@ -160,7 +171,9 @@ class TestReplaceVsConstructor(unittest.TestCase):
 
         ts_replace = int(
             target_cest.replace(hour=0, minute=0, second=0, microsecond=0)
-            .astimezone(TZ).timestamp() * 1000
+            .astimezone(TZ)
+            .timestamp()
+            * 1000
         )
         ts_ctor = midnight_ts(SPRING_FWD_DATE)
 
@@ -172,7 +185,9 @@ class TestReplaceVsConstructor(unittest.TestCase):
         target = datetime(2026, 1, 15, 10, 0, 0, tzinfo=TZ)
         ts_replace = int(
             target.replace(hour=0, minute=0, second=0, microsecond=0)
-            .astimezone(TZ).timestamp() * 1000
+            .astimezone(TZ)
+            .timestamp()
+            * 1000
         )
         ts_ctor = midnight_ts(WINTER_DATE)
         self.assertEqual(ts_replace, ts_ctor)

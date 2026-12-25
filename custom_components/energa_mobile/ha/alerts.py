@@ -23,6 +23,7 @@ _LOGGER = logging.getLogger(__name__)
 @dataclass
 class AlertItem:
     """Represents a prosumer health alert item."""
+
     alert_type: str
     severity: str  # "info", "warning", "critical"
     title: str
@@ -56,7 +57,10 @@ class ProsumerAlertManager:
                 alert_type="no_readings",
                 severity="warning",
                 title="Brak odczytów w bazie",
-                message=f"Dla punktu poboru {ppe_id} nie znaleziono jeszcze żadnych odczytów.",
+                message=(
+                    f"Dla punktu poboru {ppe_id} nie znaleziono jeszcze żadnych "
+                    "odczytów."
+                ),
                 details={"ppe_id": ppe_id},
             )
 
@@ -72,8 +76,10 @@ class ProsumerAlertManager:
                 severity="warning",
                 title="Opóźnienie w odczytach z licznika",
                 message=(
-                    f"Ostatni odczyt dla {ppe_id} pochodzi z {latest_dt.strftime('%Y-%m-%d %H:%M UTC')} "
-                    f"({int(age_hours)} godz. temu). Energa Operator może mieć opóźnienie w publikacji."
+                    f"Ostatni odczyt dla {ppe_id} pochodzi z "
+                    f"{latest_dt.strftime('%Y-%m-%d %H:%M UTC')} "
+                    f"({int(age_hours)} godz. temu). Energa Operator może mieć "
+                    "opóźnienie w publikacji."
                 ),
                 details={
                     "ppe_id": ppe_id,
@@ -96,7 +102,11 @@ class ProsumerAlertManager:
 
         now = reference_time or datetime.now(timezone.utc)
         now_date = now.date() if isinstance(now, datetime) else now
-        deadline_date = (now + timedelta(days=days_ahead)).date() if isinstance(now, datetime) else (now + timedelta(days=days_ahead))
+        deadline_date = (
+            (now + timedelta(days=days_ahead)).date()
+            if isinstance(now, datetime)
+            else (now + timedelta(days=days_ahead))
+        )
         alerts: list[AlertItem] = []
 
         try:
@@ -119,8 +129,16 @@ class ProsumerAlertManager:
             if exp_date <= deadline_date:
                 days_left = max(0, (exp_date - now_date).days)
                 unit_label = "kWh" if lot.unit == "kWh" else "zł"
-                assigned_str = lot.assigned_at.strftime("%Y-%m-%d") if hasattr(lot.assigned_at, "strftime") else str(lot.assigned_at)
-                exp_str = exp_date.strftime("%Y-%m-%d") if hasattr(exp_date, "strftime") else str(exp_date)
+                assigned_str = (
+                    lot.assigned_at.strftime("%Y-%m-%d")
+                    if hasattr(lot.assigned_at, "strftime")
+                    else str(lot.assigned_at)
+                )
+                exp_str = (
+                    exp_date.strftime("%Y-%m-%d")
+                    if hasattr(exp_date, "strftime")
+                    else str(exp_date)
+                )
                 alerts.append(
                     AlertItem(
                         alert_type="expiring_lot",
@@ -128,7 +146,8 @@ class ProsumerAlertManager:
                         title=f"Wygasający depozyt prosumencki ({lot.unit})",
                         message=(
                             f"Lot z dnia {assigned_str} w kwocie/ilości "
-                            f"{lot.remaining_amount} {unit_label} wygasa za {days_left} dni ({exp_str})."
+                            f"{lot.remaining_amount} {unit_label} wygasa za "
+                            f"{days_left} dni ({exp_str})."
                         ),
                         details={
                             "lot_id": lot.lot_id,
@@ -152,7 +171,8 @@ class ProsumerAlertManager:
             # Query reconciliations with status DISCREPANCY and approved = False
             with self.storage._connection() as conn:
                 rows = conn.execute(
-                    """SELECT invoice_number, computed_gross, invoiced_gross, variance_gross, variance_percent, status
+                    """SELECT invoice_number, computed_gross, invoiced_gross,"""
+                    """ variance_gross, variance_percent, status
                        FROM invoice_reconciliation
                        WHERE ppe_id = ? AND approved = 0 AND status = 'DISCREPANCY'
                     """,
@@ -167,8 +187,9 @@ class ProsumerAlertManager:
                         severity="warning",
                         title=f"Nierozliczona rozbieżność faktury {inv_num}",
                         message=(
-                            f"Faktura {inv_num} wykazuje rozbieżność {var} zł ({pct}%). "
-                            f"Wyliczona kwota: {comp} zł, na fakturze: {invoiced} zł. Wymaga weryfikacji."
+                            f"Faktura {inv_num} wykazuje rozbieżność {var} zł "
+                            f"({pct}%). Wyliczona kwota: {comp} zł, na fakturze: "
+                            f"{invoiced} zł. Wymaga weryfikacji."
                         ),
                         details={
                             "invoice_number": inv_num,
@@ -196,7 +217,9 @@ class ProsumerAlertManager:
         if freshness:
             all_alerts.append(freshness)
 
-        all_alerts.extend(self.check_expiring_lots(ppe_id, reference_time=reference_time))
+        all_alerts.extend(
+            self.check_expiring_lots(ppe_id, reference_time=reference_time)
+        )
         all_alerts.extend(self.check_pending_invoice_variances(ppe_id))
 
         return all_alerts

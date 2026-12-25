@@ -158,9 +158,11 @@ class TestBackfillProgressNotifier:
 
     def test_start_update_and_finish_log_at_info(self):
         clock = {"t": 1000.0}
-        with patch.object(_services._LOGGER, "info") as info, patch.object(
-            _services, "async_call_later"
-        ), patch.object(_services.persistent_notification, "async_create"):
+        with (
+            patch.object(_services._LOGGER, "info") as info,
+            patch.object(_services, "async_call_later"),
+            patch.object(_services.persistent_notification, "async_create"),
+        ):
             notifier = _BackfillProgressNotifier(
                 MagicMock(),
                 "id",
@@ -182,11 +184,14 @@ class TestBackfillProgressNotifier:
 
     def test_finish_posts_summary_and_schedules_dismiss(self):
         scheduled = []
-        with patch.object(_services.persistent_notification, "async_create") as create, patch.object(
-            _services,
-            "async_call_later",
-            side_effect=lambda hass, delay, cb: scheduled.append((delay, cb)),
-        ) as schedule:
+        with (
+            patch.object(_services.persistent_notification, "async_create") as create,
+            patch.object(
+                _services,
+                "async_call_later",
+                side_effect=lambda hass, delay, cb: scheduled.append((delay, cb)),
+            ) as schedule,
+        ):
             notifier = _BackfillProgressNotifier(
                 MagicMock(), "id", "S1", 10, datetime(2024, 1, 1)
             )
@@ -197,15 +202,18 @@ class TestBackfillProgressNotifier:
         schedule.assert_called_once()
         assert scheduled[0][0] == BACKFILL_DISMISS_DELAY_S
 
-        with patch.object(_services.persistent_notification, "async_dismiss") as dismiss:
+        with patch.object(
+            _services.persistent_notification, "async_dismiss"
+        ) as dismiss:
             scheduled[0][1]()
         dismiss.assert_called_once()
         assert dismiss.call_args.args[1] == "id"
 
     def test_finish_is_idempotent(self):
-        with patch.object(_services, "async_call_later"), patch.object(
-            _services.persistent_notification, "async_create"
-        ) as create:
+        with (
+            patch.object(_services, "async_call_later"),
+            patch.object(_services.persistent_notification, "async_create") as create,
+        ):
             notifier = _BackfillProgressNotifier(
                 MagicMock(), "id", "S1", 10, datetime(2024, 1, 1)
             )
@@ -215,7 +223,9 @@ class TestBackfillProgressNotifier:
         assert create.call_args.args[1] == "first"
 
     def test_dismiss_now_when_unfinished(self):
-        with patch.object(_services.persistent_notification, "async_dismiss") as dismiss:
+        with patch.object(
+            _services.persistent_notification, "async_dismiss"
+        ) as dismiss:
             notifier = _BackfillProgressNotifier(
                 MagicMock(), "id", "S1", 10, datetime(2024, 1, 1)
             )
@@ -224,11 +234,11 @@ class TestBackfillProgressNotifier:
         assert notifier.finished is True
 
     def test_dismiss_now_after_finish_is_noop(self):
-        with patch.object(_services, "async_call_later"), patch.object(
-            _services.persistent_notification, "async_create"
-        ), patch.object(
-            _services.persistent_notification, "async_dismiss"
-        ) as dismiss:
+        with (
+            patch.object(_services, "async_call_later"),
+            patch.object(_services.persistent_notification, "async_create"),
+            patch.object(_services.persistent_notification, "async_dismiss") as dismiss,
+        ):
             notifier = _BackfillProgressNotifier(
                 MagicMock(), "id", "S1", 10, datetime(2024, 1, 1)
             )
@@ -257,25 +267,30 @@ class TestMaybeAutoBackfillNotifications:
         entry.data = {"auto_history_start": "2024-01-01"}
         entry.options = {}
 
-        with patch(
-            "custom_components.energa_mobile._import_meter_history", AsyncMock()
-        ) as import_mock, patch(
-            "custom_components.energa_mobile._has_history_statistics",
-            AsyncMock(return_value=False),
-        ), patch(
-            "custom_components.energa_mobile.synthetic_storage."
-            "async_synthesize_storage_from_recorder",
-            AsyncMock(),
-        ), patch.object(
-            _services.persistent_notification, "async_create"
-        ) as create, patch.object(
-            _services, "async_call_later"
+        with (
+            patch(
+                "custom_components.energa_mobile._import_meter_history", AsyncMock()
+            ) as import_mock,
+            patch(
+                "custom_components.energa_mobile._has_history_statistics",
+                AsyncMock(return_value=False),
+            ),
+            patch(
+                "custom_components.energa_mobile.synthetic_storage."
+                "async_synthesize_storage_from_recorder",
+                AsyncMock(),
+            ),
+            patch.object(_services.persistent_notification, "async_create") as create,
+            patch.object(_services, "async_call_later"),
         ):
             await _services._maybe_auto_backfill(hass, api, entry)
 
         ids = [call.kwargs["notification_id"] for call in create.call_args_list]
         assert ids
-        assert all(notification_id == BACKFILL_OVERVIEW_NOTIFICATION_ID for notification_id in ids)
+        assert all(
+            notification_id == BACKFILL_OVERVIEW_NOTIFICATION_ID
+            for notification_id in ids
+        )
         assert create.call_count >= 2  # start + completion summary
         assert "1 licznik dwukierunkowy (prosument)" in create.call_args_list[0].args[1]
         import_mock.assert_awaited()

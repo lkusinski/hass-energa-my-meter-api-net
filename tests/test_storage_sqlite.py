@@ -39,7 +39,7 @@ def storage():
 
 @pytest.fixture
 def file_storage(tmp_path):
-    """Create a temporary file-backed CanonicalStorage instance to test WAL and persistence."""
+    """Create temporary file-backed CanonicalStorage to test WAL and persistence."""
     db_file = tmp_path / "test_storage.db"
     return CanonicalStorage(str(db_file))
 
@@ -79,7 +79,9 @@ def test_ppe_crud(storage: CanonicalStorage):
 def test_meter_replacement_lifecycle(storage: CanonicalStorage):
     """Test that two serials under one PPE record continuous lifecycle."""
     ppe_id = "PL_TEST_PPE_G12W_NB"
-    storage.upsert_ppe(PPE(ppe_id=ppe_id, settlement_type=SettlementType.NET_BILLING_RCEM))
+    storage.upsert_ppe(
+        PPE(ppe_id=ppe_id, settlement_type=SettlementType.NET_BILLING_RCEM)
+    )
 
     # Old meter (active until 2026-05-09)
     m1 = MeterLifecycle(
@@ -205,7 +207,9 @@ def test_get_readings_ppe_prefix_and_meter_id_fallback(storage: CanonicalStorage
     assert len(res_pref) == 2
 
     # Querying with meter_id finds both
-    res_meter = storage.get_readings(ppe_id="other_ppe", meter_id="10000001", resolution="1h")
+    res_meter = storage.get_readings(
+        ppe_id="other_ppe", meter_id="10000001", resolution="1h"
+    )
     assert len(res_meter) == 2
 
 
@@ -315,7 +319,7 @@ def test_job_checkpoint(storage: CanonicalStorage):
 
 
 def test_schema_v1_to_v2_migration(tmp_path):
-    """Verify that an existing Schema V1 database safely migrates to Schema V2 without data loss."""
+    """Verify existing Schema V1 database safely migrates to Schema V2."""
     import sqlite3
 
     from custom_components.energa_mobile.storage.sqlite.database import SCHEMA_V1_SQL
@@ -325,7 +329,8 @@ def test_schema_v1_to_v2_migration(tmp_path):
     conn = sqlite3.connect(str(db_file))
     conn.executescript(SCHEMA_V1_SQL)
     conn.execute(
-        "INSERT INTO schema_version (version, applied_at) VALUES (1, '2026-09-01T00:00:00');"
+        "INSERT INTO schema_version (version, applied_at) "
+        "VALUES (1, '2026-09-01T00:00:00');"
     )
     conn.execute(
         "INSERT INTO ppe (ppe_id, settlement_type, prosumer_coefficient, timezone) "
@@ -402,13 +407,17 @@ def test_market_prices_crud_and_effective_lookup(storage: CanonicalStorage):
     assert len(all_prices) == 2
 
     # As of 15.08.2026 (before correction) -> should return v1
-    eff_early = storage.get_effective_market_price("RCEM", 2026, 7, as_of=date(2026, 8, 15))
+    eff_early = storage.get_effective_market_price(
+        "RCEM", 2026, 7, as_of=date(2026, 8, 15)
+    )
     assert eff_early is not None
     assert eff_early.revision == 1
     assert eff_early.price_kwh == Decimal("0.26288")
 
     # As of 30.08.2026 (after correction) -> should return v2
-    eff_late = storage.get_effective_market_price("RCEM", 2026, 7, as_of=date(2026, 8, 30))
+    eff_late = storage.get_effective_market_price(
+        "RCEM", 2026, 7, as_of=date(2026, 8, 30)
+    )
     assert eff_late is not None
     assert eff_late.revision == 2
     assert eff_late.price_kwh == Decimal("0.26510")
@@ -421,7 +430,9 @@ def test_settlement_lots_and_allocations(storage: CanonicalStorage):
     )
 
     ppe_id = "PL_SETTLEMENT_TEST"
-    storage.upsert_ppe(PPE(ppe_id=ppe_id, settlement_type=SettlementType.NET_BILLING_RCEM))
+    storage.upsert_ppe(
+        PPE(ppe_id=ppe_id, settlement_type=SettlementType.NET_BILLING_RCEM)
+    )
 
     lot = SettlementLot(
         lot_id="lot_pln_2026_06",
@@ -505,7 +516,9 @@ def test_invoice_reconciliation_storage_and_approval(storage: CanonicalStorage):
     assert saved.variance_gross == Decimal("0.00")
 
     # Test user approval workflow
-    ok = storage.set_reconciliation_approval("FES/00017", approved=True, approved_by="admin")
+    ok = storage.set_reconciliation_approval(
+        "FES/00017", approved=True, approved_by="admin"
+    )
     assert ok is True
 
 
@@ -549,8 +562,8 @@ def test_rce_interval_prices_storage(storage: CanonicalStorage):
     assert fetched[1].price_kwh == Decimal("-0.030")
 
     # Query with time filter
-    filtered = storage.get_rce_interval_prices(start_utc=now_utc + timedelta(minutes=15))
+    filtered = storage.get_rce_interval_prices(
+        start_utc=now_utc + timedelta(minutes=15)
+    )
     assert len(filtered) == 1
     assert filtered[0].price_kwh == Decimal("-0.030")
-
-

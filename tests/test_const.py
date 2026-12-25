@@ -1,6 +1,5 @@
 """Tests for get_price_for_key — pricing logic."""
 
-
 from custom_components.energa_mobile.const import (
     CONF_IMPORT_PRICE,
     CONF_IMPORT_PRICE_1,
@@ -77,6 +76,7 @@ class TestGetProsumerCoefficient:
             DEFAULT_PROSUMER_COEFFICIENT,
             get_prosumer_coefficient,
         )
+
         assert get_prosumer_coefficient({}) == DEFAULT_PROSUMER_COEFFICIENT
 
     def test_global_coefficient(self):
@@ -84,6 +84,7 @@ class TestGetProsumerCoefficient:
             CONF_PROSUMER_COEFFICIENT,
             get_prosumer_coefficient,
         )
+
         assert get_prosumer_coefficient({CONF_PROSUMER_COEFFICIENT: 0.7}) == 0.7
 
     def test_per_meter_override(self):
@@ -91,6 +92,7 @@ class TestGetProsumerCoefficient:
             CONF_PROSUMER_COEFFICIENT,
             get_prosumer_coefficient,
         )
+
         options = {
             CONF_PROSUMER_COEFFICIENT: 0.8,
             "meter_10000001_prosumer_coefficient": 0.0,
@@ -108,6 +110,7 @@ class TestGetMeterBaseline:
             CONF_BALANCE_BASELINE_IMPORT,
             get_meter_baseline,
         )
+
         options = {
             CONF_BALANCE_BASELINE_IMPORT: 100.0,
             "meter_10000001_balance_baseline_import_1": 1932.634,
@@ -115,14 +118,21 @@ class TestGetMeterBaseline:
             "balance_baseline_export_1": 50.0,
         }
         # Serial lookup
-        assert get_meter_baseline(options, "import_1", meter_id="900001", serial="10000001") == 1932.634
+        assert (
+            get_meter_baseline(
+                options, "import_1", meter_id="900001", serial="10000001"
+            )
+            == 1932.634
+        )
         # Meter id lookup
         assert get_meter_baseline(options, "import_1", meter_id="10000001") == 1932.634
         # Global per-zone fallback
         assert get_meter_baseline(options, "export_1", meter_id="900001") == 50.0
         # Generic prefix fallback
         assert get_meter_baseline(options, "import", meter_id="900001") == 100.0
-        assert get_meter_baseline(options, "export", meter_id="900001", default=0.0) == 0.0
+        assert (
+            get_meter_baseline(options, "export", meter_id="900001", default=0.0) == 0.0
+        )
 
 
 class TestGetMeterInitialBank:
@@ -130,10 +140,22 @@ class TestGetMeterInitialBank:
 
     def test_initial_bank(self):
         from custom_components.energa_mobile.const import get_meter_initial_bank
+
         options = {
             "bank_initial_kwh": 500.0,
             "meter_10000001_bank_initial_pln": 150.0,
         }
-        assert get_meter_initial_bank(options, "pln", meter_id="900001", serial="10000001") == 150.0
-        assert get_meter_initial_bank(options, "kwh", meter_id="900001", serial="10000001") == 500.0
-        assert get_meter_initial_bank(options, "kwh_l1", meter_id="900001", serial="10000001", default=0.0) == 0.0
+        assert (
+            get_meter_initial_bank(options, "pln", meter_id="900001", serial="10000001")
+            == 150.0
+        )
+        assert (
+            get_meter_initial_bank(options, "kwh", meter_id="900001", serial="10000001")
+            == 500.0
+        )
+        assert (
+            get_meter_initial_bank(
+                options, "kwh_l1", meter_id="900001", serial="10000001", default=0.0
+            )
+            == 0.0
+        )

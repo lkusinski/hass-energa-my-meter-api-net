@@ -9,8 +9,6 @@ With baselines = 0, this is equivalent to lifetime calculation.
 """
 
 
-
-
 def calculate_prosumer_balance(
     meter_import: float,
     meter_export: float,
@@ -105,8 +103,10 @@ class TestProsumerBalance:
     def test_baseline_subtraction(self):
         """Baselines correctly subtract from meter totals."""
         result = calculate_prosumer_balance(
-            meter_import=45507.0, meter_export=29580.0,
-            baseline_import=45177.0, baseline_export=29389.0,
+            meter_import=45507.0,
+            meter_export=29580.0,
+            baseline_import=45177.0,
+            baseline_export=29389.0,
             coefficient=0.8,
         )
         # net_export = 29580 - 29389 = 191
@@ -118,8 +118,10 @@ class TestProsumerBalance:
         """Issue #27: gednet's real-world case with 0.7 coefficient."""
         # User exported 840 kWh, imported 10 kWh since period start
         result = calculate_prosumer_balance(
-            meter_import=10010.0, meter_export=10840.0,
-            baseline_import=10000.0, baseline_export=10000.0,
+            meter_import=10010.0,
+            meter_export=10840.0,
+            baseline_import=10000.0,
+            baseline_export=10000.0,
             coefficient=0.7,
         )
         # net_export = 840, net_import = 10
@@ -132,8 +134,10 @@ class TestProsumerBalance:
             meter_import=1000.0, meter_export=2000.0, coefficient=0.8
         )
         with_zero_baselines = calculate_prosumer_balance(
-            meter_import=1000.0, meter_export=2000.0,
-            baseline_import=0.0, baseline_export=0.0,
+            meter_import=1000.0,
+            meter_export=2000.0,
+            baseline_import=0.0,
+            baseline_export=0.0,
             coefficient=0.8,
         )
         assert lifetime == with_zero_baselines
@@ -205,7 +209,7 @@ class TestChartZoneData:
         zones = [None, 0.981, None]  # real API data
         zone_1 = zones[0] if zones[0] is not None else 0.0
         zone_2 = zones[1] if zones[1] is not None else 0.0
-        assert zone_1 == 0.0    # strefa dzienna not active at midnight
+        assert zone_1 == 0.0  # strefa dzienna not active at midnight
         assert zone_2 == 0.981  # strefa nocna active
 
     def test_g12w_import_zone_mapping_dzienna(self):
@@ -333,7 +337,8 @@ class TestBillCurrentSensor:
         bill = compute_bill(imp_d, imp_n, exp_tot, rce, fees)
         assert bill is not None
         assert "do_zaplaty" in bill
-        # Verify MTD do_zaplaty matches expected formula with bracketed capacity: 105.46 PLN
+        # Verify MTD do_zaplaty matches expected formula with bracketed capacity
+        # (105.46 PLN)
         assert round(bill["do_zaplaty"], 2) == 105.46
         assert round(bill["deposit"], 2) == 13.44
         assert round(bill["deposit_applied"], 2) == 13.44
@@ -389,7 +394,7 @@ class TestBillComponentSensor:
         assert key_map["cover_night"] == "cover_night_kwh"
 
     def test_component_sensor_deposit_applied_deduction(self):
-        """Verify deposit_applied is exposed as negative deduction for bill arithmetic."""
+        """Verify deposit_applied is exposed as negative deduction."""
         val = 20.73
         deduction = -round(abs(float(val)), 2) if float(val) > 0 else 0.0
         assert deduction == -20.73
@@ -399,7 +404,7 @@ class TestPeriodSumsFallback:
     """Tests for in-memory period sums calculation and fallback."""
 
     def test_compute_period_sums_from_memory(self):
-        """Verify that coordinator calculates period sums correctly from hourly stats."""
+        """Verify coordinator calculates period sums from hourly stats."""
         from datetime import datetime
         from zoneinfo import ZoneInfo
 
@@ -414,16 +419,31 @@ class TestPeriodSumsFallback:
             _hourly_stats = {
                 "12345": {
                     "import_1": [
-                        {"start": datetime(2026, 9, 2, 10, 0, tzinfo=tz), "state": 1.25},
-                        {"start": datetime(2026, 9, 3, 14, 0, tzinfo=tz), "state": 2.75},
+                        {
+                            "start": datetime(2026, 9, 2, 10, 0, tzinfo=tz),
+                            "state": 1.25,
+                        },
+                        {
+                            "start": datetime(2026, 9, 3, 14, 0, tzinfo=tz),
+                            "state": 2.75,
+                        },
                         # Point outside window (August)
-                        {"start": datetime(2026, 8, 31, 23, 0, tzinfo=tz), "state": 10.0},
+                        {
+                            "start": datetime(2026, 8, 31, 23, 0, tzinfo=tz),
+                            "state": 10.0,
+                        },
                     ],
                     "import_2": [
-                        {"start": datetime(2026, 9, 2, 23, 0, tzinfo=tz), "state": 0.50},
+                        {
+                            "start": datetime(2026, 9, 2, 23, 0, tzinfo=tz),
+                            "state": 0.50,
+                        },
                     ],
                     "export_1": [
-                        {"start": datetime(2026, 9, 2, 12, 0, tzinfo=tz), "state": 3.00},
+                        {
+                            "start": datetime(2026, 9, 2, 12, 0, tzinfo=tz),
+                            "state": 3.00,
+                        },
                     ],
                 }
             }
@@ -497,7 +517,7 @@ def test_fifo_bank_from_monthly_partial_coverage():
 
 
 def test_live_sensor_export_defaults_zero_for_null_prosumer():
-    """Verify that EnergaLiveSensor returns 0.0 instead of None for missing prosumer export data."""
+    """Verify EnergaLiveSensor returns 0.0 instead of None for missing export."""
     from unittest.mock import MagicMock
 
     from custom_components.energa_mobile.sensor import EnergaLiveSensor
@@ -591,7 +611,12 @@ def test_bill_warehouse_cover_matches_bank_engine_fifo():
         }
     ]
     coord._meter_totals = {
-        "10000010": {"import_1": 60.0, "import_2": 15.0, "export_1": 300.0, "export_2": 150.0}
+        "10000010": {
+            "import_1": 60.0,
+            "import_2": 15.0,
+            "export_1": 300.0,
+            "export_2": 150.0,
+        }
     }
     coord._monthly = {"10000010": monthly}
     coord._rolling_365 = {}
@@ -623,7 +648,7 @@ def test_bill_warehouse_cover_matches_bank_engine_fifo():
 
 
 def test_multizone_meter_has_total_and_per_zone_mtd_sensors():
-    """Multi-zone tariffs (G12, G12w) must have total MTD (energy_import) as well as zones."""
+    """Multi-zone tariffs (G12, G12w) must have total MTD as well as zones."""
     from unittest.mock import MagicMock
 
     from custom_components.energa_mobile.sensors.bill import EnergaBillComponentSensor
@@ -696,8 +721,3 @@ def test_multizone_meter_has_total_and_per_zone_mtd_sensors():
     )
     assert zone2_sensor._attr_unique_id == f"energa_{meter_id}_mtd_energy_import_2"
     assert zone2_sensor.native_value == 50.0
-
-
-
-
-

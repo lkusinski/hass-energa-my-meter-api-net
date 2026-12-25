@@ -218,7 +218,9 @@ def next_settlement_date(settlement: date, today: date) -> date:
         year += 1
 
 
-def days_to_settlement(settlement_str: str | None, today: date | None = None) -> int | None:
+def days_to_settlement(
+    settlement_str: str | None, today: date | None = None
+) -> int | None:
     """Days from today to next settlement anniversary. None when not set."""
     base = parse_settlement_date(settlement_str)
     if base is None:
@@ -288,14 +290,14 @@ def parse_official_rcem_table(html: str) -> list[tuple[int, int, float]]:
         label = re.search(r"RCEm", block, re.IGNORECASE)
         if label is None:
             continue
-        if "skorygowana" in block[max(0, label.start() - 40):label.start()].lower():
-            label = re.search(r"RCEm", block[label.end():], re.IGNORECASE)
+        if "skorygowana" in block[max(0, label.start() - 40) : label.start()].lower():
+            label = re.search(r"RCEm", block[label.end() :], re.IGNORECASE)
             if label is None:
                 continue
 
         value: str | None = None
         date_text: str | None = None
-        for align, raw_cell in cell_re.findall(block[label.end():]):
+        for align, raw_cell in cell_re.findall(block[label.end() :]):
             text = _text(raw_cell).strip()
             if align.lower() == "right" and value is None:
                 value = text
@@ -332,9 +334,7 @@ def rolling_kwh_bank(
     return round(max(0.0, export_365d * coefficient - import_365d), 2)
 
 
-def fifo_kwh_bank(
-    monthly_flows, coefficient: float, today=None
-) -> tuple:
+def fifo_kwh_bank(monthly_flows, coefficient: float, today=None) -> tuple:
     """Old-system warehouse from monthly flows with real FIFO expiry.
 
     Thin wrapper. The algorithm is the single source of truth in
@@ -355,7 +355,9 @@ def fifo_dual_zone_kwh_bank(
     """
     from .core.settlement import fifo_engine
 
-    return fifo_engine.fifo_dual_zone_kwh_bank(flows_l1, flows_l2, coefficient, today=today)
+    return fifo_engine.fifo_dual_zone_kwh_bank(
+        flows_l1, flows_l2, coefficient, today=today
+    )
 
 
 def bank_from_invoice_date(
@@ -366,7 +368,8 @@ def bank_from_invoice_date(
     coeff: float = 0.8,
     today=None,
 ) -> tuple[float, dict] | tuple[None, None]:
-    """Compute virtual bank starting from a known invoice date & initial balance (v1.5.0).
+    """Compute virtual bank starting from a known invoice date & initial balance
+    (v1.5.0).
 
     Eliminates the need for manual lifetime meter baselines (e.g. 46279.293 kWh).
     The user specifies the date of the invoice (e.g. '2024-05-31') and the bank
@@ -470,7 +473,6 @@ def bank_from_invoice_date(
     return (total_bank, detail)
 
 
-
 def anchor_flow_series(cums, base: float = 0.0) -> list:
     """Anchor a cumulative flow series on an existing sum (v0.3.4).
 
@@ -561,7 +563,9 @@ def bucket_flows(series, max_hourly=None) -> list:
     return [(dt, (v[0], v[1])) for dt, v in sorted(by_hour.items())]
 
 
-def warehouse_level_pct(bank_kwh: float | None, deposits_kwh: float | None) -> float | None:
+def warehouse_level_pct(
+    bank_kwh: float | None, deposits_kwh: float | None
+) -> float | None:
     """Poziom magazynu w % (stary net-metering, v0.3.0).
 
     bank vs suma wkładów (export×coeff) z żywego okna 12 m-cy:
@@ -722,7 +726,8 @@ def month_to_date_forecast(
 def system_choice_coefficient(choice) -> float:
     """Prosumer coefficient for the setup-wizard system choice (v0.3.8).
 
-    "nowe" (net-billing) → 0.0, "brak" (no solar) → 0.0, anything else → 0.8 (opusty default).
+    "nowe" (net-billing) → 0.0, "brak" (no solar) → 0.0, anything else → 0.8
+    (opusty default).
     Pure function, unit-tested.
     """
     try:
@@ -824,7 +829,8 @@ class FlowAccumulator:
         self._last = base
         if max_delta is not None and abs(delta) > max_delta:
             _LOGGER.warning(
-                "Spike guard in FlowAccumulator: ignoring anomalous delta %.2f kWh (> %.2f)",
+                "Spike guard in FlowAccumulator: ignoring anomalous delta %.2f kWh "
+                "(> %.2f)",
                 delta,
                 max_delta,
             )

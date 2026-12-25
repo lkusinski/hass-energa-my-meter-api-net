@@ -86,7 +86,9 @@ def _to_local_date(value, tz) -> date | None:
     try:
         if isinstance(value, datetime):
             moment = (
-                value if value.tzinfo is not None else value.replace(tzinfo=timezone.utc)
+                value
+                if value.tzinfo is not None
+                else value.replace(tzinfo=timezone.utc)
             )
             return moment.astimezone(tz).date()
         if isinstance(value, date):
@@ -99,7 +101,7 @@ def _to_local_date(value, tz) -> date | None:
 def _covered_dates(series, tz) -> set:
     """Local dates for which ``series`` (``{key: kWh}``) has a reading."""
     days: set = set()
-    for key in (series or {}):
+    for key in series or {}:
         moment = _to_local_date(key, tz)
         if moment is not None:
             days.add(moment)
@@ -125,9 +127,7 @@ def _attributes(
     checked_at: str,
     registers: dict | None = None,
 ) -> dict:
-    pct = (
-        round((available_days / expected_days) * 100, 1) if expected_days else 0.0
-    )
+    pct = round((available_days / expected_days) * 100, 1) if expected_days else 0.0
     attrs = {
         "period_start": period_start,
         "period_end": period_end,
@@ -144,7 +144,9 @@ def _attributes(
     return attrs
 
 
-def unknown_result(period_start=None, period_end=None, *, source_checked=None, now=None) -> dict:
+def unknown_result(
+    period_start=None, period_end=None, *, source_checked=None, now=None
+) -> dict:
     """Result for an unset/invalid period (state ``unknown``)."""
     checked = _iso_now(now)
     return _attributes(

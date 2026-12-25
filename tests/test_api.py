@@ -35,7 +35,9 @@ class TestAsyncLogin:
     async def test_login_invalid_credentials(self, api, mock_session):
         """Login raises EnergaAuthError on invalid credentials."""
         session_resp = make_mock_response(200, {})
-        login_resp = make_mock_response(200, {"success": False, "error": "error.login.password"})
+        login_resp = make_mock_response(
+            200, {"success": False, "error": "error.login.password"}
+        )
 
         mock_session.get = MagicMock(side_effect=[session_resp, login_resp])
 
@@ -57,7 +59,9 @@ class TestAsyncLogin:
     async def test_login_server_outage_generic_error(self, api, mock_session):
         """Login raises EnergaConnectionError when success=false with non-auth error."""
         session_resp = make_mock_response(200, {})
-        login_resp = make_mock_response(200, {"success": False, "error": "server.unavailable"})
+        login_resp = make_mock_response(
+            200, {"success": False, "error": "server.unavailable"}
+        )
 
         mock_session.get = MagicMock(side_effect=[session_resp, login_resp])
 
@@ -199,9 +203,7 @@ class TestApiGetRetry:
         login_session = make_mock_response(200, {})
         login_resp = make_mock_response(200, {"success": True, "token": "new_tok"})
         data_resp = make_mock_response(200, {"response": "data"})
-        new_session.get = MagicMock(
-            side_effect=[login_session, login_resp, data_resp]
-        )
+        new_session.get = MagicMock(side_effect=[login_session, login_resp, data_resp])
 
         api._create_session_fn = lambda: new_session
 

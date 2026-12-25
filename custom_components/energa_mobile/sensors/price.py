@@ -26,6 +26,7 @@ from ..const import (
 
 _LOGGER = logging.getLogger(__name__)
 
+
 class EnergaPriceSensor(CoordinatorEntity, SensorEntity):
     """Diagnostic sensor exposing configured energy price as HA entity.
 
@@ -111,15 +112,22 @@ class EnergaPriceSensor(CoordinatorEntity, SensorEntity):
             if self._is_old_system():
                 # Warehouse system: export is credited in kWh, not sold.
                 self._attr_extra_state_attributes = {
-                    "note": "Stary net-metering: nadwyżka trafia do magazynu kWh, nie na sprzedaż — brak ceny.",
+                    "note": (
+                        "Stary net-metering: nadwyżka trafia do magazynu kWh, "
+                        "nie na sprzedaż — brak ceny."
+                    ),
                 }
                 return None
             rce = self._sale_rce()
             self._attr_extra_state_attributes = {
                 "rce_price": rce,
                 "vat_multiplier": 1.23,
-                "rce_source": getattr(self.coordinator, "_rce_source", None) or "manual",
-                "note": "Cena sprzedaży nadwyżki = RCEm×1.23 (jak depozyt w Bank PLN). Podepnij jako cenę zwrotu w Panelu Energia.",
+                "rce_source": getattr(self.coordinator, "_rce_source", None)
+                or "manual",
+                "note": (
+                    "Cena sprzedaży nadwyżki = RCEm×1.23 (jak depozyt w Bank PLN). "
+                    "Podepnij jako cenę zwrotu w Panelu Energia."
+                ),
                 "formula": "RCEm × 1.23",
             }
             return round(rce * 1.23, 5)
@@ -138,9 +146,16 @@ class EnergaPriceSensor(CoordinatorEntity, SensorEntity):
             self._attr_extra_state_attributes = {
                 "stawka_calkowita_brutto": round(price_val, 4),
                 "unit": "PLN/kWh",
-                "opis": "Łączny koszt 1 kWh brutto (energia czynna + opłaty dystrybucyjne zmienne + VAT 23%)",
+                "opis": (
+                    "Łączny koszt 1 kWh brutto (energia czynna + opłaty dystrybucyjne "
+                    "zmienne + VAT 23%)"
+                ),
                 "strefa": zone_desc,
-                "uwaga": "Cena w Panelu Energia uwzględnia pełny koszt zmienny (energię i dystrybucję brutto), dzięki czemu kalkulacja kosztów poboru pokrywa się z realną fakturą.",
+                "uwaga": (
+                    "Cena w Panelu Energia uwzględnia pełny koszt zmienny (energię i "
+                    "dystrybucję brutto), dzięki czemu kalkulacja kosztów poboru "
+                    "pokrywa się z realną fakturą."
+                ),
             }
         return price_val
 
@@ -153,7 +168,15 @@ class EnergaRceSensor(CoordinatorEntity, SensorEntity):
     in _async_update_data. Falls back to manual value if fetch fails.
     """
 
-    def __init__(self, coordinator, meter_id: str, device_info: DeviceInfo, entry: ConfigEntry, api, serial: str = "") -> None:
+    def __init__(
+        self,
+        coordinator,
+        meter_id: str,
+        device_info: DeviceInfo,
+        entry: ConfigEntry,
+        api,
+        serial: str = "",
+    ) -> None:
         super().__init__(coordinator)
         self._meter_id = meter_id
         self._entry = entry
@@ -184,14 +207,22 @@ class EnergaRceSensor(CoordinatorEntity, SensorEntity):
         coord_last = getattr(self.coordinator, "_rce_last_fetch", None)
         coord_source = getattr(self.coordinator, "_rce_source", None)
         return {
-            "auto_fetch": bool(self._entry.options.get(CONF_RCE_AUTO_FETCH, DEFAULT_RCE_AUTO_FETCH)),
+            "auto_fetch": bool(
+                self._entry.options.get(CONF_RCE_AUTO_FETCH, DEFAULT_RCE_AUTO_FETCH)
+            ),
             "cached_rcem": coord_cache,
             "last_fetch": coord_last.isoformat() if coord_last else None,
-            "manual_fallback": float(self._entry.options.get(CONF_BANK_RCE_PRICE, DEFAULT_BANK_RCE_PRICE)),
-            "source": coord_source or ("PSE API (api.raporty.pse.pl)" if coord_cache else "manual input"),
+            "manual_fallback": float(
+                self._entry.options.get(CONF_BANK_RCE_PRICE, DEFAULT_BANK_RCE_PRICE)
+            ),
+            "source": coord_source
+            or ("PSE API (api.raporty.pse.pl)" if coord_cache else "manual input"),
             "vat_note": "×1.23 w Bank PLN (Dz.U. 1847)",
-            "method_note": "Oficjalne RCEm (średnia ważona PSE); fallback: zwykła średnia RCE",
+            "method_note": (
+                "Oficjalne RCEm (średnia ważona PSE); fallback: zwykła średnia RCE"
+            ),
         }
+
 
 class PseRceDynamicPriceSensor(CoordinatorEntity, SensorEntity):
     """Dynamic RCE market price sensor (PSE OIRE 15-min / hourly intervals)."""
@@ -245,10 +276,17 @@ class PseRceDynamicPriceSensor(CoordinatorEntity, SensorEntity):
                 "vat_multiplier": 1.23,
                 "price_mwh": float(rec.price_mwh),
                 "resolution": rec.resolution,
-                "interval_start_utc": rec.interval_start_utc.isoformat() if rec.interval_start_utc else None,
-                "interval_end_utc": rec.interval_end_utc.isoformat() if rec.interval_end_utc else None,
+                "interval_start_utc": rec.interval_start_utc.isoformat()
+                if rec.interval_start_utc
+                else None,
+                "interval_end_utc": rec.interval_end_utc.isoformat()
+                if rec.interval_end_utc
+                else None,
                 "source": "PSE OIRE API (api.raporty.pse.pl)",
-                "note": "Wartość brutto (z VAT 23%) — wycena depozytu prosumenckiego zgodnie z art. 4b ustawy OZE",
+                "note": (
+                    "Wartość brutto (z VAT 23%) — wycena depozytu prosumenckiego "
+                    "zgodnie z art. 4b ustawy OZE"
+                ),
             }
         return {"source": "brak danych"}
 
@@ -301,15 +339,19 @@ class PseRceArbitrageSpreadSensor(CoordinatorEntity, SensorEntity):
             return {"status": "no_plan"}
         return {
             "is_spread_profitable": plan.is_spread_profitable,
-            "effective_spread_brutto_pln_kwh": round(float(plan.effective_spread_kwh) * 1.23, 5),
+            "effective_spread_brutto_pln_kwh": round(
+                float(plan.effective_spread_kwh) * 1.23, 5
+            ),
             "effective_spread_netto_pln_kwh": float(plan.effective_spread_kwh),
-            "avg_charge_price_brutto_pln_kwh": round(float(plan.avg_charge_price_kwh) * 1.23, 5),
-            "avg_discharge_price_brutto_pln_kwh": round(float(plan.avg_discharge_price_kwh) * 1.23, 5),
+            "avg_charge_price_brutto_pln_kwh": round(
+                float(plan.avg_charge_price_kwh) * 1.23, 5
+            ),
+            "avg_discharge_price_brutto_pln_kwh": round(
+                float(plan.avg_discharge_price_kwh) * 1.23, 5
+            ),
             "avg_charge_price_pln_kwh": float(plan.avg_charge_price_kwh),
             "avg_discharge_price_pln_kwh": float(plan.avg_discharge_price_kwh),
             "battery_efficiency": float(plan.battery_efficiency),
             "target_date": plan.target_date.isoformat(),
             "vat_multiplier": 1.23,
         }
-
-

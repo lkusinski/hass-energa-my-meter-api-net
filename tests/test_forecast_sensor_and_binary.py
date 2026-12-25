@@ -1,4 +1,4 @@
-"""Tests for EnergaBillForecastSensor WAL integration and new Arbitrage Binary Sensors (Etap 5)."""
+"""Tests for EnergaBillForecastSensor WAL and Arbitrage Binary Sensors (Etap 5)."""
 
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
@@ -63,7 +63,9 @@ def test_forecast_sensor_uses_wal_profile(mock_entry, mock_device_info):
     )
 
     coord = MagicMock()
-    coord.data = [{"meter_point_id": 1340026, "meter_serial": "10000002", "tariff": "G12w"}]
+    coord.data = [
+        {"meter_point_id": 1340026, "meter_serial": "10000002", "tariff": "G12w"}
+    ]
     coord._mtd = {
         "1340026": {
             "import": 50.0,
@@ -139,14 +141,28 @@ def test_forecast_sensor_empty_cache_does_not_block(mock_entry, mock_device_info
     """v1.9.5: without a cached WAL result the sensor falls back to MTD/rolling
     WITHOUT calling ``storage.get_readings`` (which used to block ~8-10 s)."""
     coord = MagicMock()
-    coord.data = [{"meter_point_id": 1340026, "meter_serial": "10000002", "tariff": "G12w"}]
+    coord.data = [
+        {"meter_point_id": 1340026, "meter_serial": "10000002", "tariff": "G12w"}
+    ]
     coord._mtd = {
-        "1340026": {"import": 50.0, "export": 20.0, "import_1": 30.0,
-                    "import_2": 20.0, "export_1": 15.0, "export_2": 5.0}
+        "1340026": {
+            "import": 50.0,
+            "export": 20.0,
+            "import_1": 30.0,
+            "import_2": 20.0,
+            "export_1": 15.0,
+            "export_2": 5.0,
+        }
     }
     coord._meter_totals = {
-        "1340026": {"import": 120.0, "export": 40.0, "import_1": 70.0,
-                    "import_2": 50.0, "export_1": 25.0, "export_2": 15.0}
+        "1340026": {
+            "import": 120.0,
+            "export": 40.0,
+            "import_1": 70.0,
+            "import_2": 50.0,
+            "export_1": 25.0,
+            "export_2": 15.0,
+        }
     }
     coord._monthly = {"1340026": {}}
     coord._rolling_365 = {"1340026": {"_coverage_days": 0}}
@@ -190,11 +206,22 @@ def test_bill_sensor_uses_product_rates_for_old_system():
         }
     ]
     coord._mtd = {
-        "10000009": {"import_1": 100.0, "import_2": 50.0, "export_1": 0.0, "export_2": 0.0}
+        "10000009": {
+            "import_1": 100.0,
+            "import_2": 50.0,
+            "export_1": 0.0,
+            "export_2": 0.0,
+        }
     }
     coord._meter_totals = {
-        "10000009": {"import": 150.0, "export": 0.0, "import_1": 100.0,
-                      "import_2": 50.0, "export_1": 0.0, "export_2": 0.0}
+        "10000009": {
+            "import": 150.0,
+            "export": 0.0,
+            "import_1": 100.0,
+            "import_2": 50.0,
+            "export_1": 0.0,
+            "export_2": 0.0,
+        }
     }
     coord._monthly = {"10000009": {}}
     coord._rolling_365 = {"10000009": {"_coverage_days": 0}}
@@ -232,13 +259,15 @@ def test_bill_sensor_uses_product_rates_for_old_system():
 
 
 def test_arbitrage_binary_sensors(mock_entry):
-    """Verify state and attributes of BESS charge/discharge and negative price binary sensors."""
+    """Verify states/attributes of BESS and negative price binary sensors."""
     coord = MagicMock()
     now_utc = datetime.now(timezone.utc)
 
     # Build 24 hours of prices centered around now_utc
     records = []
-    start_hour = now_utc.replace(minute=0, second=0, microsecond=0) - timedelta(hours=10)
+    start_hour = now_utc.replace(minute=0, second=0, microsecond=0) - timedelta(
+        hours=10
+    )
     for h in range(24):
         st = start_hour + timedelta(hours=h)
         en = st + timedelta(hours=1)
@@ -308,7 +337,8 @@ def test_arbitrage_binary_sensors(mock_entry):
         meter_point_id="1340026",
         meter_serial="10000002",
     )
-    # Right now price is 1.50, so sensor is OFF, but extra_state_attributes detects negative interval in day
+    # Right now price is 1.50, so sensor is OFF, but extra_state_attributes
+    # detects negative interval in day
     assert neg_sensor.is_on is False
     assert neg_sensor.extra_state_attributes["negative_intervals_count"] == 1
 
@@ -360,12 +390,16 @@ def test_dynamic_rce_and_spread_sensors(mock_entry):
     )
     # Native value is brutto (with VAT 23%)
     assert spread_sensor.native_value == round(0.352 * 1.23, 5)
-    assert spread_sensor.extra_state_attributes["effective_spread_netto_pln_kwh"] == 0.352
+    assert (
+        spread_sensor.extra_state_attributes["effective_spread_netto_pln_kwh"] == 0.352
+    )
     assert spread_sensor.extra_state_attributes["is_spread_profitable"] is True
 
 
-def test_bill_component_sensors_return_brutto_and_sum_to_total(mock_entry, mock_device_info):
-    """Verify that MTD component sensors return BRUTTO amounts that sum to total gross."""
+def test_bill_component_sensors_return_brutto_and_sum_to_total(
+    mock_entry, mock_device_info
+):
+    """Verify MTD component sensors return BRUTTO amounts summing to total gross."""
     from unittest.mock import patch
 
     coord = MagicMock()
@@ -404,57 +438,80 @@ def test_bill_component_sensors_return_brutto_and_sum_to_total(mock_entry, mock_
     )
 
     mock_bill = {
-        "sale_total": 100.00,       # 100 zł netto
-        "sale_gross": 123.00,       # 123 zł brutto
-        "distr_total": 50.00,       # 50 zł netto
-        "distr_gross": 61.50,       # 61.50 zł brutto
+        "sale_total": 100.00,  # 100 zł netto
+        "sale_gross": 123.00,  # 123 zł brutto
+        "distr_total": 50.00,  # 50 zł netto
+        "distr_gross": 61.50,  # 61.50 zł brutto
         "netto": 150.00,
         "vat": 34.50,
-        "brutto": 184.50,           # 123.00 + 61.50 = 184.50
+        "brutto": 184.50,  # 123.00 + 61.50 = 184.50
         "deposit": 0.0,
         "deposit_applied": 0.0,
         "do_zaplaty": 184.50,
     }
 
-    with patch.object(sensor_sale, "_calculate_bill_mtd", return_value=(mock_bill, {
-        "mtd_sale_gross_pln": 123.00,
-        "mtd_distr_gross_pln": 61.50,
-        "mtd_sale_total_pln": 100.00,
-        "mtd_distr_total_pln": 50.00,
-        "mtd_brutto_pln": 184.50,
-        "mtd_netto_pln": 150.00,
-        "mtd_vat_pln": 34.50,
-    })):
+    with patch.object(
+        sensor_sale,
+        "_calculate_bill_mtd",
+        return_value=(
+            mock_bill,
+            {
+                "mtd_sale_gross_pln": 123.00,
+                "mtd_distr_gross_pln": 61.50,
+                "mtd_sale_total_pln": 100.00,
+                "mtd_distr_total_pln": 50.00,
+                "mtd_brutto_pln": 184.50,
+                "mtd_netto_pln": 150.00,
+                "mtd_vat_pln": 34.50,
+            },
+        ),
+    ):
         assert sensor_sale.native_value == 123.00
         assert sensor_sale.extra_state_attributes["netto_pln"] == 100.00
         assert sensor_sale.extra_state_attributes["gross_pln"] == 123.00
         assert sensor_sale.extra_state_attributes["vat_rate"] == "23%"
 
-    with patch.object(sensor_distr, "_calculate_bill_mtd", return_value=(mock_bill, {
-        "mtd_sale_gross_pln": 123.00,
-        "mtd_distr_gross_pln": 61.50,
-        "mtd_sale_total_pln": 100.00,
-        "mtd_distr_total_pln": 50.00,
-        "mtd_brutto_pln": 184.50,
-        "mtd_netto_pln": 150.00,
-        "mtd_vat_pln": 34.50,
-    })):
+    with patch.object(
+        sensor_distr,
+        "_calculate_bill_mtd",
+        return_value=(
+            mock_bill,
+            {
+                "mtd_sale_gross_pln": 123.00,
+                "mtd_distr_gross_pln": 61.50,
+                "mtd_sale_total_pln": 100.00,
+                "mtd_distr_total_pln": 50.00,
+                "mtd_brutto_pln": 184.50,
+                "mtd_netto_pln": 150.00,
+                "mtd_vat_pln": 34.50,
+            },
+        ),
+    ):
         assert sensor_distr.native_value == 61.50
         assert sensor_distr.extra_state_attributes["netto_pln"] == 50.00
         assert sensor_distr.extra_state_attributes["gross_pln"] == 61.50
         assert sensor_distr.extra_state_attributes["vat_rate"] == "23%"
 
-    with patch.object(sensor_brutto, "_calculate_bill_mtd", return_value=(mock_bill, {
-        "mtd_sale_gross_pln": 123.00,
-        "mtd_distr_gross_pln": 61.50,
-        "mtd_sale_total_pln": 100.00,
-        "mtd_distr_total_pln": 50.00,
-        "mtd_brutto_pln": 184.50,
-        "mtd_netto_pln": 150.00,
-        "mtd_vat_pln": 34.50,
-    })):
+    with patch.object(
+        sensor_brutto,
+        "_calculate_bill_mtd",
+        return_value=(
+            mock_bill,
+            {
+                "mtd_sale_gross_pln": 123.00,
+                "mtd_distr_gross_pln": 61.50,
+                "mtd_sale_total_pln": 100.00,
+                "mtd_distr_total_pln": 50.00,
+                "mtd_brutto_pln": 184.50,
+                "mtd_netto_pln": 150.00,
+                "mtd_vat_pln": 34.50,
+            },
+        ),
+    ):
         assert sensor_brutto.native_value == 184.50
 
     # Exact equality: Sale Gross + Distr Gross == Total Gross
-    assert round(sensor_sale.native_value + sensor_distr.native_value, 2) == sensor_brutto.native_value
-
+    assert (
+        round(sensor_sale.native_value + sensor_distr.native_value, 2)
+        == sensor_brutto.native_value
+    )

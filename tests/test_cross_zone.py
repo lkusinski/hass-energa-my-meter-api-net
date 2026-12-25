@@ -104,10 +104,30 @@ def test_opening_bank_uses_cross_zone_surplus():
 
 def test_build_period_invoice_uses_cross_zone_lots():
     prior = {
-        (2026, 6): {"import_1": 0.0, "export_1": 881 / 0.7, "import_2": 0.0, "export_2": 506 / 0.7},
-        (2026, 7): {"import_1": 0.0, "export_1": 774 / 0.7, "import_2": 0.0, "export_2": 530 / 0.7},
-        (2026, 8): {"import_1": 0.0, "export_1": 657 / 0.7, "import_2": 0.0, "export_2": 578 / 0.7},
-        (2026, 9): {"import_1": 0.0, "export_1": 405 / 0.7, "import_2": 0.0, "export_2": 328 / 0.7},
+        (2026, 6): {
+            "import_1": 0.0,
+            "export_1": 881 / 0.7,
+            "import_2": 0.0,
+            "export_2": 506 / 0.7,
+        },
+        (2026, 7): {
+            "import_1": 0.0,
+            "export_1": 774 / 0.7,
+            "import_2": 0.0,
+            "export_2": 530 / 0.7,
+        },
+        (2026, 8): {
+            "import_1": 0.0,
+            "export_1": 657 / 0.7,
+            "import_2": 0.0,
+            "export_2": 578 / 0.7,
+        },
+        (2026, 9): {
+            "import_1": 0.0,
+            "export_1": 405 / 0.7,
+            "import_2": 0.0,
+            "export_2": 328 / 0.7,
+        },
     }
     t0 = datetime(2026, 10, 1, 0, tzinfo=TZ).timestamp()
     t1 = datetime(2026, 10, 1, 1, tzinfo=TZ).timestamp()

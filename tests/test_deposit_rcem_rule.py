@@ -36,7 +36,9 @@ from custom_components.energa_mobile.core.verification import (
 
 
 def _round2(value: float) -> float:
-    return float(Decimal(str(float(value))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+    return float(
+        Decimal(str(float(value))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    )
 
 
 # PSE RCEm (PLN/kWh) parsed from the official PSE table (2026).
@@ -109,13 +111,25 @@ class TestMMinusOneRuleInvestigatedNotApplied:
             "export_2": {3600: 220.0},
         }
         base = build_period_invoice(
-            hourly, fees=_g12w_fees(), rcem=0.29453, months=1, old_system=False,
-            deposit_open_pln=0.0, prosumer_coefficient=0.0, tariff="G12W",
+            hourly,
+            fees=_g12w_fees(),
+            rcem=0.29453,
+            months=1,
+            old_system=False,
+            deposit_open_pln=0.0,
+            prosumer_coefficient=0.0,
+            tariff="G12W",
         )
         override = build_period_invoice(
-            hourly, fees=_g12w_fees(), rcem=0.29453, deposit_rcem=0.26288,
-            months=1, old_system=False, deposit_open_pln=0.0,
-            prosumer_coefficient=0.0, tariff="G12W",
+            hourly,
+            fees=_g12w_fees(),
+            rcem=0.29453,
+            deposit_rcem=0.26288,
+            months=1,
+            old_system=False,
+            deposit_open_pln=0.0,
+            prosumer_coefficient=0.0,
+            tariff="G12W",
         )
         assert base["deposit_generated"] == 157.59
         # Explicit override revalues ONLY the generated deposit.

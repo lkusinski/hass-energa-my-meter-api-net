@@ -1,4 +1,4 @@
-"""Tests for canonical entity names, has_entity_name=True, device_info, and EntityRegistry migration."""
+"""Tests for canonical entity names, device_info, and EntityRegistry migration."""
 
 from unittest.mock import MagicMock, patch
 
@@ -50,9 +50,14 @@ def mock_entry():
 
 
 class TestCanonicalSensorNames:
-    """Verify that every sensor class has clean Polish name without serial, has_entity_name=True, and device_info set."""
+    """Verify every sensor class has clean Polish name without serial.
 
-    def test_prosumer_balance_sensor(self, mock_coordinator, mock_device_info, mock_entry):
+    Also verifies has_entity_name=True and device_info set.
+    """
+
+    def test_prosumer_balance_sensor(
+        self, mock_coordinator, mock_device_info, mock_entry
+    ):
         sensor = EnergaProsumerBalanceSensor(
             coordinator=mock_coordinator,
             meter_id="1340026",
@@ -131,7 +136,9 @@ class TestCanonicalSensorNames:
         assert discharge._attr_device_info == mock_device_info
         assert "(" not in discharge._attr_name
 
-    def test_first_data_date_sensor(self, mock_coordinator, mock_device_info, mock_entry):
+    def test_first_data_date_sensor(
+        self, mock_coordinator, mock_device_info, mock_entry
+    ):
         sensor = EnergaFirstDataDateSensor(
             coordinator=mock_coordinator,
             meter_id="1340026",
@@ -185,7 +192,9 @@ class TestCanonicalSensorNames:
         assert sensor._attr_device_info == mock_device_info
         assert "(" not in sensor._attr_name
 
-    def test_bill_component_sensor(self, mock_coordinator, mock_device_info, mock_entry):
+    def test_bill_component_sensor(
+        self, mock_coordinator, mock_device_info, mock_entry
+    ):
         sensor = EnergaBillComponentSensor(
             coordinator=mock_coordinator,
             meter_id="1340026",
@@ -210,23 +219,41 @@ class TestCanonicalMigrationMapping:
         serial = "10000002"
 
         expected = {
-            f"energa_{mid}_prosumer_balance": f"sensor.energa_{serial}_bilans_prosumencki",
+            f"energa_{mid}_prosumer_balance": (
+                f"sensor.energa_{serial}_bilans_prosumencki"
+            ),
             f"energa_{mid}_bank_kwh": f"sensor.energa_{serial}_bank_wirtualny_kwh",
             f"energa_{mid}_bank_pln": f"sensor.energa_{serial}_bank_wirtualny_pln",
             f"energa_{mid}_bank_level": f"sensor.energa_{serial}_magazyn_poziom",
             f"energa_{mid}_bank_charge": f"sensor.energa_{serial}_bank_ladowanie",
             f"energa_{mid}_bank_discharge": f"sensor.energa_{serial}_bank_rozladowanie",
-            f"energa_{mid}_first_data_date": f"sensor.energa_{serial}_data_pierwszego_odczytu",
+            f"energa_{mid}_first_data_date": (
+                f"sensor.energa_{serial}_data_pierwszego_odczytu"
+            ),
             f"energa_{mid}_rcem_auto": f"sensor.energa_{serial}_rcem_auto",
             f"energa_{mid}_bill_forecast": f"sensor.energa_{serial}_prognoza_rachunku",
-            f"energa_{mid}_bill_current": f"sensor.energa_{serial}_dotychczasowy_rachunek",
+            f"energa_{mid}_bill_current": (
+                f"sensor.energa_{serial}_dotychczasowy_rachunek"
+            ),
             f"energa_{mid}_mtd_brutto": f"sensor.energa_{serial}_koszt_brutto_mtd",
-            f"energa_{mid}_mtd_sale_total": f"sensor.energa_{serial}_koszt_energii_czynnej_mtd",
-            f"energa_{mid}_mtd_distr_total": f"sensor.energa_{serial}_koszt_dystrybucji_mtd",
-            f"energa_{mid}_mtd_deposit": f"sensor.energa_{serial}_depozyt_wygenerowany_mtd",
-            f"energa_{mid}_mtd_deposit_applied": f"sensor.energa_{serial}_odzyskano_z_depozytu_mtd",
-            f"energa_{mid}_mtd_cover_day": f"sensor.energa_{serial}_pokrycie_z_magazynu_dzien_mtd",
-            f"energa_{mid}_mtd_cover_night": f"sensor.energa_{serial}_pokrycie_z_magazynu_noc_mtd",
+            f"energa_{mid}_mtd_sale_total": (
+                f"sensor.energa_{serial}_koszt_energii_czynnej_mtd"
+            ),
+            f"energa_{mid}_mtd_distr_total": (
+                f"sensor.energa_{serial}_koszt_dystrybucji_mtd"
+            ),
+            f"energa_{mid}_mtd_deposit": (
+                f"sensor.energa_{serial}_depozyt_wygenerowany_mtd"
+            ),
+            f"energa_{mid}_mtd_deposit_applied": (
+                f"sensor.energa_{serial}_odzyskano_z_depozytu_mtd"
+            ),
+            f"energa_{mid}_mtd_cover_day": (
+                f"sensor.energa_{serial}_pokrycie_z_magazynu_dzien_mtd"
+            ),
+            f"energa_{mid}_mtd_cover_night": (
+                f"sensor.energa_{serial}_pokrycie_z_magazynu_noc_mtd"
+            ),
         }
 
         # Every canonical entity_id starts with sensor.energa_{serial}_
@@ -274,7 +301,9 @@ class TestDeviceNaming:
             meter_serial="10000002",
             meter_name="Garaż",
         )
-        with patch("custom_components.energa_mobile.sensors.price.DeviceInfo") as mock_di:
+        with patch(
+            "custom_components.energa_mobile.sensors.price.DeviceInfo"
+        ) as mock_di:
             _ = sensor.device_info
         assert mock_di.call_args.kwargs["name"] == "Energa Garaż"
 

@@ -72,9 +72,7 @@ class TestPresetReproducesInvoice:
     def test_g11_standard_warzywna_invoice(self):
         fees = fees_from_options({"tariff_product": PRODUCT_G11_STANDARD}, "G11")
         assert fees == G11_STANDARD_FEES
-        res = compute_bill(
-            2159.0, 0.0, 0.0, 0.0, fees, months=2, deposit_pln=0.0
-        )
+        res = compute_bill(2159.0, 0.0, 0.0, 0.0, fees, months=2, deposit_pln=0.0)
         assert res["sale_energy_day"] == 1320.01
         assert res["trade_fee"] == 32.36
         assert res["sale_total"] == 1352.37
@@ -108,13 +106,17 @@ class TestPresetReproducesInvoice:
         assert res["do_zaplaty"] == 84.44
 
     def test_g12w_urzedowa_agrestowa_invoice(self):
-        fees = fees_from_options(
-            {"tariff_product": PRODUCT_G12W_URZEDOWA}, "G12W"
-        )
+        fees = fees_from_options({"tariff_product": PRODUCT_G12W_URZEDOWA}, "G12W")
         assert fees == G12W_URZEDOWA_FEES
         res = compute_bill(
-            398.0, 309.0, 435.0, 0.29453,
-            fees, excise_day=38.0, excise_night=23.0, add_excise=True,
+            398.0,
+            309.0,
+            435.0,
+            0.29453,
+            fees,
+            excise_day=38.0,
+            excise_night=23.0,
+            add_excise=True,
         )
         assert res["netto"] == 628.55
         assert res["vat"] == 144.57
@@ -126,9 +128,17 @@ class TestPresetReproducesInvoice:
         fees = fees_from_options({"tariff_product": PRODUCT_G12W_OFERTA}, "G12W")
         assert fees == G12W_OFERTA_FEES
         res = compute_bill(
-            83.0, 342.0, 1904.0, 0.0, fees, months=2,
-            cover_day=83.0, cover_night=342.0,
-            excise_day=120.0, excise_night=372.0, add_excise=True,
+            83.0,
+            342.0,
+            1904.0,
+            0.0,
+            fees,
+            months=2,
+            cover_day=83.0,
+            cover_night=342.0,
+            excise_day=120.0,
+            excise_night=372.0,
+            add_excise=True,
             deposit_pln=0.0,
         )
         assert res["trade_fee"] == 32.36
@@ -225,9 +235,7 @@ class TestFeeWarnings:
         assert any("tabeli domyślnej" in w for w in warnings)
 
     def test_unrecognized_product_warns(self):
-        warnings = fee_warnings(
-            {"tariff_product": "NOPE"}, "G12W", old_system=False
-        )
+        warnings = fee_warnings({"tariff_product": "NOPE"}, "G12W", old_system=False)
         assert any("Nieznany produkt" in w for w in warnings)
 
 

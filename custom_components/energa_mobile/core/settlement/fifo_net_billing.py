@@ -29,7 +29,9 @@ class InvoiceLineCharge:
     line_id: str
     description: str
     amount_gross: Decimal
-    is_deposit_eligible: bool               # True for active energy purchase; False for distribution/fixed fees
+    is_deposit_eligible: (
+        bool  # True for active energy purchase; False for distribution/fixed fees
+    )
     period_start: date
     period_end: date
 
@@ -48,7 +50,8 @@ def run_fifo_net_billing(
         deposit_lots: List of active/historical PLN deposit lots.
         charges: List of invoice line items to settle.
         today: Evaluation reference date.
-        cash_out_percent: Percentage of unexhausted expired deposit returned as cash-out.
+        cash_out_percent: Percentage of unexhausted expired deposit returned as
+            cash-out.
 
     Returns:
         (SettlementSummary, invoice_settlement_results)
@@ -59,7 +62,8 @@ def run_fifo_net_billing(
     for lot in deposit_lots:
         if lot.unit != "PLN":
             raise ValueError(
-                f"Ledger invariant violation: Net-billing deposit lots must be in 'PLN', got '{lot.unit}' in lot {lot.lot_id}"
+                "Ledger invariant violation: Net-billing deposit lots must be in "
+                f"'PLN', got '{lot.unit}' in lot {lot.lot_id}"
             )
 
     # Sort deposit lots by assigned_at ascending (FIFO order)
@@ -112,14 +116,16 @@ def run_fifo_net_billing(
                 if line_due <= Decimal("0.0"):
                     break
 
-        invoice_results.append({
-            "line_id": charge.line_id,
-            "description": charge.description,
-            "amount_gross": charge.amount_gross,
-            "is_deposit_eligible": charge.is_deposit_eligible,
-            "deposit_applied": line_applied,
-            "remaining_due": line_due,
-        })
+        invoice_results.append(
+            {
+                "line_id": charge.line_id,
+                "description": charge.description,
+                "amount_gross": charge.amount_gross,
+                "is_deposit_eligible": charge.is_deposit_eligible,
+                "deposit_applied": line_applied,
+                "remaining_due": line_due,
+            }
+        )
 
     active_lots = [lot for lot in sorted_lots if not lot.is_exhausted]
     total_active = sum((lot.remaining_amount for lot in active_lots), Decimal("0.0"))

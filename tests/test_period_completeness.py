@@ -1,4 +1,4 @@
-"""Tests for the period completeness sensor + recalculate button gate (v1.9.0-beta.5)."""
+"""Tests for period completeness sensor + recalculate button gate (v1.9.0-beta.5)."""
 
 import asyncio
 from datetime import datetime, timezone
@@ -246,13 +246,16 @@ class TestComputePeriodCompleteness:
         )
         meter = {"meter_point_id": "1", "meter_serial": "S1", "zone_count": 1}
         hourly = {"import_1": _day_series("2026-08-03", "2026-08-04")}
-        with patch(
-            "custom_components.energa_mobile.services._collect_meter_hourly",
-            new=AsyncMock(return_value=hourly),
-        ), patch(
-            "custom_components.energa_mobile.services._collect_meter_hourly_api",
-            new=AsyncMock(return_value={}),
-        ) as api_mock:
+        with (
+            patch(
+                "custom_components.energa_mobile.services._collect_meter_hourly",
+                new=AsyncMock(return_value=hourly),
+            ),
+            patch(
+                "custom_components.energa_mobile.services._collect_meter_hourly_api",
+                new=AsyncMock(return_value={}),
+            ) as api_mock,
+        ):
             result = await async_compute_period_completeness(MagicMock(), entry, meter)
 
         assert result["state"] == STATE_COMPLETE
@@ -271,12 +274,15 @@ class TestComputePeriodCompleteness:
         hass = MagicMock()
         hass.data = {DOMAIN: {"entry_1": {"api": object()}}}
         hourly = {"import_1": _day_series("2026-08-03", "2026-08-04")}
-        with patch(
-            "custom_components.energa_mobile.services._collect_meter_hourly",
-            new=AsyncMock(return_value={}),
-        ), patch(
-            "custom_components.energa_mobile.services._collect_meter_hourly_api",
-            new=AsyncMock(return_value=hourly),
+        with (
+            patch(
+                "custom_components.energa_mobile.services._collect_meter_hourly",
+                new=AsyncMock(return_value={}),
+            ),
+            patch(
+                "custom_components.energa_mobile.services._collect_meter_hourly_api",
+                new=AsyncMock(return_value=hourly),
+            ),
         ):
             result = await async_compute_period_completeness(hass, entry, meter)
 
@@ -618,7 +624,9 @@ class TestServiceGate:
         entry.entry_id = "entry_1"
         entry.options = {}
         hass.config_entries.async_entries = MagicMock(return_value=[entry])
-        hass.data = {DOMAIN: {"entry_1": {"coordinator": coordinator, "api": MagicMock()}}}
+        hass.data = {
+            DOMAIN: {"entry_1": {"coordinator": coordinator, "api": MagicMock()}}
+        }
         return hass
 
     @pytest.mark.asyncio

@@ -1,10 +1,13 @@
 """BESS and Self-Consumption Arbitrage Engine for Dynamic PSE RCE Prices.
 
-Reference: Energa HA Skorygowana Architektura Docelowa (04.09.2026), Rozdzial 10 & 11 (Etap 5).
+Reference: Energa HA Skorygowana Architektura Docelowa (04.09.2026), Rozdzial 10 &
+11 (Etap 5).
 Pure domain logic:
 - Detects optimal battery energy storage system (BESS) charge and discharge windows.
-- Calculates net arbitrage spread taking Round-Trip Efficiency (e.g. 88%) and battery cycle wear into account.
-- Identifies negative market prices (RCE < 0) for proactive prosumer export curtailment / load boosting.
+- Calculates net arbitrage spread taking Round-Trip Efficiency (e.g. 88%) and battery
+  cycle wear into account.
+- Identifies negative market prices (RCE < 0) for proactive prosumer export
+  curtailment / load boosting.
 - Evaluates actions: CHARGE, DISCHARGE, NEGATIVE_ALERT, IDLE.
 """
 
@@ -93,7 +96,8 @@ class ArbitragePlan:
 
 
 class ArbitrageEngine:
-    """Engine computing optimal BESS and load dispatch schedules based on PSE RCE prices."""
+    """Engine computing optimal BESS and load dispatch schedules based on PSE RCE
+    prices."""
 
     def __init__(
         self,
@@ -107,8 +111,10 @@ class ArbitrageEngine:
         Args:
             battery_efficiency: Round-trip efficiency factor (default 0.88 = 88%).
             charge_hours: Target duration for lowest-price charging (default 3 hours).
-            discharge_hours: Target duration for peak-price discharging (default 3 hours).
-            min_spread_pln: Minimum net spread required after efficiency losses (PLN/kWh).
+            discharge_hours: Target duration for peak-price discharging (default 3
+                hours).
+            min_spread_pln: Minimum net spread required after efficiency losses
+                (PLN/kWh).
         """
         self.battery_efficiency = battery_efficiency
         self.charge_hours = max(1, charge_hours)
@@ -126,8 +132,7 @@ class ArbitrageEngine:
             return ArbitragePlan(target_date=d)
 
         valid_records = [
-            r for r in records
-            if r.interval_start_utc and r.interval_end_utc
+            r for r in records if r.interval_start_utc and r.interval_end_utc
         ]
         if not valid_records:
             d = target_date or date.today()
@@ -137,7 +142,8 @@ class ArbitrageEngine:
         t_date = target_date or valid_records[0].publication_date
         # Filter for target date if business_date is present
         day_records = [
-            r for r in valid_records
+            r
+            for r in valid_records
             if (r.business_date == t_date if r.business_date else True)
         ]
         if not day_records:
@@ -161,17 +167,23 @@ class ArbitrageEngine:
 
         slots_per_hour = 60 // slot_mins
         req_charge_slots = min(len(day_records), self.charge_hours * slots_per_hour)
-        req_discharge_slots = min(len(day_records), self.discharge_hours * slots_per_hour)
+        req_discharge_slots = min(
+            len(day_records), self.discharge_hours * slots_per_hour
+        )
 
         # 2. Select cheapest slots for charging
-        sorted_cheapest = sorted(day_records, key=lambda r: (r.price_kwh, r.interval_start_utc))
+        sorted_cheapest = sorted(
+            day_records, key=lambda r: (r.price_kwh, r.interval_start_utc)
+        )
         charge_slots = sorted(
             sorted_cheapest[:req_charge_slots],
             key=lambda r: r.interval_start_utc or datetime.min,
         )
 
         # 3. Select most expensive slots for discharging
-        sorted_expensive = sorted(day_records, key=lambda r: (-r.price_kwh, r.interval_start_utc))
+        sorted_expensive = sorted(
+            day_records, key=lambda r: (-r.price_kwh, r.interval_start_utc)
+        )
         discharge_slots = sorted(
             sorted_expensive[:req_discharge_slots],
             key=lambda r: r.interval_start_utc or datetime.min,
@@ -192,7 +204,8 @@ class ArbitrageEngine:
             else Decimal("0.0")
         )
 
-        # Spread: discharge price recovered through battery round-trip efficiency minus charging cost
+        # Spread: discharge price recovered through battery round-trip efficiency minus
+        # charging cost
         effective_spread = (avg_discharge * self.battery_efficiency) - avg_charge
         is_profitable = effective_spread >= self.min_spread_pln
 
@@ -209,7 +222,9 @@ class ArbitrageEngine:
             min_spread_pln=self.min_spread_pln,
         )
 
-    def _group_into_windows(self, slots: Sequence[MarketPriceRecord]) -> list[TimeWindow]:
+    def _group_into_windows(
+        self, slots: Sequence[MarketPriceRecord]
+    ) -> list[TimeWindow]:
         """Group consecutive interval slots into continuous TimeWindow instances."""
         if not slots:
             return []
@@ -221,7 +236,11 @@ class ArbitrageEngine:
 
         for r in sorted_slots[1:]:
             prev = current_batch[-1]
-            if prev.interval_end_utc and r.interval_start_utc and prev.interval_end_utc == r.interval_start_utc:
+            if (
+                prev.interval_end_utc
+                and r.interval_start_utc
+                and prev.interval_end_utc == r.interval_start_utc
+            ):
                 current_batch.append(r)
             else:
                 # Close current window and start a new one
@@ -235,8 +254,12 @@ class ArbitrageEngine:
 
     def _create_window(self, batch: list[MarketPriceRecord]) -> TimeWindow:
         """Helper to create a TimeWindow from a batch of consecutive records."""
-        start_utc = batch[0].interval_start_utc or datetime.min.replace(tzinfo=timezone.utc)
-        end_utc = batch[-1].interval_end_utc or datetime.min.replace(tzinfo=timezone.utc)
+        start_utc = batch[0].interval_start_utc or datetime.min.replace(
+            tzinfo=timezone.utc
+        )
+        end_utc = batch[-1].interval_end_utc or datetime.min.replace(
+            tzinfo=timezone.utc
+        )
         prices = [r.price_kwh for r in batch]
         avg_p = sum(prices) / Decimal(len(prices))
         return TimeWindow(

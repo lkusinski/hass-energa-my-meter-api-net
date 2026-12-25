@@ -38,7 +38,9 @@ def utc_noop():
 class TestCanonicalIdentityHelper:
     def test_explicit_entry_ppe_wins(self):
         assert (
-            canonical_ppe_id({"ppe_id": "590243891022973835"}, {"meter_point_id": 372197})
+            canonical_ppe_id(
+                {"ppe_id": "590243891022973835"}, {"meter_point_id": 372197}
+            )
             == "590243891022973835"
         )
 
@@ -84,7 +86,9 @@ def test_export_register_archived_as_export(utc_noop):
     t = datetime(2026, 9, 15, 10, 0, tzinfo=timezone.utc)
     updater._persist_canonical_readings("372197", "export_2", [{"dt": t, "value": 0.5}])
 
-    rows = storage.get_readings(ppe_id="PPE_372197", register="export_2", resolution="1h")
+    rows = storage.get_readings(
+        ppe_id="PPE_372197", register="export_2", resolution="1h"
+    )
     assert len(rows) == 1
     assert rows[0].export_kwh == Decimal("0.5")
     assert rows[0].import_kwh == Decimal("0.0")

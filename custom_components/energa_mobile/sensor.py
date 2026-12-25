@@ -126,7 +126,9 @@ async def async_setup_entry(
     coordinator = hass.data.get(DOMAIN, {}).get(entry.entry_id, {}).get("coordinator")
     if not coordinator:
         coordinator = EnergaCoordinator(hass, api, entry, storage=storage)
-        hass.data.setdefault(DOMAIN, {}).setdefault(entry.entry_id, {})["coordinator"] = coordinator
+        hass.data.setdefault(DOMAIN, {}).setdefault(entry.entry_id, {})[
+            "coordinator"
+        ] = coordinator
         try:
             await coordinator.async_config_entry_first_refresh()
             _LOGGER.debug("Energa: Initial refresh successful")
@@ -237,7 +239,9 @@ async def async_setup_entry(
             )
 
         # 2b. Zone-specific Export totals for G12w prosumers (#29)
-        if has_zones and (meter.get("total_minus") is not None or is_export_prosumer(meter)):
+        if has_zones and (
+            meter.get("total_minus") is not None or is_export_prosumer(meter)
+        ):
             sensors.append(
                 EnergaLiveSensor(
                     coordinator=coordinator,
@@ -418,7 +422,8 @@ async def async_setup_entry(
             is_old_system = coeff >= 0.7  # 0.8 or 0.7 = old net-metering
 
             if is_old_system:
-                # Old net-metering: virtual warehouse in kWh, bilans, fill level, and battery flows
+                # Old net-metering: virtual warehouse in kWh, bilans, fill level,
+                # and battery flows
                 sensors.append(
                     EnergaProsumerBalanceSensor(
                         coordinator=coordinator,
@@ -492,21 +497,69 @@ async def async_setup_entry(
                 if enable_synth:
                     if has_zones:
                         synth_defs = [
-                            ("syntetyczny_magazyn_l1_ladowanie", "Syntetyczny Magazyn L1 Ładowanie", "mdi:battery-charging"),
-                            ("syntetyczny_magazyn_l1_rozladowanie", "Syntetyczny Magazyn L1 Rozładowanie", "mdi:battery-arrow-down"),
-                            ("syntetyczny_magazyn_l2_ladowanie", "Syntetyczny Magazyn L2 Ładowanie", "mdi:battery-charging"),
-                            ("syntetyczny_magazyn_l2_rozladowanie", "Syntetyczny Magazyn L2 Rozładowanie", "mdi:battery-arrow-down"),
-                            ("syntetyczna_siec_oddanie_strefa_1", "Syntetyczna Sieć Oddanie Strefa 1", "mdi:transmission-tower-export"),
-                            ("syntetyczna_siec_oddanie_strefa_2", "Syntetyczna Sieć Oddanie Strefa 2", "mdi:transmission-tower-export"),
-                            ("syntetyczna_siec_pobor_strefa_1", "Syntetyczna Sieć Pobór Strefa 1", "mdi:transmission-tower-import"),
-                            ("syntetyczna_siec_pobor_strefa_2", "Syntetyczna Sieć Pobór Strefa 2", "mdi:transmission-tower-import"),
+                            (
+                                "syntetyczny_magazyn_l1_ladowanie",
+                                "Syntetyczny Magazyn L1 Ładowanie",
+                                "mdi:battery-charging",
+                            ),
+                            (
+                                "syntetyczny_magazyn_l1_rozladowanie",
+                                "Syntetyczny Magazyn L1 Rozładowanie",
+                                "mdi:battery-arrow-down",
+                            ),
+                            (
+                                "syntetyczny_magazyn_l2_ladowanie",
+                                "Syntetyczny Magazyn L2 Ładowanie",
+                                "mdi:battery-charging",
+                            ),
+                            (
+                                "syntetyczny_magazyn_l2_rozladowanie",
+                                "Syntetyczny Magazyn L2 Rozładowanie",
+                                "mdi:battery-arrow-down",
+                            ),
+                            (
+                                "syntetyczna_siec_oddanie_strefa_1",
+                                "Syntetyczna Sieć Oddanie Strefa 1",
+                                "mdi:transmission-tower-export",
+                            ),
+                            (
+                                "syntetyczna_siec_oddanie_strefa_2",
+                                "Syntetyczna Sieć Oddanie Strefa 2",
+                                "mdi:transmission-tower-export",
+                            ),
+                            (
+                                "syntetyczna_siec_pobor_strefa_1",
+                                "Syntetyczna Sieć Pobór Strefa 1",
+                                "mdi:transmission-tower-import",
+                            ),
+                            (
+                                "syntetyczna_siec_pobor_strefa_2",
+                                "Syntetyczna Sieć Pobór Strefa 2",
+                                "mdi:transmission-tower-import",
+                            ),
                         ]
                     else:
                         synth_defs = [
-                            ("syntetyczny_magazyn_ladowanie", "Syntetyczny Magazyn Ładowanie", "mdi:battery-charging"),
-                            ("syntetyczny_magazyn_rozladowanie", "Syntetyczny Magazyn Rozładowanie", "mdi:battery-arrow-down"),
-                            ("syntetyczna_siec_oddanie", "Syntetyczna Sieć Oddanie", "mdi:transmission-tower-export"),
-                            ("syntetyczna_siec_pobor", "Syntetyczna Sieć Pobór", "mdi:transmission-tower-import"),
+                            (
+                                "syntetyczny_magazyn_ladowanie",
+                                "Syntetyczny Magazyn Ładowanie",
+                                "mdi:battery-charging",
+                            ),
+                            (
+                                "syntetyczny_magazyn_rozladowanie",
+                                "Syntetyczny Magazyn Rozładowanie",
+                                "mdi:battery-arrow-down",
+                            ),
+                            (
+                                "syntetyczna_siec_oddanie",
+                                "Syntetyczna Sieć Oddanie",
+                                "mdi:transmission-tower-export",
+                            ),
+                            (
+                                "syntetyczna_siec_pobor",
+                                "Syntetyczna Sieć Pobór",
+                                "mdi:transmission-tower-import",
+                            ),
                         ]
                     for s_key, s_name, s_icon in synth_defs:
                         sensors.append(
@@ -621,7 +674,6 @@ async def async_setup_entry(
                     serial=serial,
                 )
             )
-
 
             # MTD energy volume breakdown sensors (v1.0.8, v1.9.8)
             # Always register total MTD energy metrics (Pobór / Oddanie MTD in kWh)
@@ -835,17 +887,68 @@ async def async_setup_entry(
                 )
             )
 
-            # Hour-Synchronized PV Autoconsumption & Microgrid sensors (v1.6.9: only when inverter entity configured)
-            if entry.options.get(CONF_INVERTER_ENERGY_ENTITY) and is_export_prosumer(meter):
+            # Hour-Synchronized PV Autoconsumption & Microgrid sensors (v1.6.9:
+            # only when inverter entity configured)
+            if entry.options.get(CONF_INVERTER_ENERGY_ENTITY) and is_export_prosumer(
+                meter
+            ):
                 autoconsumption_specs = [
-                    ("today_kwh", "Autokonsumpcja Dziś", "mdi:solar-power-variant", "kWh", SensorDeviceClass.ENERGY),
-                    ("yesterday_kwh", "Autokonsumpcja Wczoraj", "mdi:solar-power", "kWh", SensorDeviceClass.ENERGY),
-                    ("mtd_kwh", "Autokonsumpcja MTD", "mdi:home-lightning-bolt", "kWh", SensorDeviceClass.ENERGY),
-                    ("autoconsumption_ratio_mtd", "Stopień Autokonsumpcji MTD", "mdi:percent-outline", "%", None),
-                    ("self_sufficiency_ratio_mtd", "Samowystarczalność Energetyczna MTD", "mdi:home-battery", "%", None),
-                    ("today_home_consumption_kwh", "Realne Zużycie Domu Dziś", "mdi:home-clock", "kWh", SensorDeviceClass.ENERGY),
-                    ("mtd_home_consumption_kwh", "Realne Zużycie Domu MTD", "mdi:home-analytics", "kWh", SensorDeviceClass.ENERGY),
-                    ("savings_mtd_pln", "Oszczędność Autokonsumpcja MTD", "mdi:piggy-bank-outline", "PLN", SensorDeviceClass.MONETARY),
+                    (
+                        "today_kwh",
+                        "Autokonsumpcja Dziś",
+                        "mdi:solar-power-variant",
+                        "kWh",
+                        SensorDeviceClass.ENERGY,
+                    ),
+                    (
+                        "yesterday_kwh",
+                        "Autokonsumpcja Wczoraj",
+                        "mdi:solar-power",
+                        "kWh",
+                        SensorDeviceClass.ENERGY,
+                    ),
+                    (
+                        "mtd_kwh",
+                        "Autokonsumpcja MTD",
+                        "mdi:home-lightning-bolt",
+                        "kWh",
+                        SensorDeviceClass.ENERGY,
+                    ),
+                    (
+                        "autoconsumption_ratio_mtd",
+                        "Stopień Autokonsumpcji MTD",
+                        "mdi:percent-outline",
+                        "%",
+                        None,
+                    ),
+                    (
+                        "self_sufficiency_ratio_mtd",
+                        "Samowystarczalność Energetyczna MTD",
+                        "mdi:home-battery",
+                        "%",
+                        None,
+                    ),
+                    (
+                        "today_home_consumption_kwh",
+                        "Realne Zużycie Domu Dziś",
+                        "mdi:home-clock",
+                        "kWh",
+                        SensorDeviceClass.ENERGY,
+                    ),
+                    (
+                        "mtd_home_consumption_kwh",
+                        "Realne Zużycie Domu MTD",
+                        "mdi:home-analytics",
+                        "kWh",
+                        SensorDeviceClass.ENERGY,
+                    ),
+                    (
+                        "savings_mtd_pln",
+                        "Oszczędność Autokonsumpcja MTD",
+                        "mdi:piggy-bank-outline",
+                        "PLN",
+                        SensorDeviceClass.MONETARY,
+                    ),
                 ]
                 for m_key, m_name, m_icon, m_unit, m_devclass in autoconsumption_specs:
                     sensors.append(
@@ -864,7 +967,6 @@ async def async_setup_entry(
                     )
 
         # === PRICE SENSORS (F1: v4.14) ===
-
 
         if has_zones:
             price_keys = [
@@ -975,7 +1077,9 @@ async def async_setup_entry(
                     and (_ent.unique_id or "") in _doomed
                 ):
                     _LOGGER.info(
-                        "Removing consumer leftover %s (uid=%s)", _ent.entity_id, _ent.unique_id
+                        "Removing consumer leftover %s (uid=%s)",
+                        _ent.entity_id,
+                        _ent.unique_id,
                     )
                     _ent_reg.async_remove(_ent.entity_id)
     except Exception as err:
@@ -996,40 +1100,104 @@ async def async_setup_entry(
             _serial = str(_m.get("meter_serial", _mid))
             _legacy_prefixes.add(f"energa_{_mid}_")
 
-            _canon_map.update({
-                f"energa_{_mid}_prosumer_balance": f"sensor.energa_{_serial}_bilans_prosumencki",
-                f"energa_{_mid}_bank_kwh": f"sensor.energa_{_serial}_bank_wirtualny_kwh",
-                f"energa_{_mid}_bank_pln": f"sensor.energa_{_serial}_bank_wirtualny_pln",
-                f"energa_{_mid}_bank_level": f"sensor.energa_{_serial}_magazyn_poziom",
-                f"energa_{_mid}_bank_charge": f"sensor.energa_{_serial}_bank_ladowanie",
-                f"energa_{_mid}_bank_discharge": f"sensor.energa_{_serial}_bank_rozladowanie",
-                f"energa_{_mid}_first_data_date": f"sensor.energa_{_serial}_data_pierwszego_odczytu",
-                f"energa_{_mid}_rcem_auto": f"sensor.energa_{_serial}_rcem_auto",
-                f"energa_{_mid}_bill_forecast": f"sensor.energa_{_serial}_prognoza_rachunku",
-                f"energa_{_mid}_bill_current": f"sensor.energa_{_serial}_dotychczasowy_rachunek",
-                f"energa_{_mid}_mtd_brutto": f"sensor.energa_{_serial}_koszt_brutto_mtd",
-                f"energa_{_mid}_mtd_sale_total": f"sensor.energa_{_serial}_koszt_energii_czynnej_mtd",
-                f"energa_{_mid}_mtd_distr_total": f"sensor.energa_{_serial}_koszt_dystrybucji_mtd",
-                f"energa_{_mid}_mtd_deposit": f"sensor.energa_{_serial}_depozyt_wygenerowany_mtd",
-                f"energa_{_mid}_mtd_deposit_applied": f"sensor.energa_{_serial}_odzyskano_z_depozytu_mtd",
-                f"energa_{_mid}_mtd_cover_day": f"sensor.energa_{_serial}_pokrycie_z_magazynu_dzien_mtd",
-                f"energa_{_mid}_mtd_cover_night": f"sensor.energa_{_serial}_pokrycie_z_magazynu_noc_mtd",
-                f"energa_{_mid}_mtd_energy_import": f"sensor.energa_{_serial}_pobor_energii_mtd",
-                f"energa_{_mid}_mtd_energy_export": f"sensor.energa_{_serial}_oddanie_energii_mtd",
-                f"energa_{_mid}_mtd_energy_import_1": f"sensor.energa_{_serial}_pobor_energii_strefa_1_mtd",
-                f"energa_{_mid}_mtd_energy_import_2": f"sensor.energa_{_serial}_pobor_energii_strefa_2_mtd",
-                f"energa_{_mid}_bank_kwh_l1": f"sensor.energa_{_serial}_bank_wirtualny_l1_dzien_kwh",
-                f"energa_{_mid}_bank_kwh_l2": f"sensor.energa_{_serial}_bank_wirtualny_l2_noc_kwh",
-                f"energa_{_mid}_autoconsumption_today_kwh": f"sensor.energa_{_serial}_autokonsumpcja_dzis",
-                f"energa_{_mid}_autoconsumption_yesterday_kwh": f"sensor.energa_{_serial}_autokonsumpcja_wczoraj",
-                f"energa_{_mid}_autoconsumption_mtd_kwh": f"sensor.energa_{_serial}_autokonsumpcja_mtd",
-                f"energa_{_mid}_autoconsumption_autoconsumption_ratio_mtd": f"sensor.energa_{_serial}_stopien_autokonsumpcji_mtd",
-                f"energa_{_mid}_autoconsumption_self_sufficiency_ratio_mtd": f"sensor.energa_{_serial}_samowystarczalnosc_energetyczna_mtd",
-                f"energa_{_mid}_autoconsumption_today_home_consumption_kwh": f"sensor.energa_{_serial}_realne_zuzycie_domu_dzis",
-                f"energa_{_mid}_autoconsumption_mtd_home_consumption_kwh": f"sensor.energa_{_serial}_realne_zuzycie_domu_mtd",
-                f"energa_{_mid}_autoconsumption_savings_mtd_pln": f"sensor.energa_{_serial}_oszczednosc_autokonsumpcja_mtd",
-                f"energa_{_serial}_create_dashboard": f"button.energa_{_serial}_utworz_pulpit_rozliczen",
-            })
+            _canon_map.update(
+                {
+                    f"energa_{_mid}_prosumer_balance": (
+                        f"sensor.energa_{_serial}_bilans_prosumencki"
+                    ),
+                    f"energa_{_mid}_bank_kwh": (
+                        f"sensor.energa_{_serial}_bank_wirtualny_kwh"
+                    ),
+                    f"energa_{_mid}_bank_pln": (
+                        f"sensor.energa_{_serial}_bank_wirtualny_pln"
+                    ),
+                    f"energa_{_mid}_bank_level": (
+                        f"sensor.energa_{_serial}_magazyn_poziom"
+                    ),
+                    f"energa_{_mid}_bank_charge": (
+                        f"sensor.energa_{_serial}_bank_ladowanie"
+                    ),
+                    f"energa_{_mid}_bank_discharge": (
+                        f"sensor.energa_{_serial}_bank_rozladowanie"
+                    ),
+                    f"energa_{_mid}_first_data_date": (
+                        f"sensor.energa_{_serial}_data_pierwszego_odczytu"
+                    ),
+                    f"energa_{_mid}_rcem_auto": f"sensor.energa_{_serial}_rcem_auto",
+                    f"energa_{_mid}_bill_forecast": (
+                        f"sensor.energa_{_serial}_prognoza_rachunku"
+                    ),
+                    f"energa_{_mid}_bill_current": (
+                        f"sensor.energa_{_serial}_dotychczasowy_rachunek"
+                    ),
+                    f"energa_{_mid}_mtd_brutto": (
+                        f"sensor.energa_{_serial}_koszt_brutto_mtd"
+                    ),
+                    f"energa_{_mid}_mtd_sale_total": (
+                        f"sensor.energa_{_serial}_koszt_energii_czynnej_mtd"
+                    ),
+                    f"energa_{_mid}_mtd_distr_total": (
+                        f"sensor.energa_{_serial}_koszt_dystrybucji_mtd"
+                    ),
+                    f"energa_{_mid}_mtd_deposit": (
+                        f"sensor.energa_{_serial}_depozyt_wygenerowany_mtd"
+                    ),
+                    f"energa_{_mid}_mtd_deposit_applied": (
+                        f"sensor.energa_{_serial}_odzyskano_z_depozytu_mtd"
+                    ),
+                    f"energa_{_mid}_mtd_cover_day": (
+                        f"sensor.energa_{_serial}_pokrycie_z_magazynu_dzien_mtd"
+                    ),
+                    f"energa_{_mid}_mtd_cover_night": (
+                        f"sensor.energa_{_serial}_pokrycie_z_magazynu_noc_mtd"
+                    ),
+                    f"energa_{_mid}_mtd_energy_import": (
+                        f"sensor.energa_{_serial}_pobor_energii_mtd"
+                    ),
+                    f"energa_{_mid}_mtd_energy_export": (
+                        f"sensor.energa_{_serial}_oddanie_energii_mtd"
+                    ),
+                    f"energa_{_mid}_mtd_energy_import_1": (
+                        f"sensor.energa_{_serial}_pobor_energii_strefa_1_mtd"
+                    ),
+                    f"energa_{_mid}_mtd_energy_import_2": (
+                        f"sensor.energa_{_serial}_pobor_energii_strefa_2_mtd"
+                    ),
+                    f"energa_{_mid}_bank_kwh_l1": (
+                        f"sensor.energa_{_serial}_bank_wirtualny_l1_dzien_kwh"
+                    ),
+                    f"energa_{_mid}_bank_kwh_l2": (
+                        f"sensor.energa_{_serial}_bank_wirtualny_l2_noc_kwh"
+                    ),
+                    f"energa_{_mid}_autoconsumption_today_kwh": (
+                        f"sensor.energa_{_serial}_autokonsumpcja_dzis"
+                    ),
+                    f"energa_{_mid}_autoconsumption_yesterday_kwh": (
+                        f"sensor.energa_{_serial}_autokonsumpcja_wczoraj"
+                    ),
+                    f"energa_{_mid}_autoconsumption_mtd_kwh": (
+                        f"sensor.energa_{_serial}_autokonsumpcja_mtd"
+                    ),
+                    f"energa_{_mid}_autoconsumption_autoconsumption_ratio_mtd": (
+                        f"sensor.energa_{_serial}_stopien_autokonsumpcji_mtd"
+                    ),
+                    f"energa_{_mid}_autoconsumption_self_sufficiency_ratio_mtd": (
+                        f"sensor.energa_{_serial}_samowystarczalnosc_energetyczna_mtd"
+                    ),
+                    f"energa_{_mid}_autoconsumption_today_home_consumption_kwh": (
+                        f"sensor.energa_{_serial}_realne_zuzycie_domu_dzis"
+                    ),
+                    f"energa_{_mid}_autoconsumption_mtd_home_consumption_kwh": (
+                        f"sensor.energa_{_serial}_realne_zuzycie_domu_mtd"
+                    ),
+                    f"energa_{_mid}_autoconsumption_savings_mtd_pln": (
+                        f"sensor.energa_{_serial}_oszczednosc_autokonsumpcja_mtd"
+                    ),
+                    f"energa_{_serial}_create_dashboard": (
+                        f"button.energa_{_serial}_utworz_pulpit_rozliczen"
+                    ),
+                }
+            )
 
         for _ent in list(_ent_reg.entities.values()):
             if _ent.platform == DOMAIN and _ent.config_entry_id == entry.entry_id:
@@ -1045,17 +1213,27 @@ async def async_setup_entry(
                     _target = _canon_map[_ent.unique_id]
                     if _ent.entity_id != _target:
                         _existing_target = _ent_reg.async_get(_target)
-                        if _existing_target and _existing_target.unique_id != _ent.unique_id:
+                        if (
+                            _existing_target
+                            and _existing_target.unique_id != _ent.unique_id
+                        ):
                             _LOGGER.warning(
-                                "Cannot migrate %s to %s: target entity_id already occupied by %s",
-                                _ent.entity_id, _target, _existing_target.unique_id
+                                "Cannot migrate %s to %s: target entity_id already "
+                                "occupied by %s",
+                                _ent.entity_id,
+                                _target,
+                                _existing_target.unique_id,
                             )
                         else:
                             _LOGGER.info(
                                 "Migrating entity %s -> %s (uid=%s)",
-                                _ent.entity_id, _target, _ent.unique_id
+                                _ent.entity_id,
+                                _target,
+                                _ent.unique_id,
                             )
-                            _ent_reg.async_update_entity(_ent.entity_id, new_entity_id=_target)
+                            _ent_reg.async_update_entity(
+                                _ent.entity_id, new_entity_id=_target
+                            )
     except Exception as err:
         _LOGGER.debug("Entity registry canonical migration skipped: %s", err)
 
@@ -1075,15 +1253,16 @@ async def async_setup_entry(
     # states are still written by ``Entity.add_to_platform_finish``.
     async_add_entities(sensors, update_before_add=False)
 
-    # Ensure post-startup settlement calibration runs once recorder and entities are ready
-    if entry.options.get(
-        CONF_ENABLE_AUTO_SETTLEMENT, DEFAULT_ENABLE_AUTO_SETTLEMENT
-    ):
+    # Ensure post-startup settlement calibration runs once recorder and entities
+    # are ready
+    if entry.options.get(CONF_ENABLE_AUTO_SETTLEMENT, DEFAULT_ENABLE_AUTO_SETTLEMENT):
+
         async def _async_delayed_settlement_calibration():
             for delay in (2, 8, 20):
                 await asyncio.sleep(delay)
                 _LOGGER.debug(
-                    "Energa: running delayed settlement calibration (%ds after startup)",
+                    "Energa: running delayed settlement calibration "
+                    "(%ds after startup)",
                     delay,
                 )
                 await coordinator.async_refresh_settlement(notify=True)
@@ -1098,8 +1277,7 @@ async def async_setup_entry(
     # Remove devices for meters no longer returned by the API
     # (e.g., after user switches Energa account)
     active_serials = {
-        str(m.get("meter_serial", m["meter_point_id"]))
-        for m in meters_to_process
+        str(m.get("meter_serial", m["meter_point_id"])) for m in meters_to_process
     }
 
     dev_reg = dr.async_get(hass)
@@ -1113,5 +1291,3 @@ async def async_setup_entry(
                 )
                 dev_reg.async_remove_device(device.id)
                 break
-
-

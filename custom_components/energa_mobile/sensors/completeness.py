@@ -77,9 +77,7 @@ class EnergaPeriodCompletenessSensor(CoordinatorEntity, SensorEntity):
         options = getattr(self._entry, "options", {}) or {}
         return {
             "state": STATE_UNKNOWN,
-            "period_start": format_period_date(
-                options.get(CONF_VERIFY_PERIOD_START)
-            ),
+            "period_start": format_period_date(options.get(CONF_VERIFY_PERIOD_START)),
             "period_end": format_period_date(options.get(CONF_VERIFY_PERIOD_END)),
             "expected_days": 0,
             "available_days": 0,
@@ -263,7 +261,9 @@ class EnergaPeriodCompletenessSensor(CoordinatorEntity, SensorEntity):
                 try:
                     coordinator.async_update_listeners()
                 except Exception as err:  # noqa: BLE001 - refresh is best effort
-                    _LOGGER.debug("Energa: completeness listener update skipped: %s", err)
+                    _LOGGER.debug(
+                        "Energa: completeness listener update skipped: %s", err
+                    )
         try:
             from homeassistant.helpers.dispatcher import async_dispatcher_send
 
@@ -292,4 +292,9 @@ class EnergaPeriodCompletenessSensor(CoordinatorEntity, SensorEntity):
         return True
 
 
-__all__ = ["EnergaPeriodCompletenessSensor", "STATE_COMPLETE", "STATE_INCOMPLETE", "STATE_UNKNOWN"]
+__all__ = [
+    "EnergaPeriodCompletenessSensor",
+    "STATE_COMPLETE",
+    "STATE_INCOMPLETE",
+    "STATE_UNKNOWN",
+]

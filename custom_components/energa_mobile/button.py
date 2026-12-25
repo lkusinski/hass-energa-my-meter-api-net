@@ -67,9 +67,7 @@ def _resolve_sensor_entity_id(
     try:
         from homeassistant.helpers import entity_registry as er
 
-        entity_id = er.async_get(hass).async_get_entity_id(
-            "sensor", DOMAIN, unique_id
-        )
+        entity_id = er.async_get(hass).async_get_entity_id("sensor", DOMAIN, unique_id)
         if isinstance(entity_id, str) and entity_id:
             return entity_id
     except Exception as err:  # noqa: BLE001 - lookup must never break the button
@@ -126,7 +124,6 @@ async def async_setup_entry(
                 meter=meter,
             )
         )
-
 
     if buttons:
         async_add_entities(buttons)
@@ -228,6 +225,7 @@ class EnergaConfigureEnergyDashboardButton(ButtonEntity):
         """Handle the button press to configure Home Assistant Energy Dashboard."""
         try:
             from homeassistant.components.energy.data import async_get_manager
+
             manager = await async_get_manager(self.hass)
         except Exception as err:
             _LOGGER.error("Energy component or manager not available: %s", err)
@@ -254,15 +252,23 @@ class EnergaConfigureEnergyDashboardButton(ButtonEntity):
 
         inverter_entity = self._entry.options.get(
             CONF_INVERTER_ENERGY_ENTITY,
-            self._entry.options.get(f"meter_{serial}_{CONF_INVERTER_ENERGY_ENTITY}", "")
+            self._entry.options.get(
+                f"meter_{serial}_{CONF_INVERTER_ENERGY_ENTITY}", ""
+            ),
         )
 
-        is_producer = is_export_prosumer(self._meter) or bool(self._meter.get("obis_minus"))
+        is_producer = is_export_prosumer(self._meter) or bool(
+            self._meter.get("obis_minus")
+        )
         grid_sources = []
         battery_sources = []
 
         try:
-            coeff = float(self._entry.options.get(CONF_PROSUMER_COEFFICIENT, DEFAULT_PROSUMER_COEFFICIENT))
+            coeff = float(
+                self._entry.options.get(
+                    CONF_PROSUMER_COEFFICIENT, DEFAULT_PROSUMER_COEFFICIENT
+                )
+            )
         except (ValueError, TypeError):
             coeff = DEFAULT_PROSUMER_COEFFICIENT
 
@@ -272,8 +278,14 @@ class EnergaConfigureEnergyDashboardButton(ButtonEntity):
                 grid_sources = [
                     {
                         "type": "grid",
-                        "stat_energy_from": f"sensor.energa_{s_slug}_syntetyczna_siec_pobor_strefa_1",
-                        "stat_energy_to": f"sensor.energa_{s_slug}_syntetyczna_siec_oddanie_strefa_1",
+                        "stat_energy_from": (
+                            f"sensor.energa_{s_slug}_"
+                            "syntetyczna_siec_pobor_strefa_1"
+                        ),
+                        "stat_energy_to": (
+                            f"sensor.energa_{s_slug}_"
+                            "syntetyczna_siec_oddanie_strefa_1"
+                        ),
                         "stat_cost": None,
                         "stat_compensation": None,
                         "entity_energy_price": _price_entity(
@@ -283,12 +295,21 @@ class EnergaConfigureEnergyDashboardButton(ButtonEntity):
                         "entity_energy_price_export": None,
                         "number_energy_price_export": 0.0,
                         "cost_adjustment_day": 0.0,
-                        "name": f"Sieć Energa {serial} - Strefa 1 (Dzień / Prowizja {fee_pct}%)",
+                        "name": (
+                            f"Sieć Energa {serial} - Strefa 1 "
+                            f"(Dzień / Prowizja {fee_pct}%)"
+                        ),
                     },
                     {
                         "type": "grid",
-                        "stat_energy_from": f"sensor.energa_{s_slug}_syntetyczna_siec_pobor_strefa_2",
-                        "stat_energy_to": f"sensor.energa_{s_slug}_syntetyczna_siec_oddanie_strefa_2",
+                        "stat_energy_from": (
+                            f"sensor.energa_{s_slug}_"
+                            "syntetyczna_siec_pobor_strefa_2"
+                        ),
+                        "stat_energy_to": (
+                            f"sensor.energa_{s_slug}_"
+                            "syntetyczna_siec_oddanie_strefa_2"
+                        ),
                         "stat_cost": None,
                         "stat_compensation": None,
                         "entity_energy_price": _price_entity(
@@ -298,27 +319,52 @@ class EnergaConfigureEnergyDashboardButton(ButtonEntity):
                         "entity_energy_price_export": None,
                         "number_energy_price_export": 0.0,
                         "cost_adjustment_day": 0.0,
-                        "name": f"Sieć Energa {serial} - Strefa 2 (Noc / Prowizja {fee_pct}%)",
+                        "name": (
+                            f"Sieć Energa {serial} - Strefa 2 "
+                            f"(Noc / Prowizja {fee_pct}%)"
+                        ),
                     },
                 ]
                 battery_sources = [
                     {
-                        "stat_energy_from": f"sensor.energa_{s_slug}_syntetyczny_magazyn_l1_rozladowanie",
-                        "stat_energy_to": f"sensor.energa_{s_slug}_syntetyczny_magazyn_l1_ladowanie",
-                        "name": f"Wirtualny Magazyn Energa {serial} - Strefa 1 (Opust {coeff})",
+                        "stat_energy_from": (
+                            f"sensor.energa_{s_slug}_"
+                            "syntetyczny_magazyn_l1_rozladowanie"
+                        ),
+                        "stat_energy_to": (
+                            f"sensor.energa_{s_slug}_"
+                            "syntetyczny_magazyn_l1_ladowanie"
+                        ),
+                        "name": (
+                            f"Wirtualny Magazyn Energa {serial} - Strefa 1 "
+                            f"(Opust {coeff})"
+                        ),
                     },
                     {
-                        "stat_energy_from": f"sensor.energa_{s_slug}_syntetyczny_magazyn_l2_rozladowanie",
-                        "stat_energy_to": f"sensor.energa_{s_slug}_syntetyczny_magazyn_l2_ladowanie",
-                        "name": f"Wirtualny Magazyn Energa {serial} - Strefa 2 (Opust {coeff})",
+                        "stat_energy_from": (
+                            f"sensor.energa_{s_slug}_"
+                            "syntetyczny_magazyn_l2_rozladowanie"
+                        ),
+                        "stat_energy_to": (
+                            f"sensor.energa_{s_slug}_"
+                            "syntetyczny_magazyn_l2_ladowanie"
+                        ),
+                        "name": (
+                            f"Wirtualny Magazyn Energa {serial} - Strefa 2 "
+                            f"(Opust {coeff})"
+                        ),
                     },
                 ]
             else:
                 grid_sources = [
                     {
                         "type": "grid",
-                        "stat_energy_from": f"sensor.energa_{s_slug}_syntetyczna_siec_pobor",
-                        "stat_energy_to": f"sensor.energa_{s_slug}_syntetyczna_siec_oddanie",
+                        "stat_energy_from": (
+                            f"sensor.energa_{s_slug}_syntetyczna_siec_pobor"
+                        ),
+                        "stat_energy_to": (
+                            f"sensor.energa_{s_slug}_syntetyczna_siec_oddanie"
+                        ),
                         "stat_cost": None,
                         "stat_compensation": None,
                         "entity_energy_price": _price_entity(
@@ -333,9 +379,16 @@ class EnergaConfigureEnergyDashboardButton(ButtonEntity):
                 ]
                 battery_sources = [
                     {
-                        "stat_energy_from": f"sensor.energa_{s_slug}_syntetyczny_magazyn_rozladowanie",
-                        "stat_energy_to": f"sensor.energa_{s_slug}_syntetyczny_magazyn_ladowanie",
-                        "name": f"Wirtualny Magazyn Energa {serial} (Opust {coeff})",
+                        "stat_energy_from": (
+                            f"sensor.energa_{s_slug}_"
+                            "syntetyczny_magazyn_rozladowanie"
+                        ),
+                        "stat_energy_to": (
+                            f"sensor.energa_{s_slug}_syntetyczny_magazyn_ladowanie"
+                        ),
+                        "name": (
+                            f"Wirtualny Magazyn Energa {serial} (Opust {coeff})"
+                        ),
                     },
                 ]
         elif is_producer and coeff < 0.7:
@@ -343,8 +396,13 @@ class EnergaConfigureEnergyDashboardButton(ButtonEntity):
                 grid_sources = [
                     {
                         "type": "grid",
-                        "stat_energy_from": f"sensor.energa_{s_slug}_panel_energia_strefa_1",
-                        "stat_energy_to": f"sensor.energa_{s_slug}_panel_energia_produkcja_strefa_1",
+                        "stat_energy_from": (
+                            f"sensor.energa_{s_slug}_panel_energia_strefa_1"
+                        ),
+                        "stat_energy_to": (
+                            f"sensor.energa_{s_slug}_"
+                            "panel_energia_produkcja_strefa_1"
+                        ),
                         "stat_cost": None,
                         "stat_compensation": None,
                         "entity_energy_price": _price_entity(
@@ -360,8 +418,13 @@ class EnergaConfigureEnergyDashboardButton(ButtonEntity):
                     },
                     {
                         "type": "grid",
-                        "stat_energy_from": f"sensor.energa_{s_slug}_panel_energia_strefa_2",
-                        "stat_energy_to": f"sensor.energa_{s_slug}_panel_energia_produkcja_strefa_2",
+                        "stat_energy_from": (
+                            f"sensor.energa_{s_slug}_panel_energia_strefa_2"
+                        ),
+                        "stat_energy_to": (
+                            f"sensor.energa_{s_slug}_"
+                            "panel_energia_produkcja_strefa_2"
+                        ),
                         "stat_cost": None,
                         "stat_compensation": None,
                         "entity_energy_price": _price_entity(
@@ -380,8 +443,12 @@ class EnergaConfigureEnergyDashboardButton(ButtonEntity):
                 grid_sources = [
                     {
                         "type": "grid",
-                        "stat_energy_from": f"sensor.energa_{s_slug}_panel_energia_zuzycie",
-                        "stat_energy_to": f"sensor.energa_{s_slug}_panel_energia_produkcja",
+                        "stat_energy_from": (
+                            f"sensor.energa_{s_slug}_panel_energia_zuzycie"
+                        ),
+                        "stat_energy_to": (
+                            f"sensor.energa_{s_slug}_panel_energia_produkcja"
+                        ),
                         "stat_cost": None,
                         "stat_compensation": None,
                         "entity_energy_price": _price_entity(
@@ -402,8 +469,14 @@ class EnergaConfigureEnergyDashboardButton(ButtonEntity):
                 grid_sources = [
                     {
                         "type": "grid",
-                        "stat_energy_from": f"sensor.energa_{s_slug}_panel_energia_strefa_1",
-                        "stat_energy_to": (f"sensor.energa_{s_slug}_panel_energia_produkcja_strefa_1" if is_producer else None),
+                        "stat_energy_from": (
+                            f"sensor.energa_{s_slug}_panel_energia_strefa_1"
+                        ),
+                        "stat_energy_to": (
+                            f"sensor.energa_{s_slug}_panel_energia_produkcja_strefa_1"
+                            if is_producer
+                            else None
+                        ),
                         "stat_cost": None,
                         "stat_compensation": None,
                         "entity_energy_price": _price_entity(
@@ -417,8 +490,14 @@ class EnergaConfigureEnergyDashboardButton(ButtonEntity):
                     },
                     {
                         "type": "grid",
-                        "stat_energy_from": f"sensor.energa_{s_slug}_panel_energia_strefa_2",
-                        "stat_energy_to": (f"sensor.energa_{s_slug}_panel_energia_produkcja_strefa_2" if is_producer else None),
+                        "stat_energy_from": (
+                            f"sensor.energa_{s_slug}_panel_energia_strefa_2"
+                        ),
+                        "stat_energy_to": (
+                            f"sensor.energa_{s_slug}_panel_energia_produkcja_strefa_2"
+                            if is_producer
+                            else None
+                        ),
                         "stat_cost": None,
                         "stat_compensation": None,
                         "entity_energy_price": _price_entity(
@@ -435,8 +514,14 @@ class EnergaConfigureEnergyDashboardButton(ButtonEntity):
                 grid_sources = [
                     {
                         "type": "grid",
-                        "stat_energy_from": f"sensor.energa_{s_slug}_panel_energia_zuzycie",
-                        "stat_energy_to": (f"sensor.energa_{s_slug}_panel_energia_produkcja" if is_producer else None),
+                        "stat_energy_from": (
+                            f"sensor.energa_{s_slug}_panel_energia_zuzycie"
+                        ),
+                        "stat_energy_to": (
+                            f"sensor.energa_{s_slug}_panel_energia_produkcja"
+                            if is_producer
+                            else None
+                        ),
                         "stat_cost": None,
                         "stat_compensation": None,
                         "entity_energy_price": _price_entity(
@@ -472,15 +557,18 @@ class EnergaConfigureEnergyDashboardButton(ButtonEntity):
 
         if inverter_entity:
             has_solar = any(
-                s.get("type") == "solar" and s.get("stat_energy_from") == inverter_entity
+                s.get("type") == "solar"
+                and s.get("stat_energy_from") == inverter_entity
                 for s in kept_sources
             )
             if not has_solar:
-                kept_sources.append({
-                    "type": "solar",
-                    "stat_energy_from": inverter_entity,
-                    "config_entry_solar_forecast": None,
-                })
+                kept_sources.append(
+                    {
+                        "type": "solar",
+                        "stat_energy_from": inverter_entity,
+                        "config_entry_solar_forecast": None,
+                    }
+                )
 
         new_prefs["energy_sources"] = kept_sources
         await manager.async_update(new_prefs)
@@ -488,12 +576,19 @@ class EnergaConfigureEnergyDashboardButton(ButtonEntity):
         if enable_synth:
             try:
                 from .synthetic_storage import async_synthesize_storage_from_recorder
-                await async_synthesize_storage_from_recorder(self.hass, self._entry, self._meter)
+
+                await async_synthesize_storage_from_recorder(
+                    self.hass, self._entry, self._meter
+                )
             except Exception as synth_err:
-                _LOGGER.debug("Immediate synthetic backfill during button press skipped: %s", synth_err)
+                _LOGGER.debug(
+                    "Immediate synthetic backfill during button press skipped: %s",
+                    synth_err,
+                )
 
         try:
             from homeassistant.components import persistent_notification
+
             mode_name = (
                 "Wirtualny Magazyn Energii (Net-metering)"
                 if enable_synth
@@ -501,9 +596,12 @@ class EnergaConfigureEnergyDashboardButton(ButtonEntity):
             )
             persistent_notification.async_create(
                 self.hass,
-                f"Panel Energia został pomyślnie zaktualizowany o konfigurację dla licznika {serial}!\n\n"
-                f"Tryb: **{mode_name}**.\n"
-                f"Wykresy są dostępne w zakładce [Panel Energia](/energy).",
+                (
+                    "Panel Energia został pomyślnie zaktualizowany o konfigurację "
+                    f"dla licznika {serial}!\n\n"
+                    f"Tryb: **{mode_name}**.\n"
+                    f"Wykresy są dostępne w zakładce [Panel Energia](/energy)."
+                ),
                 title="Energa: Panel Energia Skonfigurowany",
                 notification_id=f"energa_energy_config_{serial}",
             )
@@ -641,6 +739,7 @@ class EnergaVerifyPeriodButton(ButtonEntity):
 
     def _safe_write_state(self) -> None:
         """Write availability state, always on the HA event loop."""
+
         def _write() -> None:
             try:
                 self.async_write_ha_state()
@@ -793,7 +892,10 @@ class EnergaVerifyPeriodButton(ButtonEntity):
             return f"Przeliczam rachunek za okres {start} – {end}. Proszę czekać…"
         estimate = max(1, int(round(days * VERIFY_SECONDS_PER_DAY)))
         return _VERIFY_START_TEXT[_language(self.hass)].format(
-            start=start, end=end, estimate=estimate, days=days,
+            start=start,
+            end=end,
+            estimate=estimate,
+            days=days,
             rate=VERIFY_SECONDS_PER_DAY,
         )
 
@@ -870,9 +972,7 @@ class EnergaVerifyPeriodButton(ButtonEntity):
         """Start the verification in the background (one per meter at a time)."""
         start, end = self._period_bounds()
         if not start or not end:
-            _LOGGER.debug(
-                "Energa: verify_period button pressed without both dates set"
-            )
+            _LOGGER.debug("Energa: verify_period button pressed without both dates set")
             return
         status = self._completeness_status()
         if status != "complete":
@@ -935,8 +1035,7 @@ class EnergaVerifyPeriodButton(ButtonEntity):
                 "Energa: verify_period failed for meter %s: %s", self._meter_id, err
             )
             self._finish_failure(
-                f"Nie udało się przeliczyć rachunku dla licznika "
-                f"{self._serial}: {err}"
+                f"Nie udało się przeliczyć rachunku dla licznika {self._serial}: {err}"
             )
             return
         finally:
@@ -998,13 +1097,9 @@ class EnergaVerifyPeriodButton(ButtonEntity):
     def _result_message(self, result: dict) -> str:
         if result.get("empty"):
             start = (
-                result.get("period_start")
-                or self._period.get("period_start")
-                or "?"
+                result.get("period_start") or self._period.get("period_start") or "?"
             )
-            end = (
-                result.get("period_end") or self._period.get("period_end") or "?"
-            )
+            end = result.get("period_end") or self._period.get("period_end") or "?"
             error = result.get("error")
             status = result.get("status")
             if status == "error" or error in VERIFY_ERROR_CODES:
@@ -1041,7 +1136,8 @@ class EnergaVerifyPeriodButton(ButtonEntity):
             if bank_open_1 is not None:
                 lines.append(
                     "- Stan magazynu na start: "
-                    f"**{_kwh(bank_open_1)}** L1 + **{_kwh(kwh.get('bank_open_2'))}** L2"
+                    f"**{_kwh(bank_open_1)}** L1 + "
+                    f"**{_kwh(kwh.get('bank_open_2'))}** L2"
                 )
         else:
             deposit_applied = result.get("deposit_applied")

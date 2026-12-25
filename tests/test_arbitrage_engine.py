@@ -109,7 +109,10 @@ def test_arbitrage_engine_plan_day():
 
     # 1. Negative prices detected (hours 11 and 12)
     assert len(plan.negative_intervals) == 2
-    assert plan.action_at(datetime(2026, 9, 1, 11, 30, tzinfo=timezone.utc)) == ArbitrageAction.NEGATIVE_ALERT
+    assert (
+        plan.action_at(datetime(2026, 9, 1, 11, 30, tzinfo=timezone.utc))
+        == ArbitrageAction.NEGATIVE_ALERT
+    )
 
     # 2. Cheapest 3 hours should include 11:00, 12:00, and one night hour (00:00-05:00)
     # Average charge price should be very low (~0.033 PLN/kWh)
@@ -117,7 +120,10 @@ def test_arbitrage_engine_plan_day():
 
     # 3. Peak 3 hours should be 18:00 - 21:00 (1.20 PLN/kWh)
     assert plan.avg_discharge_price_kwh == Decimal("1.2")
-    assert plan.action_at(datetime(2026, 9, 1, 19, 0, tzinfo=timezone.utc)) == ArbitrageAction.DISCHARGE
+    assert (
+        plan.action_at(datetime(2026, 9, 1, 19, 0, tzinfo=timezone.utc))
+        == ArbitrageAction.DISCHARGE
+    )
 
     # 4. Spread calculation: 1.20 * 0.88 - avg_charge > 0.90 PLN/kWh
     assert plan.effective_spread_kwh > Decimal("0.80")
@@ -125,7 +131,7 @@ def test_arbitrage_engine_plan_day():
 
 
 def test_arbitrage_engine_unprofitable_flat_prices():
-    """Verify that flat prices result in unprofitable spread (no cycling recommended)."""
+    """Verify flat prices result in unprofitable spread (no cycling)."""
     base_dt = datetime(2026, 9, 1, 0, 0, tzinfo=timezone.utc)
     records = []
     # Flat price 0.50 PLN/kWh all day
@@ -156,7 +162,14 @@ def test_arbitrage_engine_unprofitable_flat_prices():
 
     plan = engine.plan_day(records, target_date=date(2026, 9, 1))
 
-    # Spread = 0.50 * 0.88 - 0.50 = -0.06 PLN/kWh (Loss due to 12% roundtrip dissipation)
+    # Spread = 0.50 * 0.88 - 0.50 = -0.06 PLN/kWh
+    # (Loss due to 12% roundtrip dissipation)
     assert plan.is_spread_profitable is False
-    assert plan.action_at(datetime(2026, 9, 1, 3, 0, tzinfo=timezone.utc)) == ArbitrageAction.IDLE
-    assert plan.action_at(datetime(2026, 9, 1, 19, 0, tzinfo=timezone.utc)) == ArbitrageAction.IDLE
+    assert (
+        plan.action_at(datetime(2026, 9, 1, 3, 0, tzinfo=timezone.utc))
+        == ArbitrageAction.IDLE
+    )
+    assert (
+        plan.action_at(datetime(2026, 9, 1, 19, 0, tzinfo=timezone.utc))
+        == ArbitrageAction.IDLE
+    )

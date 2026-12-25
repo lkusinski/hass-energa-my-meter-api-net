@@ -156,9 +156,10 @@ class TestErgo5NotificationDismiss:
         hass = MagicMock()
         hass.async_add_executor_job = AsyncMock(return_value=[])
 
-        with patch.object(mod.ir, "async_delete_issue") as del_issue, patch.object(
-            mod.persistent_notification, "async_dismiss"
-        ) as dismiss:
+        with (
+            patch.object(mod.ir, "async_delete_issue") as del_issue,
+            patch.object(mod.persistent_notification, "async_dismiss") as dismiss,
+        ):
             await mod._async_detect_ergo5(hass)
 
         del_issue.assert_called_once_with(hass, mod.DOMAIN, mod.ERGO5_ISSUE_ID)
@@ -171,9 +172,12 @@ class TestErgo5NotificationDismiss:
         hass = MagicMock()
         hass.async_add_executor_job = AsyncMock(return_value=[])
 
-        with patch.object(mod.ir, "async_delete_issue"), patch.object(
-            mod.persistent_notification,
-            "async_dismiss",
-            side_effect=RuntimeError("no notification backend"),
+        with (
+            patch.object(mod.ir, "async_delete_issue"),
+            patch.object(
+                mod.persistent_notification,
+                "async_dismiss",
+                side_effect=RuntimeError("no notification backend"),
+            ),
         ):
             await mod._async_detect_ergo5(hass)  # must not raise

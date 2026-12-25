@@ -1,4 +1,5 @@
-"""Service registration, backfill, and history import for Energa My Meter integration."""
+"""Service registration, backfill, and history import for Energa My Meter
+integration."""
 
 from __future__ import annotations
 
@@ -143,10 +144,9 @@ def _get_entry_and_api(
         coord = edata.get("coordinator")
         if coord and coord.data:
             for m in coord.data:
-                if (
-                    str(m.get("meter_point_id")) == str(meter_id)
-                    or str(m.get("meter_serial")) == str(meter_id)
-                ):
+                if str(m.get("meter_point_id")) == str(meter_id) or str(
+                    m.get("meter_serial")
+                ) == str(meter_id):
                     return entry, edata.get("api")
 
     entry = entries[0]
@@ -170,6 +170,7 @@ def _g12w_day_night_split(
     given the other is derived from the total so the two never
     double-count.
     """
+
     def _as_decimal(key: str) -> Decimal | None:
         raw = (call_data or {}).get(key)
         if raw is None:
@@ -228,7 +229,8 @@ async def async_register_services(hass: HomeAssistant) -> None:
             _LOGGER.error("No active Energa API session found for fetch_history")
             persistent_notification.async_create(
                 hass,
-                "Brak aktywnej sesji Energa API. Upewnij się, że integracja jest załadowana.",
+                "Brak aktywnej sesji Energa API. "
+                "Upewnij się, że integracja jest załadowana.",
                 title="Energa: Błąd",
                 notification_id="energa_fetch_error",
             )
@@ -315,9 +317,7 @@ async def async_register_services(hass: HomeAssistant) -> None:
             return
 
         coeff = float(
-            entry.options.get(
-                CONF_PROSUMER_COEFFICIENT, DEFAULT_PROSUMER_COEFFICIENT
-            )
+            entry.options.get(CONF_PROSUMER_COEFFICIENT, DEFAULT_PROSUMER_COEFFICIENT)
         )
 
         try:
@@ -429,7 +429,8 @@ async def async_register_services(hass: HomeAssistant) -> None:
                     f"**Status:** {report.status}\n"
                     f"**Wyliczona kwota:** {report.computed_gross} PLN\n"
                     f"**Kwota z faktury:** {report.invoiced_gross} PLN\n"
-                    f"**Różnica:** {report.variance_gross} PLN ({report.variance_percent}%)\n\n"
+                    f"**Różnica:** {report.variance_gross} PLN "
+                    f"({report.variance_percent}%)\n\n"
                     f"Szczegóły zapisane w kanonicznym storage audytowym."
                 ),
             },
@@ -520,7 +521,9 @@ async def async_register_services(hass: HomeAssistant) -> None:
                 changed = True
         if changed:
             hass.config_entries.async_update_entry(entry, options=options)
-            _LOGGER.info("Energa: cleared verify_period dates for entry %s", entry.entry_id)
+            _LOGGER.info(
+                "Energa: cleared verify_period dates for entry %s", entry.entry_id
+            )
 
     hass.services.async_register(
         DOMAIN,
@@ -643,7 +646,9 @@ def _period_month_keys(start: datetime, end: datetime) -> list[tuple[int, int]]:
 
 def _option_rcem(entry: ConfigEntry, coordinator) -> float:
     """Fallback RCEm: coordinator cache, then Options, then last-known default."""
-    cached = getattr(coordinator, "_rce_cache", None) if coordinator is not None else None
+    cached = (
+        getattr(coordinator, "_rce_cache", None) if coordinator is not None else None
+    )
     if cached is not None:
         try:
             return float(cached)
@@ -697,7 +702,9 @@ async def _resolve_period_rcem(
         except Exception as err:  # noqa: BLE001 - PSE fetch must not break the service
             _LOGGER.debug("verify_period PSE RCEm table fetch failed: %s", err)
 
-    cache = getattr(coordinator, "_rcem_monthly", None) if coordinator is not None else None
+    cache = (
+        getattr(coordinator, "_rcem_monthly", None) if coordinator is not None else None
+    )
     if not isinstance(cache, dict):
         cache = {}
 
@@ -807,9 +814,7 @@ def _meter_coefficient(entry: ConfigEntry, meter: dict) -> float:
     serial = str(meter.get("meter_serial", meter_id))
     try:
         return float(
-            get_prosumer_coefficient(
-                dict(entry.options or {}), meter_id, serial=serial
-            )
+            get_prosumer_coefficient(dict(entry.options or {}), meter_id, serial=serial)
         )
     except Exception:  # noqa: BLE001 - never break a service call on bad options
         return float(DEFAULT_PROSUMER_COEFFICIENT)
@@ -914,18 +919,21 @@ async def _collect_meter_hourly(
 
     raw: dict = {}
     try:
-        raw = await get_instance(hass).async_add_executor_job(
-            functools.partial(
-                statistics_during_period,
-                hass,
-                start,
-                end,
-                list(statistic_ids.values()),
-                "hour",
-                None,
-                {"state"},
+        raw = (
+            await get_instance(hass).async_add_executor_job(
+                functools.partial(
+                    statistics_during_period,
+                    hass,
+                    start,
+                    end,
+                    list(statistic_ids.values()),
+                    "hour",
+                    None,
+                    {"state"},
+                )
             )
-        ) or {}
+            or {}
+        )
     except Exception as err:  # noqa: BLE001 - missing recorder must not raise
         _LOGGER.debug("verify_period statistics query failed: %s", err)
 
@@ -959,7 +967,10 @@ async def _collect_meter_hourly(
 
 
 async def _collect_meter_hourly_api(
-    api: EnergaAPI | None, meter: dict, start: datetime, end: datetime,
+    api: EnergaAPI | None,
+    meter: dict,
+    start: datetime,
+    end: datetime,
     on_progress=None,
 ) -> dict:
     """Build {zone: {epoch_hour: kWh}} from the Energa API (Faza 2).
@@ -1050,7 +1061,11 @@ def period_completeness_status(
     if not _completeness_matches_period(result, expected_start, expected_end):
         return STATE_UNKNOWN
     state = str(result.get("state") or STATE_UNKNOWN)
-    return state if state in (STATE_COMPLETE, STATE_INCOMPLETE, STATE_UNKNOWN) else STATE_UNKNOWN
+    return (
+        state
+        if state in (STATE_COMPLETE, STATE_INCOMPLETE, STATE_UNKNOWN)
+        else STATE_UNKNOWN
+    )
 
 
 async def async_compute_period_completeness(
@@ -1148,18 +1163,21 @@ async def _collect_monthly_flows(
     }
     lookback_start = start - timedelta(days=31 * max(1, int(months)))
     try:
-        raw = await get_instance(hass).async_add_executor_job(
-            functools.partial(
-                statistics_during_period,
-                hass,
-                lookback_start,
-                start,
-                list(statistic_ids.values()),
-                "day",
-                None,
-                {"change", "sum"},
+        raw = (
+            await get_instance(hass).async_add_executor_job(
+                functools.partial(
+                    statistics_during_period,
+                    hass,
+                    lookback_start,
+                    start,
+                    list(statistic_ids.values()),
+                    "day",
+                    None,
+                    {"change", "sum"},
+                )
             )
-        ) or {}
+            or {}
+        )
     except Exception as err:  # noqa: BLE001 - missing recorder must not raise
         _LOGGER.debug("verify_period monthly statistics query failed: %s", err)
         return {}
@@ -1221,7 +1239,9 @@ async def _resolve_monthly_rcem(
     wanted = sorted({(int(y), int(m)) for (y, m) in (months or [])})
     prices: dict = {}
     missing: list[str] = []
-    cache = getattr(coordinator, "_rcem_monthly", None) if coordinator is not None else None
+    cache = (
+        getattr(coordinator, "_rcem_monthly", None) if coordinator is not None else None
+    )
     if not isinstance(cache, dict):
         cache = {}
 
@@ -1651,8 +1671,14 @@ def _empty_period_result(
     meter_point_id = str(meter.get("meter_point_id", ""))
     serial = str(meter.get("meter_serial", meter_point_id))
     kwh = {key: 0.0 for key in PERIOD_KWH_KEYS}
-    kwh.update({"bank_open_1": None, "bank_open_2": None,
-                "bank_close_1": None, "bank_close_2": None})
+    kwh.update(
+        {
+            "bank_open_1": None,
+            "bank_open_2": None,
+            "bank_close_1": None,
+            "bank_close_2": None,
+        }
+    )
     return {
         "empty": True,
         "error": "no_data",
@@ -1901,7 +1927,11 @@ async def async_verify_period_data(
             end_dt,
         )
         canonical_ok = bool(canonical_hourly) and canonical_series_covers_period(
-            canonical_hourly, canonical_registers, start=start_dt, end=end_dt, tz=TIMEZONE
+            canonical_hourly,
+            canonical_registers,
+            start=start_dt,
+            end=end_dt,
+            tz=TIMEZONE,
         )
 
         # The cache key includes whether the canonical series covers the period.
@@ -1934,8 +1964,11 @@ async def async_verify_period_data(
         else:
             if canonical_hourly and canonical_registers:
                 missing = canonical_missing_hours(
-                    canonical_hourly, canonical_registers,
-                    start=start_dt, end=end_dt, tz=TIMEZONE,
+                    canonical_hourly,
+                    canonical_registers,
+                    start=start_dt,
+                    end=end_dt,
+                    tz=TIMEZONE,
                 )
                 detail = ", ".join(
                     f"{register}: {len(hours)} h"
@@ -1944,8 +1977,7 @@ async def async_verify_period_data(
                 kwh_warnings.append(
                     "Kanoniczna baza odczytów godzinowych nie pokrywa całego "
                     "okresu (per strefa, godzinowo) — użyto zapasowego źródła "
-                    "(recorder/API)."
-                    + (f" Braki: {detail}." if detail else "")
+                    "(recorder/API)." + (f" Braki: {detail}." if detail else "")
                 )
             hourly = await _collect_meter_hourly(hass, meter, start_dt, end_dt)
             recorder_points = sum(len(zone) for zone in hourly.values())
@@ -1964,9 +1996,7 @@ async def async_verify_period_data(
                     source = SOURCE_RECORDER
             kwh_source = kwh_source_for_period_source(source)
 
-        meter_rcem = _effective_period_rcem(
-            rcem_scalar, rcem_prices, hourly, base_rcem
-        )
+        meter_rcem = _effective_period_rcem(rcem_scalar, rcem_prices, hourly, base_rcem)
         total_points = sum(len(zone) for zone in hourly.values())
         if total_points == 0:
             empty = _empty_period_result(meter, old_system, prosumer)
@@ -2039,9 +2069,7 @@ async def async_verify_period_data(
                     )
                     prior_monthly = monthly
                     if not start_is_month_start and not day_accurate:
-                        monthly = _drop_month(
-                            monthly, (start_dt.year, start_dt.month)
-                        )
+                        monthly = _drop_month(monthly, (start_dt.year, start_dt.month))
                         deposit_warnings.append(
                             "Miesiąc startowy pochodzi z miesięcznego cache (API) — "
                             "bez podziału na dni; saldo magazynu policzono na 1. "
@@ -2079,9 +2107,7 @@ async def async_verify_period_data(
                         "kWh",
                         _kwh_zones(has_zones),
                         reference_date,
-                        [bank_open_1, bank_open_2]
-                        if has_zones
-                        else [bank_open_1],
+                        [bank_open_1, bank_open_2] if has_zones else [bank_open_1],
                         {
                             "opening_source": opening_source,
                             "has_zones": has_zones,
@@ -2107,9 +2133,7 @@ async def async_verify_period_data(
                         hass, meter, coordinator, start_dt
                     )
                     if not start_is_month_start and not day_accurate:
-                        monthly = _drop_month(
-                            monthly, (start_dt.year, start_dt.month)
-                        )
+                        monthly = _drop_month(monthly, (start_dt.year, start_dt.month))
                         deposit_warnings.append(
                             "Miesiąc startowy pochodzi z miesięcznego cache (API) — "
                             "bez podziału na dni; saldo depozytu policzono na 1. "
@@ -2117,17 +2141,17 @@ async def async_verify_period_data(
                         )
                     wanted = _months_through(monthly, start_dt)
                     if wanted:
-                        monthly_rcem, _missing_rcem, monthly_rcem_source = (
-                            await _resolve_monthly_rcem(api, coordinator, wanted)
-                        )
-                        deposit_open, dep_detail = (
-                            opening_deposit_from_monthly_flows(
-                                monthly,
-                                monthly_rcem,
-                                fees,
-                                period_start=start_dt,
-                                fallback_rcem=meter_rcem,
-                            )
+                        (
+                            monthly_rcem,
+                            _missing_rcem,
+                            monthly_rcem_source,
+                        ) = await _resolve_monthly_rcem(api, coordinator, wanted)
+                        deposit_open, dep_detail = opening_deposit_from_monthly_flows(
+                            monthly,
+                            monthly_rcem,
+                            fees,
+                            period_start=start_dt,
+                            fallback_rcem=meter_rcem,
                         )
                         deposit_detail = dep_detail
                         if deposit_open is not None:
@@ -2146,9 +2170,7 @@ async def async_verify_period_data(
                             )
                         # Only months with real export matter; ``missing_rcem``
                         # is reported by the pure ledger and respects that.
-                        missing_export_rcem = list(
-                            dep_detail.get("missing_rcem") or []
-                        )
+                        missing_export_rcem = list(dep_detail.get("missing_rcem") or [])
                         if missing_export_rcem:
                             deposit_warnings.append(
                                 "Brak historycznych cen RCEm (PSE) dla miesięcy: "
@@ -2176,9 +2198,7 @@ async def async_verify_period_data(
                                     "months_used": dep_detail.get("months_used"),
                                 },
                             )
-                            _write_canonical_market_prices(
-                                storage_inst, monthly_rcem
-                            )
+                            _write_canonical_market_prices(storage_inst, monthly_rcem)
                     else:
                         deposit_warnings.append(
                             "Brak miesięcznej historii przepływów przed okresem: "
@@ -2209,7 +2229,9 @@ async def async_verify_period_data(
         # period RCEm keeps the invoice energy correct and only the generated
         # deposit may differ.
         effective_deposit_rcem = override_deposit_rcem
-        deposit_rcem_source = "override" if override_deposit_rcem is not None else "period"
+        deposit_rcem_source = (
+            "override" if override_deposit_rcem is not None else "period"
+        )
 
         invoice = build_period_invoice(
             hourly,
@@ -2291,9 +2313,8 @@ async def async_verify_period_data(
         **base,
         "source": source,
         "empty": all(result.get("empty", False) for result in results),
-        "cached": bool(results) and all(
-            result.get("cached", False) for result in results
-        ),
+        "cached": bool(results)
+        and all(result.get("cached", False) for result in results),
         "meters": results,
     }
     if len(results) == 1:
@@ -2333,9 +2354,7 @@ def _publish_verify_results(coordinator, results: list[dict]) -> None:
         _LOGGER.debug("Energa: verify result publish skipped: %s", err)
 
 
-async def _stat_sum_before(
-    hass: HomeAssistant, statistic_id: str, when
-) -> float:
+async def _stat_sum_before(hass: HomeAssistant, statistic_id: str, when) -> float:
     """Sum imported strictly before `when` (v0.3.4 flow anchor)."""
     try:
         start_dt = when - timedelta(days=30)
@@ -2633,7 +2652,9 @@ async def _maybe_auto_backfill(
     import sys
 
     energa_mod = sys.modules.get("custom_components.energa_mobile")
-    _has_stats_fn = getattr(energa_mod, "_has_history_statistics", _has_history_statistics)
+    _has_stats_fn = getattr(
+        energa_mod, "_has_history_statistics", _has_history_statistics
+    )
     _import_fn = getattr(energa_mod, "_import_meter_history", _import_meter_history)
 
     overview_posted = False
@@ -2676,9 +2697,7 @@ async def _maybe_auto_backfill(
                 )
 
                 for meter in active:
-                    await async_synthesize_storage_from_recorder(
-                        hass, entry, meter
-                    )
+                    await async_synthesize_storage_from_recorder(hass, entry, meter)
             except Exception as synth_err:
                 _LOGGER.debug(
                     "Auto-synthesize storage from recorder skipped: %s",
@@ -2701,7 +2720,8 @@ async def _maybe_auto_backfill(
         # 3. Check existing statistics
         if await _has_stats_fn(hass, active, start_date):
             _LOGGER.debug(
-                "Auto-backfill: historical statistics already present near start_date, skipping"
+                "Auto-backfill: historical statistics already present near "
+                "start_date, skipping"
             )
             hass.config_entries.async_update_entry(
                 entry, data={**entry.data, "auto_backfill_completed": True}
@@ -2724,9 +2744,7 @@ async def _maybe_auto_backfill(
             len(active),
         )
         for meter in active:
-            await _import_fn(
-                hass, api, meter, start_date, days, entry
-            )
+            await _import_fn(hass, api, meter, start_date, days, entry)
 
         hass.config_entries.async_update_entry(
             entry, data={**entry.data, "auto_backfill_completed": True}
@@ -2841,7 +2859,9 @@ async def _import_meter_history(
                             hour_dt = dt_util.as_utc(
                                 datetime.fromtimestamp(tm_ms / 1000, tz=TIMEZONE)
                             )
-                            import_1_points.append({"dt": hour_dt, "value": hourly_value})
+                            import_1_points.append(
+                                {"dt": hour_dt, "value": hourly_value}
+                            )
 
                     for item in day_data.get("import_2", []):
                         if isinstance(item, (list, tuple)):
@@ -2852,7 +2872,9 @@ async def _import_meter_history(
                             hour_dt = dt_util.as_utc(
                                 datetime.fromtimestamp(tm_ms / 1000, tz=TIMEZONE)
                             )
-                            import_2_points.append({"dt": hour_dt, "value": hourly_value})
+                            import_2_points.append(
+                                {"dt": hour_dt, "value": hourly_value}
+                            )
 
                 for item in day_data.get("export", []):
                     if isinstance(item, (list, tuple)):
@@ -2875,7 +2897,9 @@ async def _import_meter_history(
                             hour_dt = dt_util.as_utc(
                                 datetime.fromtimestamp(tm_ms / 1000, tz=TIMEZONE)
                             )
-                            export_1_points.append({"dt": hour_dt, "value": hourly_value})
+                            export_1_points.append(
+                                {"dt": hour_dt, "value": hourly_value}
+                            )
 
                     for item in day_data.get("export_2", []):
                         if isinstance(item, (list, tuple)):
@@ -2886,7 +2910,9 @@ async def _import_meter_history(
                             hour_dt = dt_util.as_utc(
                                 datetime.fromtimestamp(tm_ms / 1000, tz=TIMEZONE)
                             )
-                            export_2_points.append({"dt": hour_dt, "value": hourly_value})
+                            export_2_points.append(
+                                {"dt": hour_dt, "value": hourly_value}
+                            )
 
         _LOGGER.info(
             "Collected data for meter %s: %d import, %d export%s",
@@ -2902,9 +2928,7 @@ async def _import_meter_history(
         )
 
         recorder_adapter = (
-            hass.data.get(DOMAIN, {})
-            .get(entry.entry_id, {})
-            .get("recorder_adapter")
+            hass.data.get(DOMAIN, {}).get(entry.entry_id, {}).get("recorder_adapter")
         )
 
         suffix_to_name = {
@@ -3030,9 +3054,7 @@ async def _import_meter_history(
                     # verify_period opening snapshots — never the raw
                     # meter_point_id/serial pair (that used to create a second
                     # series for the same physical meter).
-                    c_ppe_id = canonical_ppe_id(
-                        getattr(entry, "data", None), meter
-                    )
+                    c_ppe_id = canonical_ppe_id(getattr(entry, "data", None), meter)
                     c_meter_id = canonical_meter_id(meter, fallback=meter_point_id)
                     c_readings = [
                         IntervalReading(
@@ -3108,9 +3130,7 @@ async def _import_meter_history(
             cost_base = 0.0
             if points:
                 try:
-                    first_dt = min(
-                        p["dt"] for p in points if p.get("dt") is not None
-                    )
+                    first_dt = min(p["dt"] for p in points if p.get("dt") is not None)
                 except (ValueError, TypeError):
                     first_dt = None
                 if first_dt is not None:
@@ -3131,9 +3151,7 @@ async def _import_meter_history(
                             break
                     if base == 0.0 and not entity_suffix.startswith("export"):
                         for eid in candidates:
-                            cb = await _stat_sum_before(
-                                hass, f"{eid}_cost", first_dt
-                            )
+                            cb = await _stat_sum_before(hass, f"{eid}_cost", first_dt)
                             if cb > 0:
                                 cost_base = cb
                                 break
@@ -3150,9 +3168,13 @@ async def _import_meter_history(
 
             panel_hint = (
                 "\n\n⚙️ **Konfiguracja Panelu Energia w Home Assistant:**\n"
-                f"- Zużycie z sieci (dzień): `sensor.energa_{meter_id}_panel_energia_strefa_1`\n"
-                f"- Zużycie z sieci (noc): `sensor.energa_{meter_id}_panel_energia_strefa_2`\n"
-                f"- Oddanie do sieci: `sensor.energa_{meter_id}_panel_energia_produkcja_strefa_1` i `...strefa_2`"
+                f"- Zużycie z sieci (dzień): "
+                f"`sensor.energa_{meter_id}_panel_energia_strefa_1`\n"
+                f"- Zużycie z sieci (noc): "
+                f"`sensor.energa_{meter_id}_panel_energia_strefa_2`\n"
+                f"- Oddanie do sieci: "
+                f"`sensor.energa_{meter_id}_panel_energia_produkcja_strefa_1` "
+                f"i `...strefa_2`"
             )
             is_prosumer_meter = (
                 is_export_prosumer(meter)
@@ -3163,15 +3185,19 @@ async def _import_meter_history(
                 panel_hint += (
                     f"\n\n🔋 **Wirtualny Magazyn Energii (Net-metering):**\n"
                     f"Wygenerowano bilansowanie i syntetyczny magazyn energii.\n"
-                    f"Możesz skonfigurować Panel Energia jednym kliknięciem za pomocą przycisku:\n"
-                    f"`button.energa_{serial}_skonfiguruj_panel_energia` na karcie urządzenia licznika."
+                    f"Możesz skonfigurować Panel Energia jednym kliknięciem "
+                    f"za pomocą przycisku:\n"
+                    f"`button.energa_{serial}_skonfiguruj_panel_energia` "
+                    f"na karcie urządzenia licznika."
                 )
 
             notifier.finish(
                 f"Zakończono import historii dla licznika {serial}.\n"
-                f"Zaimportowano {total_count} punktów danych (Import S1: {count_1}, S2: {count_2}, "
+                f"Zaimportowano {total_count} punktów danych "
+                f"(Import S1: {count_1}, S2: {count_2}, "
                 f"Export S1: {count_exp1}, S2: {count_exp2}).\n\n"
-                f"📊 Pulpit dostępny pod adresem: [/{DEFAULT_URL_PATH}](/{DEFAULT_URL_PATH})"
+                f"📊 Pulpit dostępny pod adresem: "
+                f"[/{DEFAULT_URL_PATH}](/{DEFAULT_URL_PATH})"
                 + panel_hint
             )
         else:
@@ -3184,7 +3210,8 @@ async def _import_meter_history(
             panel_hint = (
                 "\n\n⚙️ **Konfiguracja Panelu Energia w Home Assistant:**\n"
                 f"- Zużycie z sieci: `sensor.energa_{meter_id}_panel_energia_zuzycie`\n"
-                f"- Oddanie do sieci: `sensor.energa_{meter_id}_panel_energia_produkcja`"
+                f"- Oddanie do sieci: "
+                f"`sensor.energa_{meter_id}_panel_energia_produkcja`"
             )
             is_prosumer_meter = (
                 is_export_prosumer(meter)
@@ -3195,14 +3222,18 @@ async def _import_meter_history(
                 panel_hint += (
                     f"\n\n🔋 **Wirtualny Magazyn Energii (Net-metering):**\n"
                     f"Wygenerowano bilansowanie i syntetyczny magazyn energii.\n"
-                    f"Możesz skonfigurować Panel Energia jednym kliknięciem za pomocą przycisku:\n"
-                    f"`button.energa_{serial}_skonfiguruj_panel_energia` na karcie urządzenia licznika."
+                    f"Możesz skonfigurować Panel Energia jednym kliknięciem "
+                    f"za pomocą przycisku:\n"
+                    f"`button.energa_{serial}_skonfiguruj_panel_energia` "
+                    f"na karcie urządzenia licznika."
                 )
 
             notifier.finish(
                 f"Zakończono import historii dla licznika {serial}.\n"
-                f"Zaimportowano {total_count} punktów danych (Import: {count_import}, Export: {count_export}).\n\n"
-                f"📊 Pulpit dostępny pod adresem: [/{DEFAULT_URL_PATH}](/{DEFAULT_URL_PATH})"
+                f"Zaimportowano {total_count} punktów danych "
+                f"(Import: {count_import}, Export: {count_export}).\n\n"
+                f"📊 Pulpit dostępny pod adresem: "
+                f"[/{DEFAULT_URL_PATH}](/{DEFAULT_URL_PATH})"
                 + panel_hint
             )
 
@@ -3286,9 +3317,7 @@ async def _import_meter_history(
                         _coeff,
                         _coeff >= 0.7,
                     )
-                    _series_to_anchor = (
-                        _sub_ch if _direction == "charge" else _sub_dis
-                    )
+                    _series_to_anchor = _sub_ch if _direction == "charge" else _sub_dis
                     _anchored = anchor_flow_series(_series_to_anchor, float(last_sum))
                 else:
                     _base = await _stat_sum_before(hass, _eid, start_date)
@@ -3335,8 +3364,7 @@ async def _import_meter_history(
                 CONF_ENABLE_SYNTHETIC_STORAGE, DEFAULT_ENABLE_SYNTHETIC_STORAGE
             )
             has_any_export = bool(
-                export_points
-                or (has_zones and (export_1_points or export_2_points))
+                export_points or (has_zones and (export_1_points or export_2_points))
             ) or bool(meter.get("obis_minus"))
             if enable_synth and (is_export_prosumer(meter) or has_any_export):
                 try:
@@ -3417,12 +3445,8 @@ async def _import_meter_history(
                         if b > 0:
                             base_sums[k] = b
 
-                init_b1 = float(
-                    entry.options.get(CONF_BANK_INITIAL_KWH_L1, 0.0) or 0.0
-                )
-                init_b2 = float(
-                    entry.options.get(CONF_BANK_INITIAL_KWH_L2, 0.0) or 0.0
-                )
+                init_b1 = float(entry.options.get(CONF_BANK_INITIAL_KWH_L1, 0.0) or 0.0)
+                init_b2 = float(entry.options.get(CONF_BANK_INITIAL_KWH_L2, 0.0) or 0.0)
                 if not has_zones and init_b1 == 0.0 and init_b2 == 0.0:
                     init_b1 = float(
                         entry.options.get(CONF_BANK_INITIAL_KWH, 0.0) or 0.0
@@ -3439,9 +3463,7 @@ async def _import_meter_history(
 
                 for k, pts in synth_res.get("series", {}).items():
                     prefix = (
-                        "syntetyczny_"
-                        if k.startswith("magazyn")
-                        else "syntetyczna_"
+                        "syntetyczny_" if k.startswith("magazyn") else "syntetyczna_"
                     )
                     s_eid = f"sensor.energa_{serial}_{prefix}{k}"
                     stats = [

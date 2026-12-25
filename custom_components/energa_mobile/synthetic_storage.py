@@ -1,4 +1,5 @@
-"""Pure calculation engine for synthetic virtual storage (Net-metering) in Home Assistant.
+"""Pure calculation engine for synthetic virtual storage (Net-metering) in Home
+Assistant.
 
 Legal and mathematical foundation:
 - Under Polish Net-metering (Ustawa o OZE art. 4 ust. 1 i 11), prosumers receive
@@ -60,9 +61,7 @@ def calculate_synthetic_storage(
         return _calculate_multi_zone(
             records, coeff, initial_bank_1, initial_bank_2, base
         )
-    return _calculate_single_zone(
-        records, coeff, initial_bank_1 + initial_bank_2, base
-    )
+    return _calculate_single_zone(records, coeff, initial_bank_1 + initial_bank_2, base)
 
 
 def _calculate_single_zone(
@@ -105,9 +104,13 @@ def _calculate_single_zone(
         sum_grid_import += net_import
 
         series_charge.append({"dt": dt, "state": charge, "sum": round(sum_charge, 4)})
-        series_discharge.append({"dt": dt, "state": discharge, "sum": round(sum_discharge, 4)})
+        series_discharge.append(
+            {"dt": dt, "state": discharge, "sum": round(sum_discharge, 4)}
+        )
         series_export.append({"dt": dt, "state": fee, "sum": round(sum_grid_export, 4)})
-        series_import.append({"dt": dt, "state": net_import, "sum": round(sum_grid_import, 4)})
+        series_import.append(
+            {"dt": dt, "state": net_import, "sum": round(sum_grid_import, 4)}
+        )
 
     return {
         "series": {
@@ -228,7 +231,8 @@ async def async_synthesize_storage_from_recorder(
     entry: Any,
     meter: dict[str, Any],
 ) -> bool:
-    """Generate synthetic virtual storage & grid statistics from existing recorder statistics.
+    """Generate synthetic virtual storage & grid statistics from existing recorder
+    statistics.
 
     Allows zero-API, instantaneous backfill of the 730-day virtual warehouse
     for existing installations upgrading to v1.6.0+ or pressing Configure Button.
@@ -252,6 +256,7 @@ async def async_synthesize_storage_from_recorder(
             DEFAULT_PROSUMER_COEFFICIENT,
         )
         from .settlement import is_export_prosumer
+
         try:
             from homeassistant.components.recorder.models import (
                 StatisticMeanType,
@@ -259,6 +264,7 @@ async def async_synthesize_storage_from_recorder(
             )
         except ImportError:
             from homeassistant.components.recorder.models import StatisticMetaData
+
             StatisticMeanType = None
         from homeassistant.components.recorder.statistics import (
             async_import_statistics,
@@ -275,7 +281,9 @@ async def async_synthesize_storage_from_recorder(
         return False
 
     try:
-        coeff = float(entry.options.get(CONF_PROSUMER_COEFFICIENT, DEFAULT_PROSUMER_COEFFICIENT))
+        coeff = float(
+            entry.options.get(CONF_PROSUMER_COEFFICIENT, DEFAULT_PROSUMER_COEFFICIENT)
+        )
     except (ValueError, TypeError):
         coeff = DEFAULT_PROSUMER_COEFFICIENT
 
@@ -325,7 +333,10 @@ async def async_synthesize_storage_from_recorder(
         ]
     )
     synth_eids = [
-        f"sensor.energa_{serial}_{'syntetyczny_' if k.startswith('magazyn') else 'syntetyczna_'}{k}"
+        (
+            f"sensor.energa_{serial}_"
+            f"{'syntetyczny_' if k.startswith('magazyn') else 'syntetyczna_'}{k}"
+        )
         for k in metric_keys
     ]
 
@@ -345,7 +356,9 @@ async def async_synthesize_storage_from_recorder(
             )
         )
     except Exception as check_err:
-        _LOGGER.debug("Error checking existing synthetic statistics for %s: %s", serial, check_err)
+        _LOGGER.debug(
+            "Error checking existing synthetic statistics for %s: %s", serial, check_err
+        )
 
     latest_synth_ts: float | None = None
     base_sums: dict[str, float] = {}
@@ -365,7 +378,8 @@ async def async_synthesize_storage_from_recorder(
         history_start = datetime.fromtimestamp(latest_synth_ts, timezone.utc)
         _LOGGER.debug(
             "Incremental synthesis for %s: latest existing point is %s",
-            serial, history_start
+            serial,
+            history_start,
         )
     else:
         history_start = now - timedelta(days=735)
@@ -385,7 +399,9 @@ async def async_synthesize_storage_from_recorder(
             )
         )
     except Exception as fetch_err:
-        _LOGGER.warning("Could not fetch recorder statistics for %s: %s", serial, fetch_err)
+        _LOGGER.warning(
+            "Could not fetch recorder statistics for %s: %s", serial, fetch_err
+        )
         return False
 
     if not raw_stats:
@@ -423,29 +439,39 @@ async def async_synthesize_storage_from_recorder(
         dt = datetime.fromtimestamp(ts, timezone.utc)
         row = data_by_ts[ts]
         if has_zones:
-            hourly_records.append({
-                "dt": dt,
-                "import_1": row.get("import_1", 0.0),
-                "import_2": row.get("import_2", 0.0),
-                "export_1": row.get("export_1", 0.0),
-                "export_2": row.get("export_2", 0.0),
-            })
+            hourly_records.append(
+                {
+                    "dt": dt,
+                    "import_1": row.get("import_1", 0.0),
+                    "import_2": row.get("import_2", 0.0),
+                    "export_1": row.get("export_1", 0.0),
+                    "export_2": row.get("export_2", 0.0),
+                }
+            )
         else:
-            hourly_records.append({
-                "dt": dt,
-                "import": row.get("import", 0.0),
-                "export": row.get("export", 0.0),
-            })
+            hourly_records.append(
+                {
+                    "dt": dt,
+                    "import": row.get("import", 0.0),
+                    "export": row.get("export", 0.0),
+                }
+            )
 
     has_export = any(
-        (r.get("export", 0.0) > 0 or r.get("export_1", 0.0) > 0 or r.get("export_2", 0.0) > 0)
+        (
+            r.get("export", 0.0) > 0
+            or r.get("export_1", 0.0) > 0
+            or r.get("export_2", 0.0) > 0
+        )
         for r in hourly_records
     )
     if not has_export and not is_export_prosumer(meter):
         return False
 
     try:
-        coeff = float(entry.options.get(CONF_PROSUMER_COEFFICIENT, DEFAULT_PROSUMER_COEFFICIENT))
+        coeff = float(
+            entry.options.get(CONF_PROSUMER_COEFFICIENT, DEFAULT_PROSUMER_COEFFICIENT)
+        )
     except (ValueError, TypeError):
         coeff = DEFAULT_PROSUMER_COEFFICIENT
 
@@ -459,10 +485,25 @@ async def async_synthesize_storage_from_recorder(
 
     if latest_synth_ts is not None and base_sums:
         if has_zones:
-            cur_b1 = max(0.0, init_b1 + base_sums.get("magazyn_l1_ladowanie", 0.0) - base_sums.get("magazyn_l1_rozladowanie", 0.0))
-            cur_b2 = max(0.0, init_b2 + base_sums.get("magazyn_l2_ladowanie", 0.0) - base_sums.get("magazyn_l2_rozladowanie", 0.0))
+            cur_b1 = max(
+                0.0,
+                init_b1
+                + base_sums.get("magazyn_l1_ladowanie", 0.0)
+                - base_sums.get("magazyn_l1_rozladowanie", 0.0),
+            )
+            cur_b2 = max(
+                0.0,
+                init_b2
+                + base_sums.get("magazyn_l2_ladowanie", 0.0)
+                - base_sums.get("magazyn_l2_rozladowanie", 0.0),
+            )
         else:
-            cur_b1 = max(0.0, init_b1 + base_sums.get("magazyn_ladowanie", 0.0) - base_sums.get("magazyn_rozladowanie", 0.0))
+            cur_b1 = max(
+                0.0,
+                init_b1
+                + base_sums.get("magazyn_ladowanie", 0.0)
+                - base_sums.get("magazyn_rozladowanie", 0.0),
+            )
             cur_b2 = 0.0
     else:
         cur_b1 = init_b1
@@ -529,7 +570,8 @@ async def async_synthesize_storage_from_recorder(
             async_import_statistics(hass, meta, stats)
 
     _LOGGER.info(
-        "Successfully synthesized %d hourly records of virtual storage for meter %s from recorder (incremental=%s)",
+        "Successfully synthesized %d hourly records of virtual storage for meter %s "
+        "from recorder (incremental=%s)",
         len(hourly_records),
         serial,
         latest_synth_ts is not None,

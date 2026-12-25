@@ -54,6 +54,7 @@ from ..settlement import (
 
 _LOGGER = logging.getLogger(__name__)
 
+
 def _fifo_bank_from_monthly(monthly: dict, coeff: float, has_zones: bool = False):
     """Shared FIFO-12m bank math (v0.3.0, dual-zone support v1.4.0).
 
@@ -74,7 +75,7 @@ def _fifo_bank_from_monthly(monthly: dict, coeff: float, has_zones: bool = False
     flows_1 = []
     flows_2 = []
     has_any_zone_data = False
-    for (fy, fm) in trailing_months(_date.today(), 13):
+    for fy, fm in trailing_months(_date.today(), 13):
         d = monthly.get((fy, fm), {})
         try:
             exp1 = float(d.get("export_1", 0.0))
@@ -145,11 +146,17 @@ def bank_kwh_snapshot(
     ser = str(serial)
 
     # Get baselines
-    bi = get_meter_baseline(opts, "import", meter_id=mid, serial=ser, default=DEFAULT_BALANCE_BASELINE)
-    be = get_meter_baseline(opts, "export", meter_id=mid, serial=ser, default=DEFAULT_BALANCE_BASELINE)
+    bi = get_meter_baseline(
+        opts, "import", meter_id=mid, serial=ser, default=DEFAULT_BALANCE_BASELINE
+    )
+    be = get_meter_baseline(
+        opts, "export", meter_id=mid, serial=ser, default=DEFAULT_BALANCE_BASELINE
+    )
 
     coeff = get_prosumer_coefficient(opts, meter_id=mid, serial=ser)
-    initial = get_meter_initial_bank(opts, "kwh", meter_id=mid, serial=ser, default=DEFAULT_BANK_INITIAL_KWH)
+    initial = get_meter_initial_bank(
+        opts, "kwh", meter_id=mid, serial=ser, default=DEFAULT_BANK_INITIAL_KWH
+    )
     bank_1 = None
     bank_2 = None
     init_l1 = 0.0
@@ -167,8 +174,20 @@ def bank_kwh_snapshot(
         exp1 = float(totals.get("export_1", totals.get("export", 0)))
         exp2 = float(totals.get("export_2", 0))
 
-        init_l1 = get_meter_initial_bank(opts, "kwh_l1", meter_id=mid, serial=ser, default=DEFAULT_BANK_INITIAL_KWH_L1)
-        init_l2 = get_meter_initial_bank(opts, "kwh_l2", meter_id=mid, serial=ser, default=DEFAULT_BANK_INITIAL_KWH_L2)
+        init_l1 = get_meter_initial_bank(
+            opts,
+            "kwh_l1",
+            meter_id=mid,
+            serial=ser,
+            default=DEFAULT_BANK_INITIAL_KWH_L1,
+        )
+        init_l2 = get_meter_initial_bank(
+            opts,
+            "kwh_l2",
+            meter_id=mid,
+            serial=ser,
+            default=DEFAULT_BANK_INITIAL_KWH_L2,
+        )
         if init_l1 > 0 or init_l2 > 0:
             initial = round(init_l1 + init_l2, 2)
 
@@ -205,7 +224,13 @@ def bank_kwh_snapshot(
     _LOGGER.debug(
         "BankKwh %s baseline (pre-settlement): imp=%.2f exp=%.2f coeff=%.2f "
         "bilans=%.2f initial=%.2f bank=%.2f",
-        mid, net_imp, net_exp, coeff, bilans, initial, bank,
+        mid,
+        net_imp,
+        net_exp,
+        coeff,
+        bilans,
+        initial,
+        bank,
     )
 
     monthly = getattr(coordinator, "_monthly", {}).get(str(mid), {})
@@ -225,7 +250,10 @@ def bank_kwh_snapshot(
             bank_2 = inv_detail.get("bank_kwh_l2")
             mode = "invoice_date"
             source_desc = f"rozliczenie od daty faktury {settle_str}"
-            formula_desc = f"stan_faktury({settle_str}) + net_export_od_faktury*coeff - net_import_od_faktury"
+            formula_desc = (
+                f"stan_faktury({settle_str}) + "
+                "net_export_od_faktury*coeff - net_import_od_faktury"
+            )
             net_imp = inv_detail.get("net_import_kwh", 0.0)
             net_exp = inv_detail.get("net_export_kwh", 0.0)
             bilans = inv_detail.get("bilans_kwh", 0.0)
@@ -234,10 +262,14 @@ def bank_kwh_snapshot(
     elif bi == 0.0 and be == 0.0 and initial == 0.0 and (not init_l1 and not init_l2):
         if monthly:
             try:
-                coeff_f = float(opts.get(CONF_PROSUMER_COEFFICIENT, DEFAULT_PROSUMER_COEFFICIENT))
+                coeff_f = float(
+                    opts.get(CONF_PROSUMER_COEFFICIENT, DEFAULT_PROSUMER_COEFFICIENT)
+                )
             except (ValueError, TypeError):
                 coeff_f = DEFAULT_PROSUMER_COEFFICIENT
-            _fifo_bank, fifo_detail = _fifo_bank_from_monthly(monthly, coeff_f, has_zones=has_zones)
+            _fifo_bank, fifo_detail = _fifo_bank_from_monthly(
+                monthly, coeff_f, has_zones=has_zones
+            )
             if _fifo_bank is not None and fifo_detail is not None:
                 bank = _fifo_bank
                 mode = "fifo_12m_api"
@@ -248,16 +280,20 @@ def bank_kwh_snapshot(
                 if "bank_kwh_l2" in fifo_detail:
                     bank_2 = fifo_detail["bank_kwh_l2"]
                 _LOGGER.debug(
-                    "BankKwh %s fifo: bank=%.2f (L1=%s, L2=%s) expired=%.2f uncovered=%.2f",
-                    mid, bank, bank_1, bank_2,
+                    "BankKwh %s fifo: bank=%.2f (L1=%s, L2=%s) "
+                    "expired=%.2f uncovered=%.2f",
+                    mid,
+                    bank,
+                    bank_1,
+                    bank_2,
                     fifo_detail.get("expired_kwh", 0),
                     fifo_detail.get("uncovered_kwh", 0),
                 )
 
     # v0.2.11 Priority 3: Rolling 365d if enabled and baseline mode
-    elif opts.get(CONF_ENABLE_AUTO_SETTLEMENT, DEFAULT_ENABLE_AUTO_SETTLEMENT) and opts.get(
-        CONF_USE_ROLLING_365D, DEFAULT_USE_ROLLING_365D
-    ):
+    elif opts.get(
+        CONF_ENABLE_AUTO_SETTLEMENT, DEFAULT_ENABLE_AUTO_SETTLEMENT
+    ) and opts.get(CONF_USE_ROLLING_365D, DEFAULT_USE_ROLLING_365D):
         rolling = getattr(coordinator, "_rolling_365", {}).get(str(mid), {})
         coverage = int(rolling.get("_coverage_days", 0))
         if coverage >= ROLLING_MIN_COVERAGE_DAYS:
@@ -302,7 +338,15 @@ class EnergaBankKwhSensor(CoordinatorEntity, SensorEntity):
     Uses per-zone meter totals if G12W. 1.23 NOT applied (old system).
     """
 
-    def __init__(self, coordinator, meter_id: str, device_info: DeviceInfo, entry: ConfigEntry, has_zones: bool = False, serial: str = "") -> None:
+    def __init__(
+        self,
+        coordinator,
+        meter_id: str,
+        device_info: DeviceInfo,
+        entry: ConfigEntry,
+        has_zones: bool = False,
+        serial: str = "",
+    ) -> None:
         super().__init__(coordinator)
         self._meter_id = meter_id
         self._serial = serial
@@ -392,20 +436,27 @@ class EnergaBankKwhSensor(CoordinatorEntity, SensorEntity):
             if base is not None:
                 from datetime import date as _date
 
-                attrs["settlement_next"] = next_settlement_date(base, _date.today()).isoformat()
+                attrs["settlement_next"] = next_settlement_date(
+                    base, _date.today()
+                ).isoformat()
                 attrs["days_to_settlement"] = days_to_settlement(settle_str)
             attrs["validity_note"] = (
                 "FIFO 12 m-cy od końca miesiąca wprowadzenia, najstarsza energia "
                 "najpierw (energa.pl net-metering). Reset 1.01 NIE obowiązuje."
             )
         if self._has_zones:
-            attrs.update({
-                "import_1": round(float(totals.get("import_1", 0)), 2),
-                "import_2": round(float(totals.get("import_2", 0)), 2),
-                "export_1": round(float(totals.get("export_1", 0)), 2),
-                "export_2": round(float(totals.get("export_2", 0)), 2),
-                "per_strefa_note": "L1 droga / L2 tania — bank łączny, per-strefa w atrybutach",
-            })
+            attrs.update(
+                {
+                    "import_1": round(float(totals.get("import_1", 0)), 2),
+                    "import_2": round(float(totals.get("import_2", 0)), 2),
+                    "export_1": round(float(totals.get("export_1", 0)), 2),
+                    "export_2": round(float(totals.get("export_2", 0)), 2),
+                    "per_strefa_note": (
+                        "L1 droga / L2 tania — bank łączny, per-strefa "
+                        "w atrybutach"
+                    ),
+                }
+            )
             if bank_1 is not None:
                 attrs["bank_kwh_l1"] = round(bank_1, 2)
             if bank_2 is not None:
@@ -444,7 +495,9 @@ class EnergaBankZoneSensor(CoordinatorEntity, SensorEntity):
         self._attr_state_class = None
         self._attr_native_unit_of_measurement = UnitOfEnergy.KILO_WATT_HOUR
         self._attr_device_class = SensorDeviceClass.ENERGY
-        self._attr_icon = "mdi:battery-clock" if zone == 1 else "mdi:battery-clock-outline"
+        self._attr_icon = (
+            "mdi:battery-clock" if zone == 1 else "mdi:battery-clock-outline"
+        )
         self._attr_device_info = device_info
 
     @property
@@ -459,25 +512,51 @@ class EnergaBankZoneSensor(CoordinatorEntity, SensorEntity):
         coeff = get_prosumer_coefficient(opts, meter_id=mid, serial=ser)
 
         # 1. Invoice date mode (v1.5.0)
-        settle_str = str(opts.get(CONF_SETTLEMENT_DATE, DEFAULT_SETTLEMENT_DATE)).strip()
+        settle_str = str(
+            opts.get(CONF_SETTLEMENT_DATE, DEFAULT_SETTLEMENT_DATE)
+        ).strip()
         monthly = getattr(self.coordinator, "_monthly", {}).get(str(mid), {})
-        init_l1 = get_meter_initial_bank(opts, "kwh_l1", meter_id=mid, serial=ser, default=DEFAULT_BANK_INITIAL_KWH_L1)
-        init_l2 = get_meter_initial_bank(opts, "kwh_l2", meter_id=mid, serial=ser, default=DEFAULT_BANK_INITIAL_KWH_L2)
-        initial = get_meter_initial_bank(opts, "kwh", meter_id=mid, serial=ser, default=DEFAULT_BANK_INITIAL_KWH)
+        init_l1 = get_meter_initial_bank(
+            opts,
+            "kwh_l1",
+            meter_id=mid,
+            serial=ser,
+            default=DEFAULT_BANK_INITIAL_KWH_L1,
+        )
+        init_l2 = get_meter_initial_bank(
+            opts,
+            "kwh_l2",
+            meter_id=mid,
+            serial=ser,
+            default=DEFAULT_BANK_INITIAL_KWH_L2,
+        )
+        initial = get_meter_initial_bank(
+            opts, "kwh", meter_id=mid, serial=ser, default=DEFAULT_BANK_INITIAL_KWH
+        )
         if settle_str and monthly and (init_l1 > 0 or init_l2 > 0 or initial > 0):
             inv_bank, inv_detail = bank_from_invoice_date(
-                settle_str, monthly, init_1=init_l1 or initial, init_2=init_l2, coeff=coeff
+                settle_str,
+                monthly,
+                init_1=init_l1 or initial,
+                init_2=init_l2,
+                coeff=coeff,
             )
             if inv_bank is not None and inv_detail:
                 key = "bank_kwh_l1" if self._zone == 1 else "bank_kwh_l2"
                 return round(inv_detail.get(key, 0.0), 2)
 
         # 2. Check FIFO mode (v1.5.0: automatic when no baselines or initial entered)
-        bi = get_meter_baseline(opts, "import", meter_id=mid, serial=ser, default=DEFAULT_BALANCE_BASELINE)
-        be = get_meter_baseline(opts, "export", meter_id=mid, serial=ser, default=DEFAULT_BALANCE_BASELINE)
+        bi = get_meter_baseline(
+            opts, "import", meter_id=mid, serial=ser, default=DEFAULT_BALANCE_BASELINE
+        )
+        be = get_meter_baseline(
+            opts, "export", meter_id=mid, serial=ser, default=DEFAULT_BALANCE_BASELINE
+        )
         if bi == 0.0 and be == 0.0 and initial == 0.0 and not init_l1 and not init_l2:
             if monthly:
-                _fifo_bank, fifo_detail = _fifo_bank_from_monthly(monthly, coeff, has_zones=True)
+                _fifo_bank, fifo_detail = _fifo_bank_from_monthly(
+                    monthly, coeff, has_zones=True
+                )
                 if _fifo_bank is not None and fifo_detail is not None:
                     key = "bank_kwh_l1" if self._zone == 1 else "bank_kwh_l2"
                     if key in fifo_detail:
@@ -485,14 +564,22 @@ class EnergaBankZoneSensor(CoordinatorEntity, SensorEntity):
 
         # Baseline mode
         if self._zone == 1:
-            bi_z = get_meter_baseline(opts, "import_1", meter_id=mid, serial=ser, default=bi)
-            be_z = get_meter_baseline(opts, "export_1", meter_id=mid, serial=ser, default=be)
+            bi_z = get_meter_baseline(
+                opts, "import_1", meter_id=mid, serial=ser, default=bi
+            )
+            be_z = get_meter_baseline(
+                opts, "export_1", meter_id=mid, serial=ser, default=be
+            )
             imp_z = float(totals.get("import_1", totals.get("import", 0)))
             exp_z = float(totals.get("export_1", totals.get("export", 0)))
             init_z = init_l1
         else:
-            bi_z = get_meter_baseline(opts, "import_2", meter_id=mid, serial=ser, default=bi)
-            be_z = get_meter_baseline(opts, "export_2", meter_id=mid, serial=ser, default=be)
+            bi_z = get_meter_baseline(
+                opts, "import_2", meter_id=mid, serial=ser, default=bi
+            )
+            be_z = get_meter_baseline(
+                opts, "export_2", meter_id=mid, serial=ser, default=be
+            )
             imp_z = float(totals.get("import_2", 0))
             exp_z = float(totals.get("export_2", 0))
             init_z = init_l2
@@ -522,7 +609,15 @@ class EnergaBankPlnSensor(CoordinatorEntity, SensorEntity):
     RCE fetched from PSE or manual input, ×1.23 (VAT on energy sold).
     """
 
-    def __init__(self, coordinator, meter_id: str, device_info: DeviceInfo, entry: ConfigEntry, has_zones: bool = False, serial: str = "") -> None:
+    def __init__(
+        self,
+        coordinator,
+        meter_id: str,
+        device_info: DeviceInfo,
+        entry: ConfigEntry,
+        has_zones: bool = False,
+        serial: str = "",
+    ) -> None:
         super().__init__(coordinator)
         self._meter_id = meter_id
         self._serial = serial
@@ -553,17 +648,31 @@ class EnergaBankPlnSensor(CoordinatorEntity, SensorEntity):
             rce = float(coord_rce)
         else:
             rce = float(opts.get(CONF_BANK_RCE_PRICE, DEFAULT_BANK_RCE_PRICE))
-        initial = get_meter_initial_bank(opts, "pln", meter_id=mid, serial=ser, default=DEFAULT_BANK_INITIAL_PLN)
+        initial = get_meter_initial_bank(
+            opts, "pln", meter_id=mid, serial=ser, default=DEFAULT_BANK_INITIAL_PLN
+        )
 
-        bi = get_meter_baseline(opts, "import", meter_id=mid, serial=ser, default=DEFAULT_BALANCE_BASELINE)
-        be = get_meter_baseline(opts, "export", meter_id=mid, serial=ser, default=DEFAULT_BALANCE_BASELINE)
+        bi = get_meter_baseline(
+            opts, "import", meter_id=mid, serial=ser, default=DEFAULT_BALANCE_BASELINE
+        )
+        be = get_meter_baseline(
+            opts, "export", meter_id=mid, serial=ser, default=DEFAULT_BALANCE_BASELINE
+        )
 
         if self._has_zones:
             # Per-zone baselines if available
-            bi1 = get_meter_baseline(opts, "import_1", meter_id=mid, serial=ser, default=bi)
-            bi2 = get_meter_baseline(opts, "import_2", meter_id=mid, serial=ser, default=bi)
-            be1 = get_meter_baseline(opts, "export_1", meter_id=mid, serial=ser, default=be)
-            be2 = get_meter_baseline(opts, "export_2", meter_id=mid, serial=ser, default=be)
+            bi1 = get_meter_baseline(
+                opts, "import_1", meter_id=mid, serial=ser, default=bi
+            )
+            bi2 = get_meter_baseline(
+                opts, "import_2", meter_id=mid, serial=ser, default=bi
+            )
+            be1 = get_meter_baseline(
+                opts, "export_1", meter_id=mid, serial=ser, default=be
+            )
+            be2 = get_meter_baseline(
+                opts, "export_2", meter_id=mid, serial=ser, default=be
+            )
 
             imp1 = float(totals.get("import_1", totals.get("import", 0)))
             imp2 = float(totals.get("import_2", 0))
@@ -580,7 +689,9 @@ class EnergaBankPlnSensor(CoordinatorEntity, SensorEntity):
                     p2 = get_price_for_key(opts, "import_2", meter_id=mid, serial=ser)
                     effective_price = (imp1 * p1 + imp2 * p2) / tot_cur
                 else:
-                    effective_price = get_price_for_key(opts, "import", meter_id=mid, serial=ser)
+                    effective_price = get_price_for_key(
+                        opts, "import", meter_id=mid, serial=ser
+                    )
                 net_imp_cost = net_imp * effective_price
             else:
                 net_imp1 = imp1 - bi1
@@ -603,8 +714,17 @@ class EnergaBankPlnSensor(CoordinatorEntity, SensorEntity):
         deposit_remaining = max(0.0, gross_deposit - deposit_applied)
 
         _LOGGER.debug(
-            "BankPln %s: net_imp_cost=%.2f net_exp=%.2f rce=%.5f comp_export=%.2f initial=%.2f deposit_remaining=%.2f net_balance=%.2f",
-            mid, net_imp_cost, net_exp, rce, comp_export, initial, deposit_remaining, net_balance,
+            "BankPln %s: net_imp_cost=%.2f net_exp=%.2f rce=%.5f "
+            "comp_export=%.2f initial=%.2f deposit_remaining=%.2f "
+            "net_balance=%.2f",
+            mid,
+            net_imp_cost,
+            net_exp,
+            rce,
+            comp_export,
+            initial,
+            deposit_remaining,
+            net_balance,
         )
 
         coord_cache = getattr(self.coordinator, "_rce_cache", None)
@@ -627,7 +747,10 @@ class EnergaBankPlnSensor(CoordinatorEntity, SensorEntity):
             "net_financial_balance_pln": round(net_balance, 2),
             "source": "net-billing RCE×1.23 miesięczny (nowy system)",
             "formula": "max(0, initial + export×RCE×1.23 - import×cena_strefa)",
-            "unit": "PLN — depozyt prosumencki (aktywo, nigdy ujemne); bilans netto w atrybucie net_financial_balance_pln",
+            "unit": (
+                "PLN — depozyt prosumencki (aktywo, nigdy ujemne); "
+                "bilans netto w atrybucie net_financial_balance_pln"
+            ),
             "rule_version": "net_billing_fifo_12m_v1",
             "settlement_type": "net_billing_rcem",
             "calculated_at": datetime.now(timezone.utc).isoformat(),
@@ -636,7 +759,9 @@ class EnergaBankPlnSensor(CoordinatorEntity, SensorEntity):
             from datetime import date as _date
 
             _today = _date.today()
-            attrs["deposit_valid_until"] = deposit_valid_until(_today.year, _today.month).isoformat()
+            attrs["deposit_valid_until"] = deposit_valid_until(
+                _today.year, _today.month
+            ).isoformat()
             attrs["refund_cap_note"] = (
                 "Niewykorzystany depozyt zwracany po 12 m-cach max 20% (RCEm) "
                 "/ 30% (RCE od 01.02.2025), do końca 13. miesiąca (Dz.U. 1847)."
@@ -655,13 +780,18 @@ class EnergaBankPlnSensor(CoordinatorEntity, SensorEntity):
         if self._has_zones:
             price1 = get_price_for_key(opts, "import_1", meter_id=mid, serial=ser)
             price2 = get_price_for_key(opts, "import_2", meter_id=mid, serial=ser)
-            attrs.update({
-                "price_1": price1,
-                "price_2": price2,
-                "import_1": round(float(totals.get("import_1", 0)), 2),
-                "import_2": round(float(totals.get("import_2", 0)), 2),
-                "per_strefa_note": "L1 droga ×1.30 / L2 tania ×0.65 — koszt liczony per strefa",
-            })
+            attrs.update(
+                {
+                    "price_1": price1,
+                    "price_2": price2,
+                    "import_1": round(float(totals.get("import_1", 0)), 2),
+                    "import_2": round(float(totals.get("import_2", 0)), 2),
+                    "per_strefa_note": (
+                        "L1 droga ×1.30 / L2 tania ×0.65 — koszt liczony "
+                        "per strefa"
+                    ),
+                }
+            )
         self._attr_extra_state_attributes = attrs
 
         return round(deposit_remaining, 2)
@@ -679,7 +809,14 @@ class EnergaBankLevelSensor(CoordinatorEntity, SensorEntity):
     device_class BATTERY + % unit: renders as a battery gauge in HA.
     """
 
-    def __init__(self, coordinator, meter_id: str, device_info: DeviceInfo, entry: ConfigEntry, serial: str = "") -> None:
+    def __init__(
+        self,
+        coordinator,
+        meter_id: str,
+        device_info: DeviceInfo,
+        entry: ConfigEntry,
+        serial: str = "",
+    ) -> None:
         super().__init__(coordinator)
         self._meter_id = meter_id
         self._entry = entry
@@ -696,7 +833,9 @@ class EnergaBankLevelSensor(CoordinatorEntity, SensorEntity):
     def native_value(self):
         opts = self._entry.options
         try:
-            coeff = float(opts.get(CONF_PROSUMER_COEFFICIENT, DEFAULT_PROSUMER_COEFFICIENT))
+            coeff = float(
+                opts.get(CONF_PROSUMER_COEFFICIENT, DEFAULT_PROSUMER_COEFFICIENT)
+            )
         except (ValueError, TypeError):
             coeff = DEFAULT_PROSUMER_COEFFICIENT
         if coeff < 0.7:
@@ -739,9 +878,14 @@ class EnergaBankFlowSensor(CoordinatorEntity, RestoreEntity, SensorEntity):
     """
 
     def __init__(
-        self, coordinator, meter_id: str, device_info: DeviceInfo,
-        entry: ConfigEntry, has_zones: bool = False,
-        direction: str = "charge", serial: str = "",
+        self,
+        coordinator,
+        meter_id: str,
+        device_info: DeviceInfo,
+        entry: ConfigEntry,
+        has_zones: bool = False,
+        direction: str = "charge",
+        serial: str = "",
     ) -> None:
         super().__init__(coordinator)
         self._meter_id = meter_id
@@ -751,9 +895,7 @@ class EnergaBankFlowSensor(CoordinatorEntity, RestoreEntity, SensorEntity):
         self._direction = direction
         self._flows = FlowAccumulator()
         is_charge = direction == "charge"
-        self._attr_name = (
-            "Bank Ładowanie" if is_charge else "Bank Rozładowanie"
-        )
+        self._attr_name = "Bank Ładowanie" if is_charge else "Bank Rozładowanie"
         self._attr_unique_id = f"energa_{meter_id}_bank_{direction}"
         self._attr_has_entity_name = True
         self._attr_state_class = SensorStateClass.TOTAL_INCREASING
@@ -772,6 +914,7 @@ class EnergaBankFlowSensor(CoordinatorEntity, RestoreEntity, SensorEntity):
         try:
             from homeassistant.components.recorder import get_instance
             from homeassistant.components.recorder.statistics import get_last_statistics
+
             last_stat = await get_instance(self.hass).async_add_executor_job(
                 get_last_statistics, self.hass, 1, self.entity_id, True, {"sum"}
             )
@@ -782,7 +925,12 @@ class EnergaBankFlowSensor(CoordinatorEntity, RestoreEntity, SensorEntity):
         except Exception:
             pass
         last = await self.async_get_last_state()
-        if last is not None and last.state not in (None, "unknown", "unavailable", "none"):
+        if last is not None and last.state not in (
+            None,
+            "unknown",
+            "unavailable",
+            "none",
+        ):
             try:
                 candidates.append(float(last.state))
             except (ValueError, TypeError):
@@ -804,5 +952,3 @@ class EnergaBankFlowSensor(CoordinatorEntity, RestoreEntity, SensorEntity):
         and multi-megawatt spikes on the Energy Dashboard battery section.
         """
         return None
-
-

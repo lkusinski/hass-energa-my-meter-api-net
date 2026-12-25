@@ -23,10 +23,10 @@ class IntervalReading:
     meter_id: str
     register: str
     interval_start_utc: datetime
-    resolution: str = "1h"                  # "15min", "1h", "1d"
+    resolution: str = "1h"  # "15min", "1h", "1d"
     import_kwh: Decimal = Decimal("0.0")
     export_kwh: Decimal = Decimal("0.0")
-    quality: str = "ok"                     # "ok", "estimated", "missing", "uncertain"
+    quality: str = "ok"  # "ok", "estimated", "missing", "uncertain"
     source: str = "energa"
     revision: int = 1
     observation_id: str | None = None
@@ -35,7 +35,10 @@ class IntervalReading:
     def event_key(self) -> str:
         """Deterministic event key for deduplication and event identification."""
         dt_str = self.interval_start_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
-        return f"{self.source}:{self.ppe_id}:{self.meter_id}:{self.register}:{dt_str}:{self.resolution}"
+        return (
+            f"{self.source}:{self.ppe_id}:{self.meter_id}:"
+            f"{self.register}:{dt_str}:{self.resolution}"
+        )
 
 
 @dataclass(frozen=True)

@@ -11,20 +11,33 @@ CONF_EXPORT_PRICE = "export_price"  # PLN/kWh for production compensation
 CONF_IMPORT_PRICE_1 = "import_price_1"  # PLN/kWh zone 1 / peak (G12w)
 CONF_IMPORT_PRICE_2 = "import_price_2"  # PLN/kWh zone 2 / off-peak (G12w)
 CONF_PROSUMER_COEFFICIENT = "prosumer_coefficient"  # Net billing coefficient (0.0-1.0)
-CONF_BALANCE_BASELINE_IMPORT = "balance_baseline_import"  # Meter import reading at period start (kWh)
-CONF_BALANCE_BASELINE_EXPORT = "balance_baseline_export"  # Meter export reading at period start (kWh)
-CONF_BANK_RCE_PRICE = "bank_rce_price"  # PLN/kWh for net-billing (RCE/RCEm, e.g. 0.26288 for 07.2026)
-CONF_BANK_INITIAL_KWH = "bank_initial_kwh"  # Initial kWh bank for old prosumer (e.g. 1358 from the 06.2026 invoice)
-CONF_BANK_INITIAL_KWH_L1 = "bank_initial_kwh_l1"  # Initial kWh bank for zone 1 / peak (e.g. 752 from 06.2026 invoice)
-CONF_BANK_INITIAL_KWH_L2 = "bank_initial_kwh_l2"  # Initial kWh bank for zone 2 / off-peak (e.g. 606 from 06.2026 invoice)
-CONF_BANK_INITIAL_PLN = "bank_initial_pln"  # Initial PLN bank for new prosumer (e.g. 0.0 on 01.08.2026 after the 07.2026 settlement)
+CONF_BALANCE_BASELINE_IMPORT = (
+    "balance_baseline_import"  # Meter import reading at period start (kWh)
+)
+CONF_BALANCE_BASELINE_EXPORT = (
+    "balance_baseline_export"  # Meter export reading at period start (kWh)
+)
+CONF_BANK_RCE_PRICE = (
+    "bank_rce_price"  # PLN/kWh for net-billing (RCE/RCEm, e.g. 0.26288 for 07.2026)
+)
+# Initial kWh bank for old prosumer (e.g. 1358 from the 06.2026 invoice)
+CONF_BANK_INITIAL_KWH = "bank_initial_kwh"
+# Initial kWh bank for zone 1 / peak (e.g. 752 from 06.2026 invoice)
+CONF_BANK_INITIAL_KWH_L1 = "bank_initial_kwh_l1"
+# Initial kWh bank for zone 2 / off-peak (e.g. 606 from 06.2026 invoice)
+CONF_BANK_INITIAL_KWH_L2 = "bank_initial_kwh_l2"
+# Initial PLN bank for new prosumer
+# (e.g. 0.0 on 01.08.2026 after the 07.2026 settlement)
+CONF_BANK_INITIAL_PLN = "bank_initial_pln"
 # Invoice verification overrides (v1.9.11): the seller prices the generated
 # deposit with a contract-specific rate that is not the PSE RCEm, and the
 # opening balance may be read directly from the invoice. Both are optional;
 # empty/0 means "reconstruct automatically".
 CONF_DEPOSIT_OPEN_PLN = "deposit_open_pln"
 CONF_RCEM_DEPOSIT = "rcem_deposit_pln"
-CONF_INVERTER_ENERGY_ENTITY = "inverter_energy_entity"  # Inverter total/daily energy entity for autoconsumption
+CONF_INVERTER_ENERGY_ENTITY = (
+    "inverter_energy_entity"  # Inverter total/daily energy entity for autoconsumption
+)
 DEFAULT_INVERTER_ENERGY_ENTITY = ""
 
 # Virtual storage & Energy Dashboard presentation modes (v1.6.0)
@@ -94,7 +107,10 @@ CHART_ENDPOINT = "/resources/mchart"
 
 # API headers (iOS app user agent)
 HEADERS = {
-    "User-Agent": "Energa/3.1.2 (pl.energa-operator.mojlicznik; build:1; iOS 16.6.1) Alamofire/5.6.4",
+    "User-Agent": (
+        "Energa/3.1.2 (pl.energa-operator.mojlicznik; build:1; "
+        "iOS 16.6.1) Alamofire/5.6.4"
+    ),
     "Accept": "application/json",
     "Accept-Language": "pl-PL;q=1.0, en-PL;q=0.9",
     "Content-Type": "application/json",
@@ -127,20 +143,34 @@ DEFAULT_RCE_AUTO_FETCH = False
 # Sources (verified 2026-09-04):
 # - Old net-metering (opusty 0.8/0.7): energy valid 12 months from introduction
 #   (counted from last day of introduction month), FIFO oldest-first.
-#   See: energa.pl/dom/strefa-prosumenta/net-metering, enerad.pl/net-metering-system-opustow
-# - New net-billing: deposit valid 12 months from assignment (assigned next calendar
-#   month, x1.23), FIFO oldest-first, refund cap 20% (RCEm) / 30% (RCE since 01.02.2025).
+#   See: energa.pl/dom/strefa-prosumenta/net-metering,
+#   enerad.pl/net-metering-system-opustow
+# - New net-billing: deposit valid 12 months from assignment (assigned next
+#   calendar month, x1.23), FIFO oldest-first, refund cap 20% (RCEm) /
+#   30% (RCE since 01.02.2025).
 #   See: energa.pl/dom/strefa-prosumenta/net-billing, gov.pl 27.12.2024 (Dz.U. 1847)
 # NOTE: a plain calendar reset (Jan 1 / each month) would NOT comply — both systems
 # are rolling 12-month FIFO windows.
-CONF_SETTLEMENT_DATE = "settlement_date"  # YYYY-MM-DD: annual settlement anniversary (old system, e.g. invoice date 2026-06-30)
-CONF_ENABLE_AUTO_SETTLEMENT = "enable_auto_settlement"  # Show settlement/expiry calibration attributes
-CONF_USE_ROLLING_365D = "use_rolling_365d"  # Old system: compute bank from last 365d of statistics (FIFO) instead of lifetime baseline
-DEFAULT_SETTLEMENT_DATE = ""  # empty = anniversary derived from baselines/invoice not set; attributes show validity note only
+# YYYY-MM-DD: annual settlement anniversary
+# (old system, e.g. invoice date 2026-06-30)
+CONF_SETTLEMENT_DATE = "settlement_date"
+CONF_ENABLE_AUTO_SETTLEMENT = (
+    "enable_auto_settlement"  # Show settlement/expiry calibration attributes
+)
+# Old system: compute bank from last 365d of statistics (FIFO)
+# instead of lifetime baseline
+CONF_USE_ROLLING_365D = "use_rolling_365d"
+# empty = anniversary derived from baselines/invoice not set;
+# attributes show validity note only
+DEFAULT_SETTLEMENT_DATE = ""
 DEFAULT_ENABLE_AUTO_SETTLEMENT = True
 DEFAULT_USE_ROLLING_365D = False
-ROLLING_MIN_COVERAGE_DAYS = 300  # minimum statistics coverage to trust rolling 365d mode
-FIFO_MIN_COVERAGE_MONTHS = 3  # minimum months with flows for graceful estimation (v1.3.4, formerly 11)
+ROLLING_MIN_COVERAGE_DAYS = (
+    300  # minimum statistics coverage to trust rolling 365d mode
+)
+FIFO_MIN_COVERAGE_MONTHS = (
+    3  # minimum months with flows for graceful estimation (v1.3.4, formerly 11)
+)
 
 
 def get_price_for_key(
@@ -269,4 +299,3 @@ def get_meter_initial_bank(
         except (ValueError, TypeError):
             pass
     return float(default)
-

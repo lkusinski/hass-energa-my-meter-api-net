@@ -15,11 +15,13 @@ from custom_components.energa_mobile.sensor import (
 
 
 def test_statistics_sensor_offline_restart_no_zero_emission():
-    """Verify statistics sensor does not emit zero or reset sum when coordinator has no data."""
+    """Verify statistics sensor does not emit zero/reset sum when offline."""
     coordinator_mock = MagicMock()
     coordinator_mock.data = None  # Offline / no connection
     coordinator_mock.get_hourly_stats.return_value = None
-    coordinator_mock.get_pre_fetched_stats.return_value = {"sensor.test": {"sum": 150.0, "start": None}}
+    coordinator_mock.get_pre_fetched_stats.return_value = {
+        "sensor.test": {"sum": 150.0, "start": None}
+    }
 
     entry_mock = MagicMock()
     entry_mock.entry_id = "test_entry"
@@ -68,7 +70,7 @@ def test_bank_kwh_sensor_offline_returns_none_not_zero():
 
 
 def test_current_bill_sensor_offline_returns_none_not_zero():
-    """Verify MTD bill sensor returns None when offline instead of displaying 0.00 zł."""
+    """Verify MTD bill sensor returns None when offline instead of 0.00 zł."""
     coordinator_mock = MagicMock()
     coordinator_mock.data = None
     coordinator_mock._mtd = {}
