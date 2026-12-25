@@ -1,5 +1,33 @@
 # Changelog
 
+## v1.9.14-beta.5 (2026-12-25) — testowe: NEW! godzinowa wycena RCE (eksperymentalna) + atrybucja lkusinski
+
+Wydanie **testowe** (pre-release). Scalono otwartą gałąź `feature/issue-12-hourly-rce`
+do `main`, dodano wyraźne oznaczenie **NEW!** dla eksperymentalnej wyceny godzinowej
+RCE oraz uzupełniono licencję o autora wersji PRO. Bez zmian schematu encji i bez
+zmiany domyślnego rozliczenia miesięcznego RCEm.
+
+- **🆕 NEW! (wersja testowa) — godzinowa wycena eksportu/depozytu wg RCE (issue #12).**
+  Do `main` wciągnięto fazę 0 z gałęzi `feature/issue-12-hourly-rce`:
+  `core/settlement/hourly_rce.py` (salda ujemne per strefa, dopasowanie eksportu do
+  cen RCE dla dowolnych interwałów 15-min/godzinowych, reguła RCE ujemne = 0,
+  zaokrąglenia fakturowe depozytu, wykrywanie braków pokrycia) oraz
+  `aggregate_rce_hourly()` w `adapters/pse/rce_client.py` (ważone uśrednianie
+  15-min do pełnych godzin UTC). Funkcja jest oznaczona jako **NEW! / testowa**
+  w opcjach integracji (opis ceny energii) oraz w atrybutach sensorów RCEm/RCE
+  (`feature_label: "NEW!"`, `feature_note`). Domyślny tryb miesięczny RCEm
+  pozostaje bez zmian — kolejne fazy (integracja z `verify_period`, sensorami
+  i cache historycznym RCE) są w planie `docs/PLAN_RCE_HOURLY_ISSUE12.md`.
+- **Atrybucja i licencja:** `LICENSE.md` zawiera teraz obok `ergo5` również
+  `Copyright (c) 2025-2026 Łukasz Kusiński (lkusinski)`; README doprecyzowuje
+  autorstwo wersji PRO.
+- **Porządki w gałęziach:** `feature/issue-12-hourly-rce` zaktualizowana i scalona
+  z `main`; nieaktualna gałąź `feature/hide-technical-stats-sensors` (zmiany już
+  w `main` od v1.9.8) oraz scalona `fix/completeness-polish-holidays` usunięte
+  z origin.
+- **Testy:** **888 passed, 1 skipped** (11 testów `tests/test_hourly_rce.py`),
+  ruff `E,F,I,B` czysty bez wyjątków (w tym E501).
+
 ## v1.9.14-beta.4 (2026-12-25) — testowe: kompletność okresu uwzględnia polskie święta
 
 Wydanie **testowe** (pre-release). Zawiera poprawkę oceny kompletności danych

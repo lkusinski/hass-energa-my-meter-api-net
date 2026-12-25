@@ -8,9 +8,9 @@
 [![HACS](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://github.com/hacs/integration)
 ![API](https://img.shields.io/badge/data_source-Native_REST_API-blue)
 ![Architecture](https://img.shields.io/badge/storage-SQLite_WAL_Canonical-green)
-![Tests](https://img.shields.io/badge/tests-877_passed-brightgreen)
+![Tests](https://img.shields.io/badge/tests-888_passed-brightgreen)
 
-**Najnowsze wydanie: [v1.9.14-beta.4](https://github.com/lkusinski/hass-energa-my-meter-api-net/releases/tag/v1.9.14-beta.4) (testowe)** — kompletność okresu uwzględnia polskie święta ustawowe jak weekend (wspólny moduł `core/holidays.py` z logiką taryf), wraz z kompletnością godzinową canonical i auto-naprawą luk (#15, #16), nową ikoną integracji oraz poprawką akcyzy net-billing (różnica zaokrąglonych kWh per strefa — faktura 11.2026 co do grosza: 427,18 / 67,22 / 359,96 zł). Stabilne pozostają: [v1.9.13](https://github.com/lkusinski/hass-energa-my-meter-api-net/releases/tag/v1.9.13), [v1.9.12](https://github.com/lkusinski/hass-energa-my-meter-api-net/releases/tag/v1.9.12), [v1.9.11](https://github.com/lkusinski/hass-energa-my-meter-api-net/releases/tag/v1.9.11) i [v1.9.7](https://github.com/lkusinski/hass-energa-my-meter-api-net/releases/tag/v1.9.7). Skąd ±0,66 zł vs faktura: [docs/ROZNICA_L2_OSD.md](docs/ROZNICA_L2_OSD.md). Migracja z ergo5: [docs/MIGRACJA_ergo5.md](docs/MIGRACJA_ergo5.md).
+**Najnowsze wydanie: [v1.9.14-beta.5](https://github.com/lkusinski/hass-energa-my-meter-api-net/releases/tag/v1.9.14-beta.5) (testowe)** — scalenie gałęzi `feature/issue-12-hourly-rce`: **NEW! (wersja testowa)** godzinowa wycena eksportu/depozytu wg RCE (silnik 15-min/godzinowy, RCE ujemne = 0, zaokrąglenia fakturowe) + atrybucja `lkusinski` w `LICENSE.md`; wcześniej w serii beta.4: kompletność okresu uwzględnia polskie święta jak weekend (`core/holidays.py`), kompletność godzinowa canonical i auto-naprawa luk (#15, #16), nowa ikona integracji oraz poprawka akcyzy net-billing (faktura 11.2026 co do grosza: 427,18 / 67,22 / 359,96 zł). Stabilne pozostają: [v1.9.13](https://github.com/lkusinski/hass-energa-my-meter-api-net/releases/tag/v1.9.13), [v1.9.12](https://github.com/lkusinski/hass-energa-my-meter-api-net/releases/tag/v1.9.12), [v1.9.11](https://github.com/lkusinski/hass-energa-my-meter-api-net/releases/tag/v1.9.11) i [v1.9.7](https://github.com/lkusinski/hass-energa-my-meter-api-net/releases/tag/v1.9.7). Skąd ±0,66 zł vs faktura: [docs/ROZNICA_L2_OSD.md](docs/ROZNICA_L2_OSD.md). Migracja z ergo5: [docs/MIGRACJA_ergo5.md](docs/MIGRACJA_ergo5.md).
 
 > [!TIP]
 > ### 📬 Masz fakturę Energi? Podziel się danymi — pomożesz rozwijać integrację
@@ -331,6 +331,7 @@ Rozróżnienie następuje automatycznie na podstawie współczynnika prosumencki
 
 ---
 
-## 📄 Licencja
+## 📄 Licencja i autorzy
 
 Projekt dystrybuowany na warunkach licencji MIT. Szczegóły w pliku [LICENSE.md](LICENSE.md).
+Prawa autorskie: **ergo5** (bazowa integracja) oraz **Łukasz Kusiński (lkusinski)** (wersja PRO).
