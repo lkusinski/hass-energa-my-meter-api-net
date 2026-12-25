@@ -15,94 +15,15 @@ import logging
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
-from enum import Enum
 from typing import Sequence
 
+from ..core.holidays import DayType, get_day_type
+from ..core.holidays import compute_easter as compute_easter
+from ..core.holidays import is_polish_holiday as is_polish_holiday
 from ..core.readings.models import IntervalReading
 from ..tariff import compute_bill, fees_from_options
 
 _LOGGER = logging.getLogger(__name__)
-
-
-class DayType(str, Enum):
-    """Classification of day for energy consumption profiling."""
-
-    WEEKDAY = "weekday"
-    WEEKEND = "weekend"
-
-
-def compute_easter(year: int) -> date:
-    """Compute Gregorian Easter Sunday using the Meeus/Jones/Butcher algorithm.
-
-    Valid for all years in the Gregorian calendar.
-    """
-    a = year % 19
-    b = year // 100
-    c = year % 100
-    d = b // 4
-    e = b % 4
-    f = (b + 8) // 25
-    g = (b - f + 1) // 3
-    h = (19 * a + b - d - g + 15) % 30
-    i = c // 4
-    k = c % 4
-    l_val = (32 + 2 * e + 2 * i - h - k) % 7
-    m = (a + 11 * h + 22 * l_val) // 451
-    month = (h + l_val - 7 * m + 114) // 31
-    day = ((h + l_val - 7 * m + 114) % 31) + 1
-    return date(year, month, day)
-
-
-def is_polish_holiday(d: date) -> bool:
-    """Check whether a date is a statutory public holiday in Poland (Dni wolne od pracy).
-
-    Statutory holidays under the Act of 18 January 1951 on Public Holidays:
-    - 1 Jan (Nowy Rok)
-    - 6 Jan (Trzech Króli)
-    - Easter Sunday (Wielkanoc)
-    - Easter Monday (Poniedziałek Wielkanocny)
-    - 1 May (Święto Pracy)
-    - 3 May (Święto Konstytucji 3 Maja)
-    - Pentecost / Whit Sunday (Zielone Świątki - Easter + 49 days, always Sunday)
-    - Corpus Christi (Boże Ciało - Easter + 60 days)
-    - 15 Aug (Wniebowzięcie NMP / Święto Wojska Polskiego)
-    - 1 Nov (Wszystkich Świętych)
-    - 11 Nov (Święto Niepodległości)
-    - 25 Dec (Boże Narodzenie 1. dzień)
-    - 26 Dec (Boże Narodzenie 2. dzień)
-    """
-    # 1. Fixed-date holidays
-    fixed = {
-        (1, 1),
-        (1, 6),
-        (5, 1),
-        (5, 3),
-        (8, 15),
-        (11, 1),
-        (11, 11),
-        (12, 25),
-        (12, 26),
-    }
-    if (d.month, d.day) in fixed:
-        return True
-
-    # 2. Moveable Easter-based holidays
-    easter = compute_easter(d.year)
-    easter_monday = easter + timedelta(days=1)
-    whit_sunday = easter + timedelta(days=49)
-    corpus_christi = easter + timedelta(days=60)
-
-    if d in (easter, easter_monday, whit_sunday, corpus_christi):
-        return True
-
-    return False
-
-
-def get_day_type(d: date) -> DayType:
-    """Return DayType.WEEKEND for Saturdays, Sundays, and Polish holidays; WEEKDAY otherwise."""
-    if d.weekday() in (5, 6) or is_polish_holiday(d):
-        return DayType.WEEKEND
-    return DayType.WEEKDAY
 
 
 def determine_tariff_zone(tariff_code: str, dt_local: datetime) -> int:

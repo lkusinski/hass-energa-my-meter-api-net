@@ -109,6 +109,45 @@ class TestEvaluateCompleteness:
         assert result["state"] == STATE_COMPLETE
         assert result["missing_days"] == []
 
+    def test_holiday_without_readings_is_not_missing(self):
+        # 2026-12-25 = Friday, Boże Narodzenie (statutory holiday).
+        result = evaluate_completeness(
+            period_start="2026-12-25",
+            period_end="2026-12-25",
+            hourly_by_zone={},
+            registers=["import_1"],
+            source_checked="recorder",
+            tz=UTC,
+        )
+        assert result["state"] == STATE_COMPLETE
+        assert result["missing_days"] == []
+
+    def test_moveable_holiday_without_readings_is_not_missing(self):
+        # 2026-06-04 = Thursday, Boże Ciało (Easter + 60 days).
+        result = evaluate_completeness(
+            period_start="2026-06-04",
+            period_end="2026-06-04",
+            hourly_by_zone={},
+            registers=["import_1"],
+            source_checked="recorder",
+            tz=UTC,
+        )
+        assert result["state"] == STATE_COMPLETE
+        assert result["missing_days"] == []
+
+    def test_regular_weekday_without_readings_is_still_missing(self):
+        # 2026-12-24 = Thursday, a regular working day.
+        result = evaluate_completeness(
+            period_start="2026-12-24",
+            period_end="2026-12-24",
+            hourly_by_zone={},
+            registers=["import_1"],
+            source_checked="recorder",
+            tz=UTC,
+        )
+        assert result["state"] == STATE_INCOMPLETE
+        assert result["missing_days"] == ["2026-12-24"]
+
     def test_missing_dates_is_unknown(self):
         result = unknown_result(period_start=None, period_end="2026-08-31")
         assert result["state"] == STATE_UNKNOWN

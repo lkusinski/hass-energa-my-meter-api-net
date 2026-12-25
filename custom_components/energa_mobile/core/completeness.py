@@ -13,15 +13,18 @@ whether the period is fully covered:
     The period bounds are not set (or are invalid), so nothing can be judged.
 
 The module deliberately has **no Home Assistant imports** (mirroring
-``core.verification``) so the logic stays unit-testable. Weekends are never
-counted as missing: a Saturday/Sunday without a reading must not turn a valid
-period into a false ``incomplete`` (the meter may genuinely have no load, or
-the API may only publish weekday rows).
+``core.verification``) so the logic stays unit-testable. Weekends and Polish
+statutory holidays are never counted as missing: a Saturday/Sunday/holiday
+without a reading must not turn a valid period into a false ``incomplete``
+(the meter may genuinely have no load, or the API may only publish weekday
+rows).
 """
 
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta, timezone
+
+from .holidays import is_non_working_day
 
 STATE_COMPLETE = "complete"
 STATE_INCOMPLETE = "incomplete"
@@ -209,10 +212,11 @@ def evaluate_completeness(
     active = [register for register in required if covered_by_register[register]]
 
     # A day is available when any active register has a reading for it, or it
-    # is a weekend (never treated as missing).
+    # is a non-working day (weekend or Polish statutory holiday, never treated
+    # as missing).
     available = set()
     for day in expected:
-        if day.weekday() >= 5:
+        if is_non_working_day(day):
             available.add(day)
             continue
         if any(day in covered_by_register[register] for register in active):
