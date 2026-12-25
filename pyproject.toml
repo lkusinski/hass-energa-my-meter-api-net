@@ -5,3 +5,10 @@ requires-python = ">=3.12"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
+
+# Keep `ruff check ... --select E,F,I,B` aligned with CI (.github/workflows/tests.yml),
+# which ignores E501 (long HTML/string/docstring lines). The CLI --select flag
+# overrides lint.ignore, hence the per-file ignore. E402 in tests/conftest.py is
+# handled inline because HA modules must be mocked before the import.
+[tool.ruff.lint.per-file-ignores]
+"**/*.py" = ["E501"]

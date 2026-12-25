@@ -1,7 +1,10 @@
 """Shared fixtures for Energa integration tests."""
 
 import sys
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
+
+import aiohttp
+import pytest
 
 # Mock homeassistant modules so we can import integration code
 # without installing the full homeassistant package
@@ -143,13 +146,8 @@ class _RestoreEntity:
     pass
 restore_mod.RestoreEntity = _RestoreEntity
 
-# Now safe to import
-from unittest.mock import AsyncMock
-
-import aiohttp
-import pytest
-
-from custom_components.energa_mobile.api import EnergaAPI
+# Now safe to import (Home Assistant modules are mocked above)
+from custom_components.energa_mobile.api import EnergaAPI  # noqa: E402
 
 
 @pytest.fixture
