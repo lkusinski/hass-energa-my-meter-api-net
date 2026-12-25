@@ -127,7 +127,7 @@
       },
       "prices": {
         "title": "Energy Prices",
-        "description": "Set full energy prices for cost calculation in Energy Panel. IMPORTANT: Enter total variable cost per 1 kWh gross (active energy + variable distribution + taxes/VAT), so Energy Panel accurately tracks invoice costs.",
+        "description": "Set full energy prices for cost calculation in Energy Panel. IMPORTANT: Enter total variable cost per 1 kWh gross (active energy + variable distribution + taxes/VAT), so Energy Panel accurately tracks invoice costs.\n\n🆕 NEW! Hourly RCE export/deposit valuation is experimental (test version).",
         "data": {
           "import_price": "Total gross price per kWh (active energy + variable distribution + VAT) [PLN]",
           "import_price_1": "Total gross price per kWh Zone 1 (Peak / Day — active + distribution) [PLN]",

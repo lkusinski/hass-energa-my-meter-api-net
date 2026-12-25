@@ -221,6 +221,11 @@ class EnergaRceSensor(CoordinatorEntity, SensorEntity):
             "method_note": (
                 "Oficjalne RCEm (średnia ważona PSE); fallback: zwykła średnia RCE"
             ),
+            "feature_label": "NEW!",
+            "feature_note": (
+                "Godzinowa wycena eksportu/depozytu wg RCE — funkcja testowa "
+                "(eksperymentalna)"
+            ),
         }
 
 
@@ -287,8 +292,13 @@ class PseRceDynamicPriceSensor(CoordinatorEntity, SensorEntity):
                     "Wartość brutto (z VAT 23%) — wycena depozytu prosumenckiego "
                     "zgodnie z art. 4b ustawy OZE"
                 ),
+                "feature_label": "NEW!",
+                "feature_note": (
+                    "Godzinowa wycena eksportu/depozytu wg RCE — funkcja testowa "
+                    "(eksperymentalna)"
+                ),
             }
-        return {"source": "brak danych"}
+        return {"source": "brak danych", "feature_label": "NEW!"}
 
 
 class PseRceArbitrageSpreadSensor(CoordinatorEntity, SensorEntity):

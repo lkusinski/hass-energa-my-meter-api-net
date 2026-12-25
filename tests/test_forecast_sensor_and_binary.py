@@ -371,6 +371,8 @@ def test_dynamic_rce_and_spread_sensors(mock_entry):
     assert price_sensor.extra_state_attributes["price_netto_pln_kwh"] == 0.450
     assert price_sensor.extra_state_attributes["price_brutto_pln_kwh"] == 0.5535
     assert price_sensor.extra_state_attributes["resolution"] == "15M"
+    assert price_sensor.extra_state_attributes["feature_label"] == "NEW!"
+    assert "testowa" in price_sensor.extra_state_attributes["feature_note"]
 
     # Arbitrage spread sensor
     plan_mock = MagicMock()

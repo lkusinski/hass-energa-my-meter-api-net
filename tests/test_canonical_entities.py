@@ -165,6 +165,7 @@ class TestCanonicalSensorNames:
         assert sensor._attr_has_entity_name is True
         assert sensor._attr_device_info == mock_device_info
         assert "(" not in sensor._attr_name
+        assert sensor.extra_state_attributes["feature_label"] == "NEW!"
 
     def test_bill_forecast_sensor(self, mock_coordinator, mock_device_info, mock_entry):
         sensor = EnergaBillForecastSensor(

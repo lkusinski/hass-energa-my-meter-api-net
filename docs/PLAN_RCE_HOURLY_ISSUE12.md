@@ -1,6 +1,7 @@
 # Issue #12 — sprzedaż energii i depozyt net-billing wg godzinowego RCE
 
-Status: **w trakcie (Faza 0/1)** — gałąź `feature/issue-12-hourly-rce`.
+Status: **Faza 0 scalona do `main` — NEW! (wersja testowa / eksperymentalna)**.
+Kolejne fazy (integracja z `verify_period`, sensorami i cache RCE) pozostają w planie.
 
 ## Ustalenia z oficjalnych źródeł (research 2026-12-22)
 

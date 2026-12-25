@@ -59,6 +59,7 @@
   * Automatyczne pobieranie oficjalnych cen rynkowych **RCEm** publikowanych przez **PSE** (~11. dnia każdego miesiąca).
   * Wyliczanie salda depozytu z uwzględnieniem noweli ustawy o OZE (mnożnik 1.23).
   * Ścisłe odliczanie depozytu od energii czynnej brutto (z wyłączeniem opłaty handlowej i dystrybucyjnej, zgodnie z rzeczywistymi fakturami OSD).
+  * 🆕 **NEW! (funkcja testowa / eksperymentalna):** silnik godzinowej wyceny eksportu i depozytu wg RCE (`core/settlement/hourly_rce.py`) — dopasowanie eksportu do cen PSE (15-min/godzinowych), reguła RCE ujemne = 0 oraz zaokrąglenia depozytu z faktur. Domyślne rozliczenie miesięczne RCEm pozostaje bez zmian.
 * ☀️ **Silnik Autokonsumpcji PV i Realnego Zużycia Domu (Hour-by-Hour Alignment):**
   * Eliminacja pozornej „100% autokonsumpcji” wynikającej z opóźnień OSD Mój Licznik (3–24h) względem falownika PV.
   * Precyzyjne dopasowanie godzinowe produkcji PV i wskazań licznika w zamkniętych interwałach czasowych.

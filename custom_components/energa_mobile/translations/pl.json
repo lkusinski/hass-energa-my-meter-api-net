@@ -127,7 +127,7 @@
       },
       "prices": {
         "title": "Ceny Energii",
-        "description": "Ustaw pełne ceny energii do kalkulacji kosztów w Panelu Energia. WAŻNE: Podaj całkowity koszt zmienny 1 kWh brutto (cena energii czynnej + opłaty dystrybucyjne zmienne + VAT 23%), aby wykresy w Panelu Energia prawidłowo odzwierciedlały realne rachunki.",
+        "description": "Ustaw pełne ceny energii do kalkulacji kosztów w Panelu Energia. WAŻNE: Podaj całkowity koszt zmienny 1 kWh brutto (cena energii czynnej + opłaty dystrybucyjne zmienne + VAT 23%), aby wykresy w Panelu Energia prawidłowo odzwierciedlały realne rachunki.\n\n🆕 NEW! Godzinowa wycena eksportu/depozytu wg RCE jest eksperymentalna (wersja testowa).",
         "data": {
           "import_price": "Pełna cena za kWh brutto (energia czynna + dystrybucja zmienna + VAT) [PLN]",
           "import_price_1": "Pełna cena za kWh strefa 1 (Dzień / szczyt — energia + dystrybucja brutto) [PLN]",
