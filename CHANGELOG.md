@@ -1,5 +1,29 @@
 # Changelog
 
+## v1.9.14-beta.4 (2026-12-25) — testowe: kompletność okresu uwzględnia polskie święta
+
+Wydanie **testowe** (pre-release). Zawiera poprawkę oceny kompletności danych
+względem `v1.9.14-beta.3`; bez zmian schematu encji i bez zmian w logice stref
+ani cen. Aktualizacja z `v1.9.13` lub wcześniejszych `v1.9.14-beta.*` jest
+bezpieczna.
+
+- **Polskie święta ustawowe traktowane jak weekend w kompletności okresu.**
+  `core/completeness.py::evaluate_completeness()` pomijało jako niebrakujące
+  tylko soboty i niedziele (`weekday() >= 5`). Święto wypadające w dzień
+  roboczy — np. 25.12.2026 (piątek, Boże Narodzenie), 11.11 albo Boże Ciało
+  04.06.2026 — bez odczytów trafiało do `missing_days`, mimo że taryfy już
+  rozpoznawały je jako weekend. Teraz święta są traktowane tak samo jak
+  weekendy.
+- **Wspólny kalendarz świąt.** Wydzielono czysty moduł
+  `core/holidays.py` (bez importów Home Assistant) z `DayType`,
+  `compute_easter()`, `is_polish_holiday()`, `is_non_working_day()` i
+  `get_day_type()`. `projections/forecast.py` korzysta z niego i re-eksportuje
+  dotychczasowe symbole (API bez zmian), a `core/completeness.py` używa
+  `is_non_working_day()` — bez duplikowania kalendarza i bez cykli importów.
+- **Testy:** **877 passed, 1 skipped**; dodano 3 przypadki w
+  `tests/test_period_completeness.py` (25.12.2026 i Boże Ciało 04.06.2026 bez
+  odczytów → `complete`; zwykły dzień roboczy 24.12.2026 → `missing`).
+
 ## v1.9.14-beta.3 (2026-12-22) — testowe: akcyza net-billing z różnicy zaokrąglonych kWh per strefa
 
 Wydanie **testowe** (pre-release). Zawiera poprawkę silnika względem
