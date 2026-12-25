@@ -1,5 +1,71 @@
 # Changelog
 
+## v1.9.14 (2026-12-25) — stabilna: kompletność godzinowa canonical, auto-naprawa luk, święta, akcyza net-billing i NEW! godzinowe RCE
+
+Wydanie **stabilne**. Zbiera wszystkie zmiany z serii `v1.9.14-beta.1`–`v1.9.14-beta.5`.
+Aktualizacja z `v1.9.13` jest bezpieczna; bez zmian schematu encji i bez migracji
+danych. Domyślne rozliczenie miesięczne RCEm pozostaje bez zmian.
+
+### Nowości i poprawki
+
+- **Kompletność godzinowa canonical + fallback źródeł (issue #15).**
+  `verify_period` wymaga teraz każdej godziny okresu dla każdego wymaganego rejestru
+  w canonical (UTC, DST-aware 23/24/25 h). Pojedyncza brakująca godzina odrzuca
+  niepełną serię canonical, przechodzi na recorder/API i zwraca ostrzeżenie z listą
+  braków zamiast cicho liczyć rachunek na dziurze.
+- **Automatyczna naprawa luk godzinowych w canonical (issue #16).**
+  `core/canonical_repair.py` codziennie skanuje okno 90 dni, wykrywa brakujące
+  godziny per rejestr i dociąga wyłącznie dni z lukami z API, zapisując odczyty
+  idempotentnie. Zadanie działa w tle i jest anulowane przy unload/shutdown.
+- **Polskie święta ustawowe w kompletności okresu.**
+  Nowy wspólny moduł `core/holidays.py` (bez importów Home Assistant, także stałe
+  i ruchome święta) jest używany zarówno przez taryfy/prognozy, jak i przez
+  `evaluate_completeness()`. Święto w dzień roboczy bez odczytów (np. 25.12.2026,
+  Boże Ciało 04.06.2026, 11.11) nie jest już fałszywie liczone jako `missing`.
+- **Akcyza net-billing z różnicy zaokrąglonych kWh per strefa.**
+  `mtd_invoice_bases()` liczy `max(0, round(gross) − round(plus))` osobno dla L1/L2;
+  faktura Agrestowa 11.2026 jest odtwarzana co do grosza:
+  **347,30 netto / 79,88 VAT / 427,18 brutto / 67,22 depozytu / 359,96 zł do zapłaty**.
+  Audyt historycznych faktur (Agrestowa, Bursztynowa, Wiśniowa, Warzywna, G11) bez regresji.
+- **Nowa ikona integracji (`brand/icon.png`, `brand/icon@2x.png`).**
+  Cyan dom Home Assistant z białą siecią i czerwono-pomarańczowym wirem energii
+  inspirowanym Energą; HACS validation zielona.
+- **🆕 NEW! (wersja testowa / eksperymentalna) — godzinowa wycena eksportu/depozytu wg RCE (issue #12, faza 0).**
+  Dodano czysty silnik `core/settlement/hourly_rce.py` (salda ujemne per strefa,
+  dopasowanie eksportu do RCE dla interwałów 15-min/godzinowych, reguła RCE ujemne = 0,
+  zaokrąglenia fakturowe depozytu, wykrywanie braków pokrycia) oraz
+  `aggregate_rce_hourly()` w `adapters/pse/rce_client.py` (ważone uśrednianie 15-min
+  do pełnych godzin UTC). Funkcja jest oznaczona **NEW!** w opcjach (opis cen energii)
+  i w atrybutach sensorów RCEm/RCE (`feature_label: "NEW!"`, `feature_note`).
+  Domyślny miesięczny RCEm działa jak dotychczas; kolejne fazy są w
+  `docs/PLAN_RCE_HOURLY_ISSUE12.md`.
+- **Licencja i atrybucja.** `LICENSE.md` zawiera obok `ergo5` również
+  `Copyright (c) 2025-2026 Łukasz Kusiński (lkusinski)`.
+- **Higiena kodu.** Pełne formatowanie `ruff format` i czysty
+  `ruff check custom_components/ tests/ --select E,F,I,B` bez wyjątków (także E501).
+
+### Znane ograniczenie danych
+
+Dla faktury **Agrestowa 08.2026 (FES/00045)** kalkulator z API może pokazać
+**~0,66 zł mniej** (773,12 → 772,46 brutto; 615,53 → 614,87 do zapłaty). Różnica to
+wyłącznie ±1 kWh na L2: API daje saldo dodatnie **308,293 kWh** (→ 308), a faktura
+**309 kWh**. Wszystkie przepływy brutto zgadzają się co do 0,001 kWh, a po użyciu
+ilości z faktury wynik zgadza się co do grosza. Szczegóły:
+[`docs/ROZNICA_L2_OSD.md`](docs/ROZNICA_L2_OSD.md).
+
+### 📬 Masz fakturę Energi? Pomożesz rozwijać integrację!
+
+Dzięki realnym, **zanonimizowanym** fakturom OSD (bez danych osobowych, numeru PPE,
+adresu i numeru licznika) możemy weryfikować kolejne taryfy, produkty i przypadki
+brzegowe co do grosza. Jeśli masz nietypową taryfę (G12, G12r, G12as, G13, C11),
+kilka stref, net-metering/net-billing, moc powyżej 10 kW albo fakturę, która nie
+zgadza się z kalkulatorem — **wyślij zanonimizowany skan lub dane na
+[lukasz@lkusinski.pl](mailto:lukasz@lkusinski.pl)** lub opisz przypadek w
+[GitHub Issues](https://github.com/lkusinski/hass-energa-my-meter-api-net/issues).
+Faktury i dane osobowe nie są publikowane.
+
+**Testy:** **888 passed, 1 skipped**; ruff `E,F,I,B` czysty bez wyjątków.
+
 ## v1.9.14-beta.5 (2026-12-25) — testowe: NEW! godzinowa wycena RCE (eksperymentalna) + atrybucja lkusinski
 
 Wydanie **testowe** (pre-release). Scalono otwartą gałąź `feature/issue-12-hourly-rce`
