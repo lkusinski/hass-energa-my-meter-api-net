@@ -33,23 +33,26 @@ from homeassistant.util import dt as dt_util
 from .adapters.pse.models import MarketPriceRecord
 from .api import EnergaAPI
 from .const import (
-    CONF_BANK_INITIAL_KWH,
-    CONF_BANK_INITIAL_KWH_L1,
-    CONF_BANK_INITIAL_KWH_L2,
     CONF_BANK_RCE_PRICE,
     CONF_CREATE_SETTLEMENT_DASHBOARD,
     CONF_DEPOSIT_OPEN_PLN,
     CONF_ENABLE_SYNTHETIC_STORAGE,
     CONF_PROSUMER_COEFFICIENT,
     CONF_RCEM_DEPOSIT,
+    CONF_SETTLEMENT_DATE,
     CONF_VERIFY_PERIOD_END,
     CONF_VERIFY_PERIOD_START,
+    DEFAULT_BANK_INITIAL_KWH,
+    DEFAULT_BANK_INITIAL_KWH_L1,
+    DEFAULT_BANK_INITIAL_KWH_L2,
     DEFAULT_BANK_RCE_PRICE,
     DEFAULT_CREATE_SETTLEMENT_DASHBOARD,
     DEFAULT_ENABLE_SYNTHETIC_STORAGE,
     DEFAULT_PROSUMER_COEFFICIENT,
+    DEFAULT_SETTLEMENT_DATE,
     DOMAIN,
     MAX_HOURLY_KWH,
+    get_meter_initial_bank,
     get_price_for_key,
     get_prosumer_coefficient,
 )
@@ -3197,8 +3200,7 @@ async def _import_meter_history(
                 f"(Import S1: {count_1}, S2: {count_2}, "
                 f"Export S1: {count_exp1}, S2: {count_exp2}).\n\n"
                 f"📊 Pulpit dostępny pod adresem: "
-                f"[/{DEFAULT_URL_PATH}](/{DEFAULT_URL_PATH})"
-                + panel_hint
+                f"[/{DEFAULT_URL_PATH}](/{DEFAULT_URL_PATH})" + panel_hint
             )
         else:
             count_import = await _build_anchored(import_points, "import")
@@ -3233,8 +3235,7 @@ async def _import_meter_history(
                 f"Zaimportowano {total_count} punktów danych "
                 f"(Import: {count_import}, Export: {count_export}).\n\n"
                 f"📊 Pulpit dostępny pod adresem: "
-                f"[/{DEFAULT_URL_PATH}](/{DEFAULT_URL_PATH})"
-                + panel_hint
+                f"[/{DEFAULT_URL_PATH}](/{DEFAULT_URL_PATH})" + panel_hint
             )
 
         _LOGGER.info("History import complete for %s: %d points", serial, total_count)
@@ -3357,7 +3358,7 @@ async def _import_meter_history(
 
         # Synthetic virtual storage backfill
         try:
-            from .settlement import is_export_prosumer
+            from .settlement import is_export_prosumer, parse_settlement_date
             from .synthetic_storage import calculate_synthetic_storage
 
             enable_synth = entry.options.get(
@@ -3445,20 +3446,162 @@ async def _import_meter_history(
                         if b > 0:
                             base_sums[k] = b
 
-                init_b1 = float(entry.options.get(CONF_BANK_INITIAL_KWH_L1, 0.0) or 0.0)
-                init_b2 = float(entry.options.get(CONF_BANK_INITIAL_KWH_L2, 0.0) or 0.0)
-                if not has_zones and init_b1 == 0.0 and init_b2 == 0.0:
-                    init_b1 = float(
-                        entry.options.get(CONF_BANK_INITIAL_KWH, 0.0) or 0.0
-                    )
+                _opts = entry.options or {}
+                settle_raw = ""
+                for _key in (
+                    f"meter_{serial}_{CONF_SETTLEMENT_DATE}",
+                    f"meter_{meter_id}_{CONF_SETTLEMENT_DATE}",
+                    CONF_SETTLEMENT_DATE,
+                ):
+                    _val = str(_opts.get(_key, "") or "").strip()
+                    if _val:
+                        settle_raw = _val
+                        break
+                if not settle_raw:
+                    settle_raw = str(DEFAULT_SETTLEMENT_DATE or "").strip()
+                opening_date = parse_settlement_date(settle_raw)
+
+                init_b1 = get_meter_initial_bank(
+                    _opts,
+                    "kwh_l1",
+                    meter_id=str(meter_id),
+                    serial=str(serial),
+                    default=DEFAULT_BANK_INITIAL_KWH_L1,
+                )
+                init_b2 = get_meter_initial_bank(
+                    _opts,
+                    "kwh_l2",
+                    meter_id=str(meter_id),
+                    serial=str(serial),
+                    default=DEFAULT_BANK_INITIAL_KWH_L2,
+                )
+                init_total = get_meter_initial_bank(
+                    _opts,
+                    "kwh",
+                    meter_id=str(meter_id),
+                    serial=str(serial),
+                    default=DEFAULT_BANK_INITIAL_KWH,
+                )
+                if has_zones:
+                    if init_b1 == 0.0 and init_total > 0.0:
+                        init_b1 = init_total
+                elif init_b1 == 0.0 and init_b2 == 0.0:
+                    init_b1 = init_total
+                    init_b2 = 0.0
+
+                # When a partial history import starts after the invoice month,
+                # replay the recorder's panel flows from the invoice boundary to
+                # first_dt so the opening lots are consumed before the imported
+                # window (instead of pretending 752/606 kWh is still full today).
+                calc_records = synth_records
+                if (
+                    opening_date is not None
+                    and first_dt is not None
+                    and (init_b1 + init_b2) > 0
+                ):
+                    first_local = first_dt.astimezone(TIMEZONE)
+                    if (first_local.year, first_local.month) > (
+                        opening_date.year,
+                        opening_date.month,
+                    ):
+                        oy, om = opening_date.year, opening_date.month
+                        by, bm = (oy + 1, 1) if om == 12 else (oy, om + 1)
+                        boundary_utc = dt_util.as_utc(
+                            datetime(by, bm, 1, tzinfo=TIMEZONE)
+                        )
+                        if has_zones:
+                            ctx_ids = [
+                                f"sensor.energa_{serial}_panel_energia_strefa_1",
+                                f"sensor.energa_{serial}_panel_energia_strefa_2",
+                                f"sensor.energa_{serial}_panel_energia_produkcja_strefa_1",
+                                f"sensor.energa_{serial}_panel_energia_produkcja_strefa_2",
+                            ]
+                        else:
+                            ctx_ids = [
+                                f"sensor.energa_{serial}_panel_energia_zuzycie",
+                                f"sensor.energa_{serial}_panel_energia_produkcja",
+                            ]
+                        ctx_stats = {}
+                        try:
+                            ctx_stats = await get_instance(hass).async_add_executor_job(
+                                functools.partial(
+                                    statistics_during_period,
+                                    hass,
+                                    boundary_utc,
+                                    first_dt,
+                                    ctx_ids,
+                                    "hour",
+                                    None,
+                                    {"state"},
+                                )
+                            )
+                        except Exception as ctx_err:
+                            _LOGGER.debug(
+                                "Synthetic context fetch failed for %s: %s",
+                                serial,
+                                ctx_err,
+                            )
+                        ctx_by_hour: dict = {}
+                        for sid, rows in (ctx_stats or {}).items():
+                            for row in rows or []:
+                                ts = row.get("start")
+                                if ts is None:
+                                    continue
+                                cdt = (
+                                    datetime.fromtimestamp(ts, timezone.utc)
+                                    if isinstance(ts, (int, float))
+                                    else ts
+                                )
+                                if cdt.tzinfo is None:
+                                    cdt = cdt.replace(tzinfo=timezone.utc)
+                                cdt = cdt.astimezone(timezone.utc)
+                                val = float(row.get("state") or 0.0)
+                                slot = ctx_by_hour.setdefault(cdt, {})
+                                if has_zones:
+                                    if sid == ctx_ids[0]:
+                                        slot["import_1"] = val
+                                    elif sid == ctx_ids[1]:
+                                        slot["import_2"] = val
+                                    elif sid == ctx_ids[2]:
+                                        slot["export_1"] = val
+                                    elif sid == ctx_ids[3]:
+                                        slot["export_2"] = val
+                                else:
+                                    if sid == ctx_ids[0]:
+                                        slot["import"] = val
+                                    elif sid == ctx_ids[1]:
+                                        slot["export"] = val
+                        if ctx_by_hour:
+                            if has_zones:
+                                ctx_records = [
+                                    {
+                                        "dt": cdt,
+                                        "import_1": v.get("import_1", 0.0),
+                                        "import_2": v.get("import_2", 0.0),
+                                        "export_1": v.get("export_1", 0.0),
+                                        "export_2": v.get("export_2", 0.0),
+                                    }
+                                    for cdt, v in sorted(ctx_by_hour.items())
+                                ]
+                            else:
+                                ctx_records = [
+                                    {
+                                        "dt": cdt,
+                                        "import": v.get("import", 0.0),
+                                        "export": v.get("export", 0.0),
+                                    }
+                                    for cdt, v in sorted(ctx_by_hour.items())
+                                ]
+                            calc_records = ctx_records + synth_records
 
                 synth_res = calculate_synthetic_storage(
-                    hourly_records=synth_records,
+                    hourly_records=calc_records,
                     coeff=_coeff,
                     has_zones=has_zones,
                     initial_bank_1=init_b1,
                     initial_bank_2=init_b2,
-                    base_sums=base_sums,
+                    base_sums={},
+                    opening_date=opening_date,
                 )
 
                 for k, pts in synth_res.get("series", {}).items():
@@ -3466,14 +3609,19 @@ async def _import_meter_history(
                         "syntetyczny_" if k.startswith("magazyn") else "syntetyczna_"
                     )
                     s_eid = f"sensor.energa_{serial}_{prefix}{k}"
-                    stats = [
-                        {
-                            "start": p["dt"],
-                            "state": p["state"],
-                            "sum": p["sum"],
-                        }
-                        for p in pts
-                    ]
+                    running_sum = float(base_sums.get(k, 0.0) or 0.0)
+                    stats = []
+                    for p in pts:
+                        if first_dt is not None and p["dt"] < first_dt:
+                            continue
+                        running_sum += float(p["state"] or 0.0)
+                        stats.append(
+                            {
+                                "start": p["dt"],
+                                "state": p["state"],
+                                "sum": round(running_sum, 4),
+                            }
+                        )
                     if not stats:
                         continue
                     if recorder_adapter:

@@ -1,5 +1,44 @@
 # Changelog
 
+## v1.9.15-beta.1 (2026-12-27) — testowe: naprawa syntetycznego magazynu energii (kotwica daty faktury + FIFO 12 m-cy)
+
+Wydanie **testowe** (pre-release). Naprawia błąd syntetycznego magazynu Panelu energii,
+przez który przy wyczerpanym banku wirtualnym (np. Wiśniowa 9: bank 0 kWh) Panel dalej
+pokazywał pobór „z magazynu” i zaniżał pobór z sieci.
+
+### Poprawki
+
+- **Kotwiczenie salda otwarcia w dacie faktury (`settlement_date`).**
+  `calculate_synthetic_storage()` przyjmuje `opening_date`; saldo
+  `bank_initial_kwh_l1/l2` z faktury jest wprowadzane jako loty otwarcia w miesiącu
+  faktury (od pierwszego miesiąca po dacie odcięcia), a nie na początku 735-dniowej
+  historii. Przepływy przed/na fakturze nie zjadają salda z faktury i nie trafiają
+  do modelu po dacie odcięcia.
+- **Prawdziwe FIFO 12 miesięcy + bilansowanie międzystrefowe L1/L2.**
+  Silnik syntetyczny prowadzi loty energii (chargowanie = eksport × współczynnik),
+  najpierw zużywa najstarszy lot, przy równym wieku preferuje strefę poboru, a
+  nadwyżka z drugiej strefy pokrywa deficyt 1:1 (OZE art. 4 ust. 5a–5c). Loty
+  wygasają po 12 miesiącach (koniec miesiąca M+12) — zgodnie z
+  `core/settlement/fifo_engine.py` i prawdziwym bankiem.
+- **Aktualizacja przyrostowa z pełnym stanem magazynu.**
+  `async_synthesize_storage_from_recorder()` odtwarza stan lotów od granicy
+  rozliczenia (miesiąc po fakturze) i dopisuje tylko nowe godziny, kontynuując
+  sumy skumulowane od ostatniego zapisanego `sum` — koniec z formułą
+  `init + suma_ładowań − suma_rozładowań` od początku serii, która trwale
+  zostawiała setki kWh w „magazynie”.
+- **Backfill historii (`services.py`) z kotwicą faktury.**
+  Pełny backfill liczy loty FIFO od faktury; częściowy import historii zaczynający
+  się po dacie faktury dorekonstruowany jest przepływami z recordu od granicy
+  rozliczenia do pierwszego importowanego dnia, żeby saldo otwarcia nie było
+  fałszywie „pełne” dzisiaj.
+- **Testy regresyjne:** kotwica faktury (pre-invoice import nie rusza salda),
+  wyczerpanie banku 752/606 kWh z pokryciem cross-zone, wygasanie lotu po 12
+  miesiącach, przyrostowa synteza z granicy faktury. Zweryfikowano na realnych
+  godzinowych danych Wiśniowa 9 (od 2024-04): końcowy bank syntetyczny **0/0 kWh**
+  zgadza się z `bank_wirtualny_kwh = 0.0`; bieżący pobór syntetyczny = fizyczny.
+
+**Testy:** **892 passed, 1 skipped**; ruff `E,F,I,B` czysty bez wyjątków.
+
 ## v1.9.14 (2026-12-25) — stabilna: kompletność godzinowa canonical, auto-naprawa luk, święta, akcyza net-billing i NEW! godzinowe RCE
 
 Wydanie **stabilne**. Zbiera wszystkie zmiany z serii `v1.9.14-beta.1`–`v1.9.14-beta.5`.
