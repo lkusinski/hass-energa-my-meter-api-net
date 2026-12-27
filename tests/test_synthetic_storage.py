@@ -492,3 +492,90 @@ async def test_async_synthesize_invoice_anchor_incremental():
     grid = by_id["sensor.energa_10000009_syntetyczna_siec_pobor"][0]
     assert grid["state"] == 0.0
     assert grid["sum"] == 30.0
+
+
+@pytest.mark.asyncio
+async def test_async_synthesize_force_full_rewrites_history_from_zero():
+    """force_full imports all hours with sums from 0, ignoring stored sums."""
+    from unittest.mock import AsyncMock, MagicMock
+
+    from custom_components.energa_mobile.const import (
+        CONF_BANK_INITIAL_KWH,
+        CONF_ENABLE_SYNTHETIC_STORAGE,
+        CONF_PROSUMER_COEFFICIENT,
+        CONF_SETTLEMENT_DATE,
+    )
+    from custom_components.energa_mobile.synthetic_storage import (
+        async_synthesize_storage_from_recorder,
+    )
+
+    hass = MagicMock()
+    entry = MagicMock()
+    entry.options = {
+        CONF_ENABLE_SYNTHETIC_STORAGE: True,
+        CONF_PROSUMER_COEFFICIENT: 0.8,
+        CONF_SETTLEMENT_DATE: "2026-06-30",
+        CONF_BANK_INITIAL_KWH: 100.0,
+    }
+    meter = {
+        "meter_point_id": "10000010",
+        "meter_serial": "10000010",
+        "zone_count": 1,
+        "tariff": "G11",
+        "is_prosumer": True,
+    }
+    ts1 = datetime(2026, 6, 20, 12, tzinfo=timezone.utc).timestamp()
+    ts2 = datetime(2026, 7, 1, 12, tzinfo=timezone.utc).timestamp()
+
+    calls = {"count": 0}
+
+    def mock_executor_job(func, *args):
+        calls["count"] += 1
+        stat_ids = func.args[3] if hasattr(func, "args") and len(func.args) > 3 else []
+        if any("syntetyczny_magazyn" in str(x) for x in stat_ids):
+            # Existing stale synthetic sums (must be ignored by force_full).
+            return {
+                "sensor.energa_10000010_syntetyczny_magazyn_ladowanie": [
+                    {"start": ts2, "sum": 5000.0}
+                ]
+            }
+        return {
+            "sensor.energa_10000010_panel_energia_zuzycie": [
+                {"start": ts1, "state": 500.0},
+                {"start": ts2, "state": 60.0},
+            ],
+            "sensor.energa_10000010_panel_energia_produkcja": [
+                {"start": ts1, "state": 0.0},
+                {"start": ts2, "state": 0.0},
+            ],
+        }
+
+    import sys
+
+    rec_mod = sys.modules["homeassistant.components.recorder"]
+    rec_instance = rec_mod.get_instance.return_value
+    rec_instance.async_add_executor_job = AsyncMock(side_effect=mock_executor_job)
+
+    imported_stats = []
+
+    def mock_async_import_statistics(h, meta, stats):
+        imported_stats.append((meta.statistic_id, stats))
+
+    rec_stat_mod = sys.modules["homeassistant.components.recorder.statistics"]
+    rec_stat_mod.async_import_statistics = mock_async_import_statistics
+
+    res = await async_synthesize_storage_from_recorder(
+        hass, entry, meter, force_full=True
+    )
+    assert res is True
+    # force_full skips the synthetic-stats lookup and rewrites both hours.
+    assert calls["count"] == 1
+    by_id = dict(imported_stats)
+    discharge = by_id["sensor.energa_10000010_syntetyczny_magazyn_rozladowanie"]
+    assert len(discharge) == 2
+    assert discharge[0]["start"] == datetime.fromtimestamp(ts1, timezone.utc)
+    assert discharge[0]["sum"] == 0.0  # pre-invoice import not covered
+    assert discharge[1]["sum"] == 60.0  # covered by invoice opening bank
+    grid = by_id["sensor.energa_10000010_syntetyczna_siec_pobor"]
+    assert grid[0]["sum"] == 500.0
+    assert grid[1]["sum"] == 500.0

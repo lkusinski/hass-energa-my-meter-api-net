@@ -443,6 +443,8 @@ async def async_synthesize_storage_from_recorder(
     hass: Any,
     entry: Any,
     meter: dict[str, Any],
+    *,
+    force_full: bool = False,
 ) -> bool:
     """Generate synthetic virtual storage & grid statistics from existing recorder
     statistics.
@@ -453,6 +455,11 @@ async def async_synthesize_storage_from_recorder(
     Incremental updates replay the settlement period (from the invoice boundary
     when configured) so the FIFO warehouse state is exact; cumulative sums of
     already stored statistics are continued from their last stored value.
+
+    When ``force_full`` is True the whole available history is recalculated from
+    scratch (cumulative sums from 0) and written directly through the recorder
+    import API, overwriting existing rows for the same hours. Used to repair
+    historical synthetic statistics created by older buggy engines.
     """
     import functools
     import logging
@@ -562,23 +569,26 @@ async def async_synthesize_storage_from_recorder(
 
     # 1. Check existing synthetic statistics in the last 30 days to detect gaps
     existing_check = None
-    try:
-        existing_check = await recorder.async_add_executor_job(
-            functools.partial(
-                statistics_during_period,
-                hass,
-                check_start,
-                now,
-                synth_eids,
-                "hour",
-                None,
-                {"sum"},
+    if not force_full:
+        try:
+            existing_check = await recorder.async_add_executor_job(
+                functools.partial(
+                    statistics_during_period,
+                    hass,
+                    check_start,
+                    now,
+                    synth_eids,
+                    "hour",
+                    None,
+                    {"sum"},
+                )
             )
-        )
-    except Exception as check_err:
-        _LOGGER.debug(
-            "Error checking existing synthetic statistics for %s: %s", serial, check_err
-        )
+        except Exception as check_err:
+            _LOGGER.debug(
+                "Error checking existing synthetic statistics for %s: %s",
+                serial,
+                check_err,
+            )
 
     latest_synth_ts: float | None = None
     base_sums: dict[str, float] = {}
@@ -646,7 +656,7 @@ async def async_synthesize_storage_from_recorder(
     # warehouse state. With an invoice anchor, post-invoice state depends only
     # on flows from the first month after the invoice; otherwise replay the
     # full history so 12-month expiry and cross-zone allocation stay exact.
-    full_history_start = now - timedelta(days=735)
+    full_history_start = now - timedelta(days=3650 if force_full else 735)
     if latest_synth_ts is not None:
         latest_dt = datetime.fromtimestamp(latest_synth_ts, timezone.utc)
         if opening_month is not None:
@@ -791,7 +801,7 @@ async def async_synthesize_storage_from_recorder(
             .get("recorder_adapter")
         )
 
-    cutoff_ts = latest_synth_ts
+    cutoff_ts = None if force_full else latest_synth_ts
     imported_any = False
     for k, pts in synth_res.get("series", {}).items():
         prefix = "syntetyczny_" if k.startswith("magazyn") else "syntetyczna_"
@@ -814,7 +824,7 @@ async def async_synthesize_storage_from_recorder(
         if not stats:
             continue
         imported_any = True
-        if adapter:
+        if adapter and not force_full:
             adapter.import_energy_statistics(
                 statistic_id=s_eid,
                 statistics=stats,
@@ -836,6 +846,8 @@ async def async_synthesize_storage_from_recorder(
                 meta_kwargs["mean_type"] = StatisticMeanType.NONE
             meta = StatisticMetaData(**meta_kwargs)
             async_import_statistics(hass, meta, stats)
+            if force_full and adapter is not None and hasattr(adapter, "_highest_sums"):
+                adapter._highest_sums.pop(s_eid, None)
 
     if not imported_any:
         _LOGGER.debug("Synthetic statistics for %s are already up to date", serial)
@@ -843,9 +855,10 @@ async def async_synthesize_storage_from_recorder(
 
     _LOGGER.info(
         "Successfully synthesized %d hourly records of virtual storage for meter %s "
-        "from recorder (incremental=%s)",
+        "from recorder (incremental=%s%s)",
         len(hourly_records),
         serial,
         latest_synth_ts is not None,
+        ", full_rebuild" if force_full else "",
     )
     return True

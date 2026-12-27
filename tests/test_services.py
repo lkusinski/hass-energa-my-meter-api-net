@@ -112,6 +112,7 @@ async def test_service_registration_and_unregistration():
     # 1. Register services
     await async_register_services(hass)
     assert (DOMAIN, "fetch_history") in registered_services
+    assert (DOMAIN, "rebuild_synthetic_storage") in registered_services
     assert (DOMAIN, "generate_dashboard") in registered_services
     assert (DOMAIN, "reconcile_invoice") in registered_services
     assert (DOMAIN, "verify_period") in registered_services
@@ -119,11 +120,12 @@ async def test_service_registration_and_unregistration():
 
     # 2. Idempotent registration
     await async_register_services(hass)
-    assert len(registered_services) == 5
+    assert len(registered_services) == 6
 
     # 3. Unregister services
     await async_unregister_services(hass)
     assert (DOMAIN, "fetch_history") not in registered_services
+    assert (DOMAIN, "rebuild_synthetic_storage") not in registered_services
     assert (DOMAIN, "generate_dashboard") not in registered_services
     assert (DOMAIN, "reconcile_invoice") not in registered_services
     assert (DOMAIN, "verify_period") not in registered_services

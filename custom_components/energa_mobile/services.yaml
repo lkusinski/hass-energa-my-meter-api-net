@@ -1,3 +1,25 @@
+rebuild_synthetic_storage:
+  name: Rebuild synthetic storage
+  description: >-
+    Recalculates the full history of synthetic virtual storage statistics
+    (invoice-date anchor, 12-month FIFO, cross-zone) and overwrites existing
+    recorder rows in place through Home Assistant's statistics import API.
+    Repairs historical stats created by older buggy engines; the recorder
+    database is not deleted.
+  fields:
+    entry_id:
+      name: Config entry ID
+      description: Optional config entry; defaults to all Energa entries.
+      required: false
+      selector:
+        text:
+    meter_id:
+      name: Meter ID / Serial
+      description: Optional serial or point ID to rebuild a single meter.
+      required: false
+      selector:
+        text:
+
 fetch_history:
   name: Fetch history
   description: Fetches historical hourly data from the Energa API.

@@ -1,5 +1,29 @@
 # Changelog
 
+## v1.9.15-beta.2 (2026-12-27) — testowe: przebudowa historii syntetycznego magazynu (usługa `rebuild_synthetic_storage`)
+
+Wydanie **testowe** (pre-release). Uzupełnia poprawkę z `v1.9.15-beta.1` o bezpieczną
+przebudowę historycznych statystyk syntetycznego magazynu, żeby Panel energii
+pokazywał baterię wirtualną w dniach, gdy bank ma energię, a w dniach z saldem 0 kWh
+nie pokazywał fałszywego rozładowania.
+
+### Poprawki i nowości
+
+- **Nowa usługa `energa_mobile.rebuild_synthetic_storage`** (opcjonalne pola
+  `entry_id`, `meter_id`): przelicza całą dostępną historię 8 serii syntetycznych
+  od zera poprawionym silnikiem (kotwica faktury + FIFO 12 m-cy + cross-zone) i
+  zapisuje je przez natywne API importu statystyk Home Assistant, nadpisując
+  istniejące wiersze rekordera dla tych samych godzin (bez usuwania bazy i bez
+  ręcznych operacji SQL). Po imporcie czyści cache najwyższych sum adaptera,
+  żeby kolejne aktualizacje przyrostowe nie klampowały obniżonych sum.
+- **`async_synthesize_storage_from_recorder(..., force_full=True)`** — tryb pełnej
+  przebudowy: pomija wykrywanie ostatniej syntetycznej godziny i stare sumy,
+  pobiera pełną historię źródeł panelowych (również starszą niż 735 dni) i
+  importuje wszystkie godziny z sumami od 0.
+- **Test regresyjny** trybu `force_full` (pomija stare sumy, nadpisuje historię,
+  kotwica faktury działa); test rejestracji/usuwania usługi zaktualizowany.
+- **Testy:** **893 passed, 1 skipped**; ruff `E,F,I,B` czysty bez wyjątków.
+
 ## v1.9.15-beta.1 (2026-12-27) — testowe: naprawa syntetycznego magazynu energii (kotwica daty faktury + FIFO 12 m-cy)
 
 Wydanie **testowe** (pre-release). Naprawia błąd syntetycznego magazynu Panelu energii,
