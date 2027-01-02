@@ -40,7 +40,8 @@ async def test_current_year_is_refreshed_after_ttl():
     await coord.async_refresh_settlement(notify=False)
 
     coord.api.async_get_monthly_history.assert_awaited_once_with(
-        "55932", years=[now.year]
+        "55932",
+        years=[now.year - 1, now.year] if now.month == 1 else [now.year],
     )
     assert coord._monthly["55932"][current]["import"] == 826.11
     assert coord._monthly["55932"][current]["export"] == 208.43

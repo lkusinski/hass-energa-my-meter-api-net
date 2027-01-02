@@ -52,6 +52,7 @@ from .const import (
     DEFAULT_SETTLEMENT_DATE,
     DOMAIN,
     MAX_HOURLY_KWH,
+    filter_active_meters,
     get_meter_initial_bank,
     get_price_for_key,
     get_prosumer_coefficient,
@@ -251,11 +252,7 @@ async def async_register_services(hass: HomeAssistant) -> None:
             )
             return
 
-        active_meters = [
-            m
-            for m in meters
-            if m.get("total_plus") and float(m.get("total_plus", 0)) > 0
-        ]
+        active_meters = filter_active_meters(meters)
 
         if meter_id:
             active_meters = [
@@ -336,11 +333,7 @@ async def async_register_services(hass: HomeAssistant) -> None:
                     err,
                 )
                 continue
-            active_meters = [
-                m
-                for m in (meters_list or [])
-                if m.get("total_plus") and float(m.get("total_plus", 0) or 0) > 0
-            ]
+            active_meters = filter_active_meters(meters_list)
             if meter_id:
                 active_meters = [
                     m
@@ -414,11 +407,7 @@ async def async_register_services(hass: HomeAssistant) -> None:
             _LOGGER.error("Failed to fetch meters for dashboard generation: %s", err)
             meters_list = []
 
-        active_meters = [
-            m
-            for m in meters_list
-            if m.get("total_plus") and float(m.get("total_plus", 0)) > 0
-        ]
+        active_meters = filter_active_meters(meters_list)
 
         if meter_id:
             active_meters = [
@@ -946,11 +935,7 @@ async def _active_meters_for_period(
         except Exception as err:  # noqa: BLE001
             _LOGGER.debug("verify_period meter fetch failed: %s", err)
             meters = []
-    active = [
-        m
-        for m in (meters or [])
-        if m.get("total_plus") and float(m.get("total_plus", 0) or 0) > 0
-    ]
+    active = filter_active_meters(meters)
     if meter_id:
         active = [
             m
@@ -2756,11 +2741,7 @@ async def _maybe_auto_backfill(
             _LOGGER.debug("Auto-backfill: meter fetch failed: %s", err)
             return
 
-        active = [
-            m
-            for m in (meters or [])
-            if m.get("total_plus") and float(m.get("total_plus", 0)) > 0
-        ]
+        active = filter_active_meters(meters)
         if not active:
             return
 

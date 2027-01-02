@@ -24,6 +24,7 @@ from .const import (
     DOMAIN,
     SIGNAL_PERIOD_COMPLETENESS_UPDATED,
     SIGNAL_PERIOD_OPTIONS_UPDATED,
+    filter_active_meters,
 )
 from .core.verification import format_period_date, parse_period_date
 from .dashboard_generator import (
@@ -94,11 +95,7 @@ async def async_setup_entry(
             _LOGGER.error("Energa: Failed to fetch meters for button setup: %s", err)
             meters_list = []
 
-    active_meters = [
-        m
-        for m in meters_list
-        if m.get("total_plus") and float(m.get("total_plus", 0)) > 0
-    ]
+    active_meters = filter_active_meters(meters_list)
 
     buttons = []
     for meter in active_meters:

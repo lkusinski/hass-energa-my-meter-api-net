@@ -32,6 +32,7 @@ from .const import (
     DEFAULT_PROSUMER_COEFFICIENT,
     DEFAULT_USE_ROLLING_365D,
     DOMAIN,
+    filter_active_meters,
 )
 from .settlement import reset_aware_delta
 
@@ -159,12 +160,8 @@ class EnergaCoordinator(DataUpdateCoordinator):
             # from lastMeasurements on every cycle — fixes #20, #22)
             meters = await self.api.async_get_data(force_refresh=True)
 
-            # Filter active meters
-            active_meters = [
-                m
-                for m in meters
-                if m.get("total_plus") and float(m.get("total_plus", 0)) > 0
-            ]
+            # Filter active meters (prefers readings, falls back on new meters)
+            active_meters = filter_active_meters(meters)
 
             for meter in active_meters:
                 meter_id = meter["meter_point_id"]

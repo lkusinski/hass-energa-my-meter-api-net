@@ -175,22 +175,19 @@ class TestApiHourlyRange:
         ]
         calls = []
 
-        async def fake_chart(
-            meter_id, obis, timestamp, zone_index=None, include_timestamps=False
-        ):
+        async def fake_chart_raw(meter_id, obis, timestamp):
             calls.append(obis)
-            assert include_timestamps is True
             base = int(timestamp) // 1000
             if obis == plus:
-                value = {None: 3.0, 0: 1.0, 1: 2.0}[zone_index]
+                z1, z2, z3, z4 = 1.0, 2.0, 1.5, 2.5
             else:
-                value = {None: 0.3, 0: 0.1, 1: 0.2}[zone_index]
+                z1, z2, z3, z4 = 0.1, 0.2, 0.6, 0.7
             return [
-                (value, base * 1000),
-                (value + 0.5, (base + 3600) * 1000),
+                {"tm": base * 1000, "zones": [z1, z2]},
+                {"tm": (base + 3600) * 1000, "zones": [z3, z4]},
             ]
 
-        api._fetch_chart = fake_chart
+        api._fetch_chart_raw = fake_chart_raw
         day1 = int(datetime(2026, 8, 1, tzinfo=TZ).timestamp())
         day2 = int(datetime(2026, 8, 2, tzinfo=TZ).timestamp())
         with patch("asyncio.sleep", new=AsyncMock()):
@@ -302,14 +299,12 @@ class TestApiHourlyRange:
             api._meters_data = [meter]
             return [meter]
 
-        async def fake_chart(
-            meter_id, obis, timestamp, zone_index=None, include_timestamps=False
-        ):
+        async def fake_chart_raw(meter_id, obis, timestamp):
             base = int(timestamp) // 1000
-            return [(1.0, base * 1000)]
+            return [{"tm": base * 1000, "zones": [1.0, 1.0]}]
 
         api.async_get_data = AsyncMock(side_effect=refresh)
-        api._fetch_chart = fake_chart
+        api._fetch_chart_raw = fake_chart_raw
         out = await api.async_get_hourly_range("m1", date(2026, 8, 1), date(2026, 8, 2))
 
         api.async_get_data.assert_awaited_once()

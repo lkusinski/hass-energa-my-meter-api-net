@@ -81,6 +81,7 @@ from .const import (
     ENERGY_MODE_VIRTUAL_STORAGE,
     POWER_GROUP_GT_10KW,
     POWER_GROUP_LE_10KW,
+    filter_active_meters,
 )
 from .settlement import is_export_prosumer, system_choice_coefficient
 
@@ -911,11 +912,7 @@ class EnergaOptionsFlow(config_entries.OptionsFlow):
         entry_data = self.hass.data.get(DOMAIN, {}).get(self._config_entry.entry_id, {})
         api = entry_data.get("api") if isinstance(entry_data, dict) else None
         if api and api._meters_data:
-            return [
-                m
-                for m in api._meters_data
-                if m.get("total_plus") and float(m.get("total_plus", 0)) > 0
-            ]
+            return filter_active_meters(api._meters_data)
         return []
 
     def _dominant_tariff(self) -> str:
@@ -1267,11 +1264,7 @@ class EnergaOptionsFlow(config_entries.OptionsFlow):
                         description_placeholders={"error": str(err)},
                     )
 
-            active_meters = [
-                m
-                for m in meters
-                if m.get("total_plus") and float(m.get("total_plus", 0)) > 0
-            ]
+            active_meters = filter_active_meters(meters)
 
             # FIX: Pass full meter dict, not just ID
             for meter in active_meters:

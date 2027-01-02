@@ -29,6 +29,7 @@ from .const import (
     DEFAULT_ENABLE_SYNTHETIC_STORAGE,
     DEFAULT_PROSUMER_COEFFICIENT,
     DOMAIN,
+    filter_active_meters,
     get_prosumer_coefficient,
 )
 from .coordinator import EnergaCoordinator
@@ -154,16 +155,9 @@ async def async_setup_entry(
         len(meters_list) if meters_list else 0,
     )
 
-    # Filter active meters (total_plus > 0)
-    meters_to_process = (
-        [
-            m
-            for m in meters_list
-            if m.get("total_plus") and float(m.get("total_plus", 0)) > 0
-        ]
-        if meters_list
-        else []
-    )
+    # Filter active meters (prefers total_plus > 0, falls back to a brand-new
+    # meter with no readings yet).
+    meters_to_process = filter_active_meters(meters_list, logger=_LOGGER)
 
     _LOGGER.info(
         "Energa: Creating sensors for %d active meters", len(meters_to_process)

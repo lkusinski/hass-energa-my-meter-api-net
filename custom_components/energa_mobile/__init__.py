@@ -40,6 +40,7 @@ from .const import (
     DEFAULT_UPDATE_SETTLEMENT_DASHBOARD,
     DOMAIN,
     SIGNAL_PERIOD_OPTIONS_UPDATED,
+    filter_active_meters,
 )
 from .dashboard_generator import (
     DEFAULT_URL_PATH,
@@ -271,11 +272,7 @@ async def _async_ensure_settlement_dashboard(
         except Exception as err:  # noqa: BLE001 - never break setup
             _LOGGER.debug("Energa: settlement dashboard meter fetch failed: %s", err)
             return
-        active = [
-            m
-            for m in (meters or [])
-            if m.get("total_plus") and float(m.get("total_plus", 0)) > 0
-        ]
+        active = filter_active_meters(meters)
         if not active:
             return
         try:

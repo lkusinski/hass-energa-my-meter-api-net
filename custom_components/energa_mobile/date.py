@@ -24,6 +24,7 @@ from .const import (
     CONF_VERIFY_PERIOD_END,
     CONF_VERIFY_PERIOD_START,
     DOMAIN,
+    filter_active_meters,
 )
 from .core.verification import parse_period_date
 
@@ -54,11 +55,7 @@ async def async_setup_entry(
             _LOGGER.error("Energa: Failed to fetch meters for date setup: %s", err)
             meters_list = []
 
-    active_meters = [
-        m
-        for m in (meters_list or [])
-        if m.get("total_plus") and float(m.get("total_plus", 0) or 0) > 0
-    ]
+    active_meters = filter_active_meters(meters_list)
 
     entities = []
     for meter in active_meters:

@@ -321,28 +321,28 @@ class TestAsyncGetDataDailyCache:
     @pytest.mark.asyncio
     async def test_force_refresh_false_is_a_cache_read(self, api):
         api._fetch_all_meters = AsyncMock(return_value=[self._meter()])
-        api._fetch_chart = AsyncMock(return_value=[3.0])
+        api._fetch_chart_raw = AsyncMock(return_value=[{"tm": 0, "zones": [3.0]}])
 
         first = await api.async_get_data(force_refresh=True)
         assert first[0]["daily_pobor"] == 3.0
-        assert api._fetch_chart.await_count > 0
+        assert api._fetch_chart_raw.await_count > 0
 
-        api._fetch_chart.reset_mock()
+        api._fetch_chart_raw.reset_mock()
         cached = await api.async_get_data(force_refresh=False)
 
-        assert api._fetch_chart.await_count == 0
+        assert api._fetch_chart_raw.await_count == 0
         assert api._fetch_all_meters.await_count == 1
         assert cached[0]["daily_pobor"] == 3.0
 
     @pytest.mark.asyncio
     async def test_force_refresh_true_refetches_daily_charts(self, api):
         api._fetch_all_meters = AsyncMock(return_value=[self._meter()])
-        api._fetch_chart = AsyncMock(return_value=[1.0])
+        api._fetch_chart_raw = AsyncMock(return_value=[{"tm": 0, "zones": [1.0]}])
 
         await api.async_get_data(force_refresh=True)
         await api.async_get_data(force_refresh=False)
-        assert api._fetch_chart.await_count > 0
+        assert api._fetch_chart_raw.await_count > 0
 
-        api._fetch_chart.reset_mock()
+        api._fetch_chart_raw.reset_mock()
         await api.async_get_data(force_refresh=True)
-        assert api._fetch_chart.await_count > 0
+        assert api._fetch_chart_raw.await_count > 0

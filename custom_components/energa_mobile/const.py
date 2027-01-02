@@ -299,3 +299,72 @@ def get_meter_initial_bank(
         except (ValueError, TypeError):
             pass
     return float(default)
+
+
+# Supported two-zone tariff prefixes (e.g. G12, G12W, G12R, G12N, G12AS,
+# C12A, C12B). Used as a fallback when lastMeasurements is empty/incomplete
+# (ergo5 issue #45: switching from G11 to G12W, brand-new meters).
+TWO_ZONE_TARIFFS = ("G12", "G12W", "G12R", "G12N", "G12AS", "C12A", "C12B")
+
+
+def is_two_zone_tariff(tariff: str | None) -> bool:
+    """Return True if a tariff name denotes a two-zone Energa tariff.
+
+    Normalises case and whitespace; matches exact codes or codes followed by
+    a separator so G11/G13 are never treated as two-zone.
+    """
+    if not tariff:
+        return False
+    normalized = str(tariff).strip().upper()
+    if normalized in TWO_ZONE_TARIFFS:
+        return True
+    for code in TWO_ZONE_TARIFFS:
+        if any(normalized.startswith(code + sep) for sep in (" ", "-", "/", "_")):
+            return True
+    return False
+
+
+def filter_active_meters(meters: list[dict] | None, logger=None) -> list[dict]:
+    """Select active meters from the API meter list.
+
+    Prefers meters with positive ``total_plus`` readings so inactive/archived
+    PPEs on multi-meter accounts stay excluded. When no meter has readings yet
+    (a brand-new contract, ergo5 issue #41), falls back to meters with OBIS
+    definitions, then to any meter carrying a ``meter_point_id``, so sensors
+    are still created for a meter that has no readings yet.
+    """
+    if not meters:
+        return []
+
+    active = [
+        m
+        for m in meters
+        if m.get("total_plus") is not None
+        and float(m.get("total_plus") or 0) > 0
+    ]
+    if active:
+        if logger is not None and len(active) < len(meters):
+            for meter in meters:
+                if meter not in active:
+                    logger.warning(
+                        "Energa: Skipping meter %s (PPE: %s) - no positive "
+                        "import reading yet (total_plus=%s)",
+                        meter.get("meter_serial") or meter.get("meter_point_id"),
+                        meter.get("ppe", "Unknown"),
+                        meter.get("total_plus"),
+                    )
+        return active
+
+    with_obis = [
+        m
+        for m in meters
+        if m.get("meter_point_id") and (m.get("obis_plus") or m.get("obis_minus"))
+    ]
+    fallback = with_obis or [m for m in meters if m.get("meter_point_id")]
+    if logger is not None and fallback:
+        logger.warning(
+            "Energa: No meters have positive readings yet; using %d meter(s) "
+            "without initial readings",
+            len(fallback),
+        )
+    return fallback
